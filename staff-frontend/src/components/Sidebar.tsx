@@ -2,139 +2,99 @@ import React from 'react';
 import {
   LayoutGrid, ListOrdered, Search, UserPlus, Calendar,
   Receipt, ShieldCheck, Settings, Eye, EyeOff, Power,
-  ChevronRight, Activity
+  ChevronRight, Activity, Zap
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useStore, NavView } from '../store/useStore';
 import { StatusDot } from './ui';
 
-interface NavItem { id: NavView; label: string; icon: React.ReactNode; shortcut?: string; }
+interface NavItem { id: NavView; label: string; icon: React.ReactNode; sub?: string; }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: <LayoutGrid size={20} />, shortcut: '1' },
-  { id: 'queue', label: 'Queue', icon: <ListOrdered size={20} />, shortcut: '2' },
-  { id: 'search', label: 'Patient Search', icon: <Search size={20} />, shortcut: 'S' },
-  { id: 'registration', label: 'Registration', icon: <UserPlus size={20} />, shortcut: 'N' },
-  { id: 'calendar', label: 'Medical Calendar', icon: <Calendar size={20} />, shortcut: '5' },
-  { id: 'billing', label: 'Billing & Payments', icon: <Receipt size={20} />, shortcut: 'B' },
-  { id: 'audit', label: 'Security Audit', icon: <ShieldCheck size={20} />, shortcut: '7' },
-  { id: 'settings', label: 'Settings', icon: <Settings size={20} /> },
+  { id: 'dashboard', label: 'Dashboard', icon: <LayoutGrid size={24} />, sub: 'Clinic overview & metrics' },
+  { id: 'queue', label: "Today's Queue", icon: <ListOrdered size={24} />, sub: 'Manage active patient queue' },
+  { id: 'search', label: 'Patient Search', icon: <Search size={24} />, sub: 'Search and verify patients' },
+  { id: 'registration', label: 'Registration', icon: <UserPlus size={24} />, sub: 'Walk-ins & new patients' },
+  { id: 'billing', label: 'Billing & Payments', icon: <Receipt size={24} />, sub: 'Invoices & collections' },
+  { id: 'audit', label: 'Security Audit', icon: <ShieldCheck size={24} />, sub: 'DPDP compliance logs' },
+  { id: 'settings', label: 'Settings', icon: <Settings size={24} />, sub: 'System preferences' },
 ];
 
 export function Sidebar() {
-  const { activeView, setActiveView, sidebarExpanded, toggleSidebar, privacyMode, togglePrivacyMode, isClinicOpen, toggleClinicStatus, session } = useStore();
+  const { activeView, setActiveView, sidebarExpanded, toggleSidebar, isClinicOpen, toggleClinicStatus } = useStore();
 
   return (
     <aside
       className={clsx(
-        'flex flex-col border-r border-white/[0.06] bg-black/50 backdrop-blur-xl z-50 transition-all duration-300 flex-shrink-0',
-        sidebarExpanded ? 'w-[220px]' : 'w-[68px]'
+        'flex flex-col border border-[rgba(108,156,204,0.08)] backdrop-blur-xl z-50 transition-all duration-300 flex-shrink-0 m-4 rounded-[32px] shadow-[0_28px_90px_rgba(0,0,0,0.50)]',
+        sidebarExpanded ? 'w-[280px]' : 'w-[88px] h-fit self-center'
       )}
+      style={{
+        background: 'linear-gradient(180deg, color-mix(in srgb, rgba(8, 26, 43, 0.82) 64%, transparent), color-mix(in srgb, rgba(8, 26, 43, 0.82) 48%, transparent))'
+      }}
     >
       {/* Logo & Toggle */}
-      <div className="flex items-center gap-3 p-4 border-b border-white/[0.06]">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center font-black text-black text-lg shadow-lg shadow-green-500/20 flex-shrink-0">
+      <div className="flex items-center gap-3 p-5">
+        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#52ff9d] to-[#3bd684] flex items-center justify-center font-black text-[#031525] text-xl shadow-lg shadow-[#52ff9d]/20 flex-shrink-0">
           M
         </div>
         {sidebarExpanded && (
           <div className="overflow-hidden">
-            <p className="text-xs font-black text-primary tracking-tight leading-none">MEIOSIS</p>
-            <p className="text-[9px] text-muted font-bold uppercase tracking-[0.15em] mt-0.5">Reception</p>
+            <h1 className="text-xl font-bold text-primary tracking-tight truncate">MEIOSIS</h1>
+            <p className="text-xs text-muted font-semibold mt-0.5">Reception Console</p>
           </div>
         )}
-        <button onClick={toggleSidebar} className="ml-auto text-muted hover:text-primary transition-colors flex-shrink-0">
-          <ChevronRight size={14} className={clsx('transition-transform', sidebarExpanded && 'rotate-180')} />
+        <button onClick={toggleSidebar} className="ml-auto text-muted hover:text-primary transition-colors flex-shrink-0 p-1">
+          <ChevronRight size={18} className={clsx('transition-transform', sidebarExpanded && 'rotate-180')} />
         </button>
       </div>
 
-      {/* Staff Info */}
-      {sidebarExpanded && session && (
-        <div className="px-3 py-3 border-b border-white/[0.06]">
-          <div className="flex items-center gap-2 p-2 rounded-xl bg-white/[0.03]">
-            <div className="w-7 h-7 rounded-lg bg-green-500/20 flex items-center justify-center text-green-400 text-xs font-black flex-shrink-0">
-              {session.name?.charAt(0).toUpperCase()}
-            </div>
-            <div className="overflow-hidden min-w-0">
-              <p className="text-xs font-bold text-primary truncate">{session.name}</p>
-              <p className="text-[10px] text-muted capitalize truncate">{session.role?.toLowerCase()}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Navigation */}
-      <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto custom-scroll">
+      <nav className="flex-1 p-3 space-y-2.5 overflow-y-auto custom-scroll mt-2">
         {NAV_ITEMS.map((item) => (
           <button
             key={item.id}
             onClick={() => setActiveView(item.id)}
             className={clsx(
-              'nav-item w-full text-left',
-              activeView === item.id && 'active',
-              sidebarExpanded ? 'flex-row px-3 py-2.5 justify-start gap-3' : 'flex-col py-3'
+              'group transition-[background-color,border-color,transform,box-shadow] duration-200 ease-out',
+              !sidebarExpanded
+                ? 'flex items-center justify-center w-16 h-16 rounded-2xl border'
+                : 'w-full px-4 py-3 text-left rounded-3xl border',
+              activeView === item.id
+                ? 'border-[#52ff9d]/30 bg-[#52ff9d]/10 text-white'
+                : 'border-transparent bg-white/[0.02] text-white/84 hover:border-[rgba(108,156,204,0.15)] hover:bg-white/[0.04]'
             )}
           >
-            <span className="flex-shrink-0">{item.icon}</span>
-            {sidebarExpanded ? (
-              <span className="text-[13px] font-semibold flex-1">{item.label}</span>
+            {!sidebarExpanded ? (
+              <div className={clsx(
+                'flex h-12 w-12 items-center justify-center rounded-2xl transition-[background-color,color] duration-200 ease-out',
+                activeView === item.id
+                  ? 'text-[#52ff9d]'
+                  : 'text-muted group-hover:text-white'
+              )}>
+                {item.icon}
+              </div>
             ) : (
-              <span className="text-[8px] font-bold uppercase tracking-wider mt-1 opacity-60">{item.label.split(' ')[0]}</span>
-            )}
-            {sidebarExpanded && item.shortcut && (
-              <span className="text-[9px] font-mono bg-white/[0.05] px-1.5 py-0.5 rounded text-muted">
-                {item.id === 'search' ? 'Alt+S' : item.id === 'registration' ? 'Alt+N' : item.id === 'billing' ? 'Alt+B' : item.shortcut}
-              </span>
+              <div className="flex items-start gap-3">
+                <div className={clsx(
+                  'mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl transition-[background-color,border-color,color,transform] duration-200 ease-out flex-shrink-0',
+                  activeView === item.id
+                    ? 'border-[#52ff9d]/20 bg-slate-950/40 text-[#52ff9d]'
+                    : 'border-[rgba(108,156,204,0.08)] bg-slate-950/20 text-muted group-hover:text-white'
+                )}>
+                  {item.icon}
+                </div>
+                <div className="min-w-0 flex-1 flex flex-col justify-center h-10">
+                  <div className="truncate font-semibold text-[14px] leading-tight">{item.label}</div>
+                  {item.sub && <div className="truncate text-[11px] text-muted leading-tight mt-0.5">{item.sub}</div>}
+                </div>
+              </div>
             )}
           </button>
         ))}
       </nav>
 
-      {/* Bottom Controls */}
-      <div className="p-2 space-y-0.5 border-t border-white/[0.06]">
-        {/* Clinic Status */}
-        <button
-          onClick={toggleClinicStatus}
-          className={clsx(
-            'nav-item w-full',
-            sidebarExpanded ? 'flex-row px-3 py-2.5 justify-start gap-3' : 'flex-col py-3'
-          )}
-        >
-          <Activity size={16} className={isClinicOpen ? 'text-green-400' : 'text-red-400'} />
-          {sidebarExpanded && (
-            <span className={clsx('text-[11px] font-bold flex-1', isClinicOpen ? 'text-green-400' : 'text-red-400')}>
-              {isClinicOpen ? 'Clinic Open' : 'Clinic Closed'}
-            </span>
-          )}
-          {sidebarExpanded && (
-            <StatusDot color={isClinicOpen ? 'green' : 'red'} />
-          )}
-        </button>
 
-        {/* Privacy */}
-        <button
-          onClick={togglePrivacyMode}
-          className={clsx(
-            'nav-item w-full',
-            sidebarExpanded ? 'flex-row px-3 py-2.5 justify-start gap-3' : 'flex-col py-3',
-            privacyMode && 'text-amber-400'
-          )}
-        >
-          {privacyMode ? <EyeOff size={16} /> : <Eye size={16} />}
-          {sidebarExpanded && <span className="text-[11px] font-bold flex-1">Privacy Mode</span>}
-        </button>
-
-        {/* Logout */}
-        <button
-          onClick={() => { localStorage.clear(); window.location.href = '/staff-login.html'; }}
-          className={clsx(
-            'nav-item w-full text-red-500/60 hover:text-red-400',
-            sidebarExpanded ? 'flex-row px-3 py-2.5 justify-start gap-3' : 'flex-col py-3'
-          )}
-        >
-          <Power size={16} />
-          {sidebarExpanded && <span className="text-[11px] font-bold flex-1">Sign Out</span>}
-        </button>
-      </div>
     </aside>
   );
 }

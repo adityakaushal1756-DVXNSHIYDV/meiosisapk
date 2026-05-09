@@ -1,131 +1,266 @@
 import React, { useState } from 'react';
-import { UserPlus, User, Mail, Phone, Droplets, MapPin, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { UserPlus, User, Droplets, CheckCircle2 } from 'lucide-react';
 import { Header } from '../components/Header';
 import { GlassCard, Input, Button, Badge } from '../components/ui';
 import { api } from '../lib/api';
 import { useStore } from '../store/useStore';
-
-interface RegForm {
-  name: string; email: string; phone: string;
-  bloodGroup: string; address: string;
-  emergencyContact: string; insurancePlan: string;
-}
-
-const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+import type { RegistrationPatient } from '../store/useStore';
 
 export function RegistrationPage() {
-  const { addToast } = useStore();
-  const [form, setForm] = useState<RegForm>({ name: '', email: '', phone: '', bloodGroup: 'O+', address: '', emergencyContact: '', insurancePlan: 'Basic OPD' });
+  const {
+    addToast,
+    session,
+    registrationSearchId: searchId,
+    setRegistrationSearchId: setSearchId,
+    registrationPatient: patient,
+    setRegistrationPatient: setPatient,
+    recentRegistrationActivity: recentLookups,
+    setRecentRegistrationActivity: setRecentLookups,
+    addRecentRegistrationActivity,
+  } = useStore();
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState<{ meiosisId: string; name: string } | null>(null);
 
-  const setField = (k: keyof RegForm, v: string) => setForm(f => ({ ...f, [k]: v }));
+  const getDisplayId = (p: Pick<RegistrationPatient, 'universalCode' | 'meiosisId'>) => p.universalCode || p.meiosisId;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const fetchRecent = React.useCallback(async () => {
+    try {
+      const res = await api.get('/audit?limit=20');
+      const logs = res.data?.logs || res.data || [];
+      const filtered = logs
+        .filter((l: any) => l.category === 'ACCESS' && (l.actionType === 'RECORD_ACCESS' || l.actionType === 'PATIENT_REGISTERED'))
+        .map((l: any) => ({
+          name: l.targetName || 'Patient',
+          meiosisId: l.resourceId,
+          type: l.actionType === 'PATIENT_REGISTERED' ? 'CHECK_IN' : 'LOOKUP',
+          time: new Date(l.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+        }));
+      setRecentLookups(filtered.slice(0, 5));
+    } catch (err) {
+      console.error('Failed to fetch recent activity:', err);
+    }
+  }, [setRecentLookups]);
+
+  React.useEffect(() => {
+    fetchRecent();
+  }, [fetchRecent, session?.doctorId]);
+
+  const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.phone) {
-      addToast('error', 'Name, email, and phone are required.');
+    if (!searchId.trim()) {
+      addToast('error', 'Please enter a Meiosis ID');
       return;
     }
     setLoading(true);
     try {
-      const res = await api.post('/auth/register', {
-        ...form,
-        role: 'PATIENT',
-        password: form.phone,
-        healthScore: 85,
+      const res = await api.get(`/patients/profile?id=${searchId.trim()}`);
+      const found = res.data;
+
+      // Map shareSettings to isRestricted
+      const isRestricted = found.shareSettings ? !found.shareSettings.fullAccess : true;
+
+      setPatient({
+        ...found,
+        isRestricted,
+        dob: found.dob || 'N/A' // Fallback since it's not in schema
       });
-      setSuccess({ meiosisId: res.data.meiosisId || res.data.universalCode || 'N/A', name: form.name });
-      setForm({ name: '', email: '', phone: '', bloodGroup: 'O+', address: '', emergencyContact: '', insurancePlan: 'Basic OPD' });
+      addToast('success', 'Patient record found');
+
+      // Add to recent lookups
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      addRecentRegistrationActivity({ name: found.name, meiosisId: found.universalCode || found.meiosisId, type: 'LOOKUP', time: timeStr });
+
+      // Log to backend
+      try {
+        await api.post('/audit', { patientId: found.id, accessType: 'LOOKUP' });
+        await fetchRecent();
+      } catch (err) {
+        console.error('Failed to log lookup:', err);
+      }
     } catch (err: any) {
-      addToast('error', err?.response?.data?.error || 'Registration failed. Please try again.');
+      setPatient(null);
+      if (err.response?.status === 404) {
+        addToast('error', 'Patient not found');
+      } else {
+        addToast('error', 'Failed to fetch patient data');
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  if (success) {
-    return (
-      <div className="flex flex-col h-full overflow-hidden">
-        <Header title="Patient Registration" subtitle="Rapid entry form" icon={<UserPlus size={16} />} />
-        <div className="flex-1 flex items-center justify-center p-8">
-          <GlassCard className="max-w-sm w-full p-10 text-center animate-fade-in">
-            <div className="w-16 h-16 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 size={32} className="text-green-400" />
-            </div>
-            <h2 className="text-xl font-black text-primary mb-1">Patient Registered</h2>
-            <p className="text-sm text-secondary mb-4">{success.name} has been successfully onboarded.</p>
-            <div className="p-3 rounded-xl bg-green-500/10 border border-green-500/20 mb-6">
-              <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Meiosis ID</p>
-              <p className="text-xl font-black font-mono text-green-400">{success.meiosisId}</p>
-            </div>
-            <Button variant="primary" className="w-full justify-center" onClick={() => setSuccess(null)}>
-              Register Another Patient
-            </Button>
-          </GlassCard>
-        </div>
-      </div>
-    );
-  }
+  const handleCheckIn = async () => {
+    if (!patient || !session?.doctorId) {
+      addToast('error', 'No patient selected or doctor ID missing');
+      return;
+    }
+    setLoading(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      const sessionRes = await api.get(`/queue/session?doctorId=${encodeURIComponent(session.doctorId)}&date=${date}`);
+      const sessionCode = sessionRes.data?.sessionCode || null;
+
+      await api.post('/queue/walkin', {
+        doctorId: session.doctorId,
+        meiosisId: getDisplayId(patient),
+        visitReason: 'Walk-in consultation',
+        sessionCode: sessionCode
+      });
+
+      addToast('success', 'Patient added to queue successfully');
+
+      // Add to recent lookups
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      addRecentRegistrationActivity({ name: patient.name, meiosisId: getDisplayId(patient), type: 'CHECK_IN', time: timeStr });
+
+      // Log to backend
+      try {
+        await api.post('/audit', { patientId: patient.id, accessType: 'CHECK_IN' });
+        await fetchRecent();
+      } catch (err) {
+        console.error('Failed to log check-in:', err);
+      }
+
+      setPatient(null);
+      setSearchId('');
+    } catch (err: any) {
+      addToast('error', err?.response?.data?.error || 'Failed to add walk-in patient');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <Header
         title="Patient Registration"
-        subtitle="Alt+N — Rapid entry form"
+        subtitle="Lookup by Meiosis ID"
         icon={<UserPlus size={16} />}
-        actions={<Badge variant="green">Rapid Entry</Badge>}
       />
       <div className="flex-1 overflow-y-auto custom-scroll p-6">
-        <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
-          <GlassCard className="p-6 mb-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-green-400 mb-5">Patient Identity</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Full Name *" placeholder="Priya Sharma" value={form.name} onChange={e => setField('name', e.target.value)} icon={<User size={14} />} />
-              <Input label="Phone Number *" placeholder="+91 98765 43210" value={form.phone} onChange={e => setField('phone', e.target.value)} icon={<Phone size={14} />} />
-              <Input label="Email Address *" placeholder="patient@email.com" type="email" value={form.email} onChange={e => setField('email', e.target.value)} icon={<Mail size={14} />} className="md:col-span-2" />
-            </div>
-          </GlassCard>
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column (Search & Result) */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Search Card */}
+            <GlassCard className="p-6">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-green-400 mb-5">Identify Patient</p>
+              <form onSubmit={handleLookup} className="flex gap-3">
+                <Input
+                  label="Meiosis ID"
+                  placeholder="Enter 8-digit ID (e.g. 99000001)"
+                  value={searchId}
+                  onChange={e => setSearchId(e.target.value)}
+                  icon={<User size={14} />}
+                  className="flex-1"
+                />
+                <div className="flex items-end">
+                  <Button type="submit" variant="primary" loading={loading} className="h-[42px]">
+                    Lookup
+                  </Button>
+                </div>
+              </form>
+            </GlassCard>
 
-          <GlassCard className="p-6 mb-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-5">Medical Profile</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-secondary mb-2">Blood Group</p>
-                <div className="flex flex-wrap gap-2">
-                  {BLOOD_GROUPS.map(bg => (
-                    <button
-                      key={bg}
-                      type="button"
-                      onClick={() => setField('bloodGroup', bg)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${form.bloodGroup === bg ? 'bg-red-500/20 border-red-500/40 text-red-300' : 'bg-white/[0.03] border-white/[0.08] text-muted hover:border-white/20'}`}
-                    >
-                      {bg}
-                    </button>
-                  ))}
+            {/* Result Card */}
+            {patient && (
+              <div className="animate-fade-in">
+                {patient.isRestricted ? (
+                  <GlassCard className="p-6 border-amber-500/20 bg-amber-500/5">
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400">DPDP Compliant View</p>
+                      <Badge variant="amber">Access Restricted</Badge>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Full Name</p>
+                        <p className="text-sm font-bold text-primary">{patient.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Phone Number</p>
+                        <p className="text-sm font-mono font-bold text-primary">{patient.phone}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Date of Birth</p>
+                        <p className="text-sm font-mono font-bold text-primary">{patient.dob}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Information</p>
+                        <p className="text-xs text-secondary">Further details are restricted by the patient in accordance with DPDP Act 2023.</p>
+                      </div>
+                    </div>
+                  </GlassCard>
+                ) : (
+                  <GlassCard className="p-6 border-green-500/20 bg-green-500/5">
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-green-400">Full Access View</p>
+                      <Badge variant="green">Authorized</Badge>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Full Name</p>
+                        <p className="text-sm font-bold text-primary">{patient.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Phone Number</p>
+                        <p className="text-sm font-mono font-bold text-primary">{patient.phone}</p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Email Address</p>
+                        <p className="text-sm font-bold text-primary">{patient.email}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Blood Group</p>
+                        <Badge variant="red"><Droplets size={10} className="inline mr-1" /> {patient.bloodGroup}</Badge>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Date of Birth</p>
+                        <p className="text-sm font-mono font-bold text-primary">{patient.dob}</p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Home Address</p>
+                        <p className="text-sm text-primary">{patient.address}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted uppercase tracking-widest mb-1">Emergency Contact</p>
+                        <p className="text-sm font-mono font-bold text-primary">{patient.emergencyContact}</p>
+                      </div>
+                    </div>
+                  </GlassCard>
+                )}
+
+                <div className="flex justify-end mt-4">
+                  <Button variant="primary" icon={<CheckCircle2 size={15} />} onClick={handleCheckIn} loading={loading}>
+                    Proceed to Check-in
+                  </Button>
                 </div>
               </div>
-              <Input label="Insurance Plan" placeholder="Basic OPD / Corporate" value={form.insurancePlan} onChange={e => setField('insurancePlan', e.target.value)} />
-            </div>
-          </GlassCard>
-
-          <GlassCard className="p-6 mb-6">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-purple-400 mb-5">Contact & Emergency</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Home Address" placeholder="123 Main St, City" value={form.address} onChange={e => setField('address', e.target.value)} icon={<MapPin size={14} />} className="md:col-span-2" />
-              <Input label="Emergency Contact" placeholder="+91 99999 00000" value={form.emergencyContact} onChange={e => setField('emergencyContact', e.target.value)} icon={<AlertCircle size={14} />} />
-            </div>
-          </GlassCard>
-
-          <div className="flex gap-3 justify-end">
-            <Button type="button" variant="secondary" onClick={() => setForm({ name: '', email: '', phone: '', bloodGroup: 'O+', address: '', emergencyContact: '', insurancePlan: 'Basic OPD' })}>
-              Clear Form
-            </Button>
-            <Button type="submit" variant="primary" loading={loading} icon={<UserPlus size={15} />}>
-              Register Patient
-            </Button>
+            )}
           </div>
-        </form>
+
+          {/* Right Column (Recent Activity) */}
+          <div className="lg:col-span-1">
+            <GlassCard className="p-6">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-5">Recent Activity</p>
+              {recentLookups.length === 0 ? (
+                <p className="text-xs text-muted">No recent lookups or check-ins.</p>
+              ) : (
+                <div className="space-y-2">
+                  {recentLookups.map((item, index) => (
+                    <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
+                      <div>
+                        <p className="text-sm font-bold text-primary">{item.name}</p>
+                        <p className="text-[10px] font-mono text-muted">{item.meiosisId}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={item.type === 'CHECK_IN' ? 'green' : 'blue'}>{item.type}</Badge>
+                        <span className="text-[10px] font-mono text-muted">{item.time}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </GlassCard>
+          </div>
+        </div>
       </div>
     </div>
   );

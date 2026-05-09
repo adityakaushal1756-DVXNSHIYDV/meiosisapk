@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock3, Play, SkipForward, UserCheck, UserMinus } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock3, FileText, Play, SkipForward, UserCheck, UserMinus } from 'lucide-react';
 import { Appointment } from '../../types/Appointment';
 import { Patient } from '../../types/Patient';
 
@@ -28,6 +28,7 @@ interface QueueCardProps {
   onEnd: () => void;
   onSkip: () => void;
   onNoShow: () => void;
+  onViewRecords?: (patientId: string) => void;
 }
 
 export function QueueCard({
@@ -40,7 +41,8 @@ export function QueueCard({
   onStart,
   onEnd,
   onSkip,
-  onNoShow
+  onNoShow,
+  onViewRecords
 }: QueueCardProps) {
   const statusClass = statusStyles[appointment.status];
   const patientName = patient?.name ?? 'Unknown patient';
@@ -88,6 +90,12 @@ export function QueueCard({
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:min-w-[220px] xl:max-w-[220px] xl:flex-col">
+          {patient?.id && (
+            <button onClick={() => onViewRecords?.(patient.id)} className="ghost-btn gap-2">
+              <FileText size={16} />
+              View Records
+            </button>
+          )}
           {(appointment.status === 'WAITING' || appointment.status === 'LATE') && (
             <button onClick={onStart} className="action-btn gap-2">
               <Play size={16} />

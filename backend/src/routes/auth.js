@@ -8,6 +8,7 @@ const { JWT_SECRET } = require('../middleware/auth-middleware');
 const router = express.Router();
 
 function sanitizeUser(account) {
+  const staffDoctorId = account.staff?.doctorId || null;
   return {
     id: account.id,
     role: account.role,
@@ -15,7 +16,7 @@ function sanitizeUser(account) {
     email: account.email,
     meiosisId: account.meiosisId,
     patientId: account.patientId || null,
-    doctorId: account.doctorId || null,
+    doctorId: account.doctorId || staffDoctorId,
     staffId: account.staffId || null
   };
 }
@@ -65,7 +66,8 @@ router.post('/login', asyncHandler(async (req, res) => {
         { email: String(identifier).trim().toLowerCase() },
         { meiosisId: String(identifier).trim() }
       ]
-    }
+    },
+    include: { staff: true }
   });
 
   if (!account || account.password !== password) {
@@ -73,7 +75,13 @@ router.post('/login', asyncHandler(async (req, res) => {
   }
 
   const token = jwt.sign(
-    { id: account.id, role: account.role, meiosisId: account.meiosisId },
+    {
+      id: account.id,
+      role: account.role,
+      meiosisId: account.meiosisId,
+      doctorId: account.doctorId || account.staff?.doctorId || null,
+      staffId: account.staffId || null
+    },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -214,7 +222,13 @@ router.post('/signup', asyncHandler(async (req, res) => {
   }
 
   const token = jwt.sign(
-    { id: created.id, role: created.role, meiosisId: created.meiosisId },
+    {
+      id: created.id,
+      role: created.role,
+      meiosisId: created.meiosisId,
+      doctorId: created.doctorId || null,
+      staffId: created.staffId || null
+    },
     JWT_SECRET,
     { expiresIn: '7d' }
   );

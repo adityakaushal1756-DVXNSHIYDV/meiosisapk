@@ -5,6 +5,7 @@ import { Sidebar } from './components/Sidebar';
 import { ToastContainer } from './components/ToastContainer';
 import { TriageModal } from './components/TriageModal';
 import { useStore } from './store/useStore';
+import { api } from './lib/api';
 import './index.css';
 
 // ── Lazy-load all page views ─────────────────────────────────────────────────
@@ -23,12 +24,27 @@ const queryClient = new QueryClient({
 
 // ── Session Keys ─────────────────────────────────────────────────────────────
 const SESSION_KEYS = ['meiosis_staff_session', 'meiosis_auth_session_v1'];
+const STAFF_ROLES = ['RECEPTION', 'NURSE', 'REGISTRAR', 'RESIDENT', 'INTERN', 'STAFF', 'ADMIN'];
+
+function isStaffSession(session: any) {
+  return STAFF_ROLES.includes((session?.role || '').toUpperCase());
+}
+
+function persistStaffSession(session: any) {
+  if (isStaffSession(session)) {
+    localStorage.setItem('meiosis_staff_session', JSON.stringify(session));
+  }
+}
 
 function loadSession() {
   for (const key of SESSION_KEYS) {
     const raw = localStorage.getItem(key);
     if (raw) {
-      try { return JSON.parse(raw); } catch {}
+      try {
+        const parsed = JSON.parse(raw);
+        persistStaffSession(parsed);
+        return parsed;
+      } catch {}
     }
   }
   // Also check URL param
@@ -46,8 +62,6 @@ function loadSession() {
   return null;
 }
 
-const STAFF_ROLES = ['RECEPTION', 'NURSE', 'REGISTRAR', 'RESIDENT', 'INTERN', 'STAFF', 'ADMIN'];
-
 // ── App Shell ────────────────────────────────────────────────────────────────
 export default function App() {
   const { session, setSession, activeView, setActiveView } = useStore();
@@ -59,6 +73,24 @@ export default function App() {
     if (s) setSession(s);
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+    if (!session || session.doctorId || !isStaffSession(session)) return;
+
+    let cancelled = false;
+    api.get('/staff/me')
+      .then((res) => {
+        if (cancelled || !res.data?.doctorId) return;
+        const hydrated = { ...session, doctorId: res.data.doctorId };
+        setSession(hydrated);
+        persistStaffSession(hydrated);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, setSession]);
 
   // ── Global Keyboard Shortcuts ────────────────────────────────────────────
   useEffect(() => {
@@ -98,7 +130,7 @@ export default function App() {
   }
 
   // ── No Session ───────────────────────────────────────────────────────────
-  if (!session || !STAFF_ROLES.includes((session.role || '').toUpperCase())) {
+  if (!session || !isStaffSession(session)) {
     return (
       <div className="min-h-screen bg-[var(--color-bg-base)] flex flex-col items-center justify-center p-8 text-center">
         <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-5 text-red-400 text-2xl font-black">

@@ -33,7 +33,9 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const sessionStr = localStorage.getItem('meiosis_staff_session');
+  const sessionStr =
+    localStorage.getItem('meiosis_staff_session') ||
+    localStorage.getItem('meiosis_auth_session_v1');
   if (sessionStr) {
     try {
       const { token } = JSON.parse(sessionStr);

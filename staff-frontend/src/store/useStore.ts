@@ -17,6 +17,27 @@ export interface Toast {
   message: string;
 }
 
+export interface RegistrationPatient {
+  id: string;
+  name: string;
+  meiosisId: string;
+  universalCode?: string;
+  phone: string;
+  email: string;
+  bloodGroup: string;
+  address: string;
+  emergencyContact: string;
+  dob: string;
+  isRestricted: boolean;
+}
+
+export interface RegistrationActivity {
+  name: string;
+  meiosisId: string;
+  type: 'LOOKUP' | 'CHECK_IN';
+  time: string;
+}
+
 export interface StoreState {
   // Navigation
   activeView: NavView;
@@ -60,6 +81,15 @@ export interface StoreState {
   // Search query (global)
   globalSearch: string;
   setGlobalSearch: (q: string) => void;
+
+  // Registration lookup state
+  registrationSearchId: string;
+  setRegistrationSearchId: (id: string) => void;
+  registrationPatient: RegistrationPatient | null;
+  setRegistrationPatient: (patient: RegistrationPatient | null) => void;
+  recentRegistrationActivity: RegistrationActivity[];
+  setRecentRegistrationActivity: (activity: RegistrationActivity[]) => void;
+  addRecentRegistrationActivity: (activity: RegistrationActivity) => void;
 }
 
 let toastCounter = 0;
@@ -103,4 +133,14 @@ export const useStore = create<StoreState>((set) => ({
 
   globalSearch: '',
   setGlobalSearch: (q) => set({ globalSearch: q }),
+
+  registrationSearchId: '',
+  setRegistrationSearchId: (id) => set({ registrationSearchId: id }),
+  registrationPatient: null,
+  setRegistrationPatient: (patient) => set({ registrationPatient: patient }),
+  recentRegistrationActivity: [],
+  setRecentRegistrationActivity: (activity) => set({ recentRegistrationActivity: activity }),
+  addRecentRegistrationActivity: (activity) => set((s) => ({
+    recentRegistrationActivity: [activity, ...s.recentRegistrationActivity].slice(0, 5)
+  })),
 }));

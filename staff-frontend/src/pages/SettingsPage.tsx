@@ -39,6 +39,27 @@ const SETTING_GROUPS = [
 
 export function SettingsPage() {
   const { session, privacyMode, togglePrivacyMode, isClinicOpen, toggleClinicStatus } = useStore();
+  
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = React.useState(false);
+  const [emailInput, setEmailInput] = React.useState('');
+
+  const handleClinicToggle = () => {
+    if (isClinicOpen) {
+      setIsVerifyModalOpen(true);
+    } else {
+      toggleClinicStatus();
+    }
+  };
+
+  const handleVerify = () => {
+    if (emailInput === session?.email) {
+      toggleClinicStatus();
+      setIsVerifyModalOpen(false);
+      setEmailInput('');
+    } else {
+      alert('Email verification failed. Clinic remains open.');
+    }
+  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -70,7 +91,7 @@ export function SettingsPage() {
                 label="Clinic Status"
                 description={isClinicOpen ? 'Clinic is currently open for patients' : 'Clinic is closed'}
                 active={isClinicOpen}
-                onToggle={toggleClinicStatus}
+                onToggle={handleClinicToggle}
                 activeColor="text-green-400"
               />
               <ToggleRow
@@ -113,6 +134,38 @@ export function SettingsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Custom Verification Modal */}
+      {isVerifyModalOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <GlassCard className="p-6 max-w-md w-full space-y-4">
+            <h3 className="text-lg font-bold text-primary">Verify Email</h3>
+            <p className="text-sm text-secondary">Enter your staff email ID to close the clinic:</p>
+            <input
+              type="email"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-4 py-2.5 text-white placeholder-muted focus:outline-none focus:border-[#52ff9d]/40"
+              placeholder="name@example.com"
+            />
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => { setIsVerifyModalOpen(false); setEmailInput(''); }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handleVerify}
+                className="bg-[#52ff9d] text-[#031525] hover:bg-[#52ff9d]/90"
+              >
+                Verify & Close
+              </Button>
+            </div>
+          </GlassCard>
+        </div>
+      )}
     </div>
   );
 }

@@ -230,7 +230,8 @@ router.post('/entries', asyncHandler(async (req, res) => {
 }));
 /**
  * Body: { doctorId, meiosisId, visitReason?, sessionCode? }
- * Looks up the patient by Meiosis ID, creates a real Appointment + AppointmentQueue entry.
+ * Looks up the patient by any known patient identifier, then creates a real
+ * Appointment + AppointmentQueue entry.
  * Returns the full appointment so the frontend can merge it into the live queue.
  */
 router.post('/walkin', asyncHandler(async (req, res) => {
@@ -240,9 +241,14 @@ router.post('/walkin', asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'doctorId and meiosisId are required' });
   }
 
-  // Explicitly look up patient by universalCode as requested by USER
   const patient = await prisma.patient.findFirst({
-    where: { universalCode: meiosisId }
+    where: {
+      OR: [
+        { id: String(meiosisId) },
+        { meiosisId: String(meiosisId) },
+        { universalCode: String(meiosisId) }
+      ]
+    }
   });
 
   if (!patient) {

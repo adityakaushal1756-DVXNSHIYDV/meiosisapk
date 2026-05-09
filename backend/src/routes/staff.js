@@ -9,8 +9,16 @@ const asyncHandler = require('../lib/async-handler');
  */
 router.get('/me', asyncHandler(async (req, res) => {
   // req.user is populated by authMiddleware
-  const { staffId } = req.user;
+  let { staffId } = req.user;
   
+  if (!staffId) {
+    const account = await prisma.userAccount.findUnique({
+      where: { id: req.user.id },
+      select: { staffId: true }
+    });
+    staffId = account?.staffId;
+  }
+
   if (!staffId) {
     return res.status(403).json({ error: 'Access denied. Not a staff account.' });
   }

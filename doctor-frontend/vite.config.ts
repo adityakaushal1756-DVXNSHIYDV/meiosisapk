@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 
 // Files from the project root that should be accessible through the Vite dev server
-const ROOT_FILES = ['login.html', 'signup.html', 'auth.js', 'auth.css', 'patient.html', 'styles.css', 'app.js', 'doctor-launch.html', 'meiosis-setup.html'];
+const ROOT_FILES = ['login.html', 'signup.html', 'auth.js', 'auth.css', 'patient.html', 'styles.css', 'app.js', 'doctor-launch.html', 'meiosis-setup.html', 'staff-login.html'];
 
 
 export default defineConfig({

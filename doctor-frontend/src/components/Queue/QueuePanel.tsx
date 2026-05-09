@@ -140,10 +140,11 @@ interface QueuePanelProps {
   onAddWalkIn: (meiosisId: string, visitReason?: string) => Promise<string | null>;
   onRefresh: () => void;
   isSyncing?: boolean;
+  onViewRecords?: (patientId: string) => void;
 }
 
 export function QueuePanel(props: QueuePanelProps) {
-  const { queue, patients, activeAppointmentId, queueBlockMinutes, slotDuration, scheduleDays = [], onSelect, onStart, onEnd, onSkip, onNoShow, onAddWalkIn, onRefresh, isSyncing } = props;
+  const { queue, patients, activeAppointmentId, queueBlockMinutes, slotDuration, scheduleDays = [], onSelect, onStart, onEnd, onSkip, onNoShow, onAddWalkIn, onRefresh, isSyncing, onViewRecords } = props;
   const waiting = queue.filter((item) => item.status === 'WAITING').length;
   const inSession = queue.filter((item) => item.status === 'IN_SESSION' || item.status === 'PAUSED').length;
   const completed = queue.filter((item) => item.status === 'COMPLETED').length;
@@ -232,6 +233,7 @@ export function QueuePanel(props: QueuePanelProps) {
                       onEnd={() => onEnd(appointment.id)}
                       onSkip={() => onSkip(appointment.id)}
                       onNoShow={() => onNoShow(appointment.id)}
+                      onViewRecords={onViewRecords}
                     />
                   </div>
                 ))}

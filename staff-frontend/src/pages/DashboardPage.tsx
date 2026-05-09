@@ -7,38 +7,60 @@ import {
 import { StatCard, GlassCard, SectionHeader, Badge, StatusDot, Button, EmptyState } from '../components/ui';
 import { Header } from '../components/Header';
 import { useStore } from '../store/useStore';
+import { api } from '../lib/api';
 
 // ── Mock data for demo ─────────────────────────────────────────────────────
-const DEMO_PATIENTS = [
-  { id: 'p1', name: 'Priya Sharma', meiosisId: '99000001', status: 'waiting', waitMin: 18, bp: '128/84', hr: 76, temp: '98.6°F' },
-  { id: 'p2', name: 'Rahul Mehta', meiosisId: '99000042', status: 'with_doctor', waitMin: 0, bp: '115/72', hr: 68, temp: '98.2°F' },
-  { id: 'p3', name: 'Sunita Rao', meiosisId: '99000078', status: 'waiting', waitMin: 7, bp: '135/90', hr: 88, temp: '99.1°F' },
-  { id: 'p4', name: 'Arvind Joshi', meiosisId: '99000105', status: 'completed', waitMin: 0, bp: '120/80', hr: 72, temp: '98.4°F' },
-];
-
-const UPCOMING = [
-  { time: '11:00 AM', name: 'Meena Pillai', type: 'Follow-up', id: 'APT-441' },
-  { time: '11:30 AM', name: 'Suresh Kumar', type: 'New', id: 'APT-442' },
-  { time: '12:00 PM', name: 'Divya Nair', type: 'Follow-up', id: 'APT-443' },
-  { time: '12:30 PM', name: 'Kiran Shah', type: 'New', id: 'APT-444' },
-];
-
 export function DashboardPage() {
-  const { isClinicOpen, openTriage, openBilling } = useStore();
+  const { isClinicOpen, openTriage, openBilling, session } = useStore();
   const [time, setTime] = useState(new Date());
+  const [queue, setQueue] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setTime(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
 
+  const fetchQueue = async () => {
+    if (!session?.doctorId) return;
+    setLoading(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      const res = await api.get(`/appointments?doctorId=${encodeURIComponent(session.doctorId)}&date=${date}`);
+      
+      const mapped = res.data.map((apt: any, index: number) => ({
+        id: apt.id,
+        name: apt.patient?.name || 'Unknown',
+        meiosisId: apt.patient?.meiosisId || apt.patient?.universalCode || 'N/A',
+        status: apt.status === 'COMPLETED' ? 'completed' : (apt.queueEntry?.status === 'IN_SESSION' ? 'with_doctor' : 'waiting'),
+        waitMin: apt.queueEntry?.waitTime || 0,
+        hr: apt.patient?.vitals?.pulse || '--',
+        temp: apt.patient?.vitals?.temperature || '--',
+        time: new Date(apt.scheduledDate).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+      }));
+      
+      setQueue(mapped);
+    } catch (err) {
+      console.error('Failed to fetch queue:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchQueue();
+    const interval = setInterval(fetchQueue, 30000);
+    return () => clearInterval(interval);
+  }, [session?.doctorId]);
+
   const timeStr = time.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
   const dateStr = time.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const waiting = DEMO_PATIENTS.filter(p => p.status === 'waiting').length;
-  const withDoc = DEMO_PATIENTS.filter(p => p.status === 'with_doctor').length;
-  const completed = DEMO_PATIENTS.filter(p => p.status === 'completed').length;
-  const avgWait = Math.round(DEMO_PATIENTS.filter(p => p.waitMin > 0).reduce((a, b) => a + b.waitMin, 0) / (DEMO_PATIENTS.filter(p => p.waitMin > 0).length || 1));
+  const waiting = queue.filter(p => p.status === 'waiting').length;
+  const withDoc = queue.filter(p => p.status === 'with_doctor').length;
+  const completed = queue.filter(p => p.status === 'completed').length;
+  const avgWait = Math.round(queue.filter(p => p.waitMin > 0).reduce((a, b) => a + b.waitMin, 0) / (queue.filter(p => p.waitMin > 0).length || 1));
+  const upcoming = queue.filter(p => p.status === 'waiting').slice(0, 4);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -88,52 +110,60 @@ export function DashboardPage() {
           <GlassCard className="p-5 col-span-3 lg:col-span-2">
             <SectionHeader
               title="Active Queue"
-              subtitle={`${DEMO_PATIENTS.length} patients`}
+              subtitle={`${queue.length} patients`}
               icon={<Users size={16} />}
-              action={<Button variant="ghost" size="sm" icon={<RefreshCw size={13} />}>Refresh</Button>}
+              action={<Button variant="ghost" size="sm" icon={<RefreshCw size={13} />} onClick={fetchQueue} loading={loading}>Refresh</Button>}
             />
             <div className="space-y-2">
-              {DEMO_PATIENTS.map((p, i) => (
-                <div
-                  key={p.id}
-                  className={`flex items-center gap-3 p-3 rounded-xl border transition-all group cursor-pointer hover:bg-white/[0.04] ${
-                    p.status === 'with_doctor' ? 'border-blue-500/20 bg-blue-500/5 active-patient-card' : 'border-white/[0.06] bg-white/[0.01]'
-                  }`}
-                >
-                  <span className="text-xs font-mono text-muted w-5 text-right">{i + 1}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-primary truncate">{p.name}</p>
-                    <p className="text-[10px] font-mono text-muted">{p.meiosisId}</p>
+              {queue.length === 0 ? (
+                <EmptyState icon={<Users size={24} />} title="No Patients" description="No patients in the queue for today." />
+              ) : (
+                queue.map((p, i) => (
+                  <div
+                    key={p.id}
+                    className={`flex items-center gap-3 p-3 rounded-xl border transition-all group cursor-pointer hover:bg-white/[0.04] ${
+                      p.status === 'with_doctor' ? 'border-blue-500/20 bg-blue-500/5 active-patient-card' : 'border-white/[0.06] bg-white/[0.01]'
+                    }`}
+                  >
+                    <span className="text-xs font-mono text-muted w-5 text-right">{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-primary truncate">{p.name}</p>
+                      <p className="text-[10px] font-mono text-muted">{p.meiosisId}</p>
+                    </div>
+                    <div className="hidden md:flex items-center gap-3 text-[11px] text-muted font-mono">
+                      <span><Heart size={11} className="inline mr-1" />{p.hr}</span>
+                      <span><Thermometer size={11} className="inline mr-1" />{p.temp}</span>
+                    </div>
+                    <QueueStatusBadge status={p.status} waitMin={p.waitMin} />
+                    <div className="hidden group-hover:flex items-center gap-1 ml-2">
+                      <Button variant="ghost" size="sm" onClick={() => openTriage(p.id)}>Triage</Button>
+                      <Button variant="ghost" size="sm" onClick={() => openBilling(p.id)}>Bill</Button>
+                    </div>
                   </div>
-                  <div className="hidden md:flex items-center gap-3 text-[11px] text-muted font-mono">
-                    <span><Heart size={11} className="inline mr-1" />{p.hr}</span>
-                    <span><Thermometer size={11} className="inline mr-1" />{p.temp}</span>
-                  </div>
-                  <QueueStatusBadge status={p.status} waitMin={p.waitMin} />
-                  <div className="hidden group-hover:flex items-center gap-1 ml-2">
-                    <Button variant="ghost" size="sm" onClick={() => openTriage(p.id)}>Triage</Button>
-                    <Button variant="ghost" size="sm" onClick={() => openBilling(p.id)}>Bill</Button>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </GlassCard>
         </div>
 
         {/* Upcoming Appointments */}
         <GlassCard className="p-5">
-          <SectionHeader title="Upcoming Appointments" subtitle="Next 4 slots" icon={<Clock size={16} />} />
+          <SectionHeader title="Upcoming Appointments" subtitle="Next slots" icon={<Clock size={16} />} />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {UPCOMING.map((apt) => (
-              <div key={apt.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.05] transition-all">
-                <p className="text-xs font-mono text-green-400 font-bold mb-1">{apt.time}</p>
-                <p className="text-sm font-bold text-primary">{apt.name}</p>
-                <div className="flex items-center justify-between mt-2">
-                  <Badge variant={apt.type === 'New' ? 'blue' : 'gray'}>{apt.type}</Badge>
-                  <span className="text-[10px] font-mono text-muted">{apt.id}</span>
+            {upcoming.length === 0 ? (
+              <div className="col-span-4 text-center text-muted text-sm py-4">No upcoming appointments.</div>
+            ) : (
+              upcoming.map((apt) => (
+                <div key={apt.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.05] transition-all">
+                  <p className="text-xs font-mono text-green-400 font-bold mb-1">{apt.time}</p>
+                  <p className="text-sm font-bold text-primary">{apt.name}</p>
+                  <div className="flex items-center justify-between mt-2">
+                    <Badge variant="gray">Waiting</Badge>
+                    <span className="text-[10px] font-mono text-muted">{apt.id.slice(-6)}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </GlassCard>
       </div>

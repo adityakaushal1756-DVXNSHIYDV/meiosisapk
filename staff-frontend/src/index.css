@@ -1,41 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ── Design Tokens ─────────────────────────────────────────────────────────── */
 :root {
-  --color-bg-base: #0A0F14;
-  --color-bg-surface: rgba(17, 25, 34, 0.6);
-  --color-bg-elevated: rgba(22, 32, 44, 0.8);
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-focus: rgba(34, 197, 94, 0.4);
+  --color-bg-base: #031525; /* Navy */
+  --color-bg-surface: rgba(8, 26, 43, 0.82); /* Doctor card tint */
+  --color-bg-elevated: rgba(8, 26, 43, 0.95);
+  --color-border: rgba(108, 156, 204, 0.08); /* Doctor border */
+  --color-border-focus: rgba(82, 255, 157, 0.4); /* Doctor accent soft */
 
-  --color-accent-primary: #22C55E;
-  --color-accent-primary-dark: #16A34A;
-  --color-accent-blue: #3B82F6;
-  --color-accent-amber: #F59E0B;
-  --color-accent-red: #EF4444;
-  --color-accent-purple: #A855F7;
+  --color-accent-primary: #52ff9d; /* Doctor accent (Mint Green) */
+  --color-accent-primary-dark: #3bd684;
+  --color-accent-blue: #83d4ff; /* Doctor accent secondary */
+  --color-accent-amber: #ffb84d;
+  --color-accent-red: #ff6b6b;
+  --color-accent-purple: #b57dff;
 
-  --color-text-primary: #F1F5F9;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: rgba(148, 163, 184, 0.4);
+  --color-text-primary: #f8fafc; /* Doctor text */
+  --color-text-secondary: #8ca1b4; /* Doctor muted */
+  --color-text-muted: rgba(140, 161, 180, 0.4);
 
-  --blur-surface: blur(12px);
+  --blur-surface: blur(16px);
   --blur-heavy: blur(24px);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-2xl: 32px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
 
-  --shadow-green: 0 0 20px rgba(34, 197, 94, 0.1);
-  --shadow-green-strong: 0 0 40px rgba(34, 197, 94, 0.2);
-  --shadow-blue: 0 0 20px rgba(59, 130, 246, 0.15);
+  --shadow-green: 0 12px 30px rgba(82, 255, 157, 0.15);
+  --shadow-green-strong: 0 16px 40px rgba(82, 255, 157, 0.25);
+  --shadow-blue: 0 12px 30px rgba(131, 212, 255, 0.15);
 
-  --font-sans: 'Inter', 'Geist', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 
   color-scheme: dark;
 }
@@ -52,10 +54,25 @@ html, body, #root {
 
 body {
   background-color: var(--color-bg-base);
+  background-image: linear-gradient(180deg, #031525 0%, #04111d 100%);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-accent-blue) 30%, transparent) 1px, transparent 1px);
+  background-size: 120px 120px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 82%);
+  opacity: 0.32;
+  z-index: -1;
 }
 
 /* ── Typography Utilities ─────────────────────────────────────────────────── */
@@ -71,6 +88,10 @@ body {
   border: 1px solid var(--color-border);
   backdrop-filter: var(--blur-surface);
   -webkit-backdrop-filter: var(--blur-surface);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+    0 24px 80px rgba(0, 0, 0, 0.35);
 }
 
 .glass-elevated {
@@ -78,36 +99,41 @@ body {
   border: 1px solid var(--color-border);
   backdrop-filter: var(--blur-heavy);
   -webkit-backdrop-filter: var(--blur-heavy);
+  border-radius: var(--radius-xl);
 }
 
 /* ── Accent Gradient Buttons ─────────────────────────────────────────────── */
 .btn-primary {
-  background: linear-gradient(135deg, #22C55E, #16A34A);
-  color: #000;
+  background: var(--color-accent-primary);
+  color: #031525; /* Dark navy text for contrast */
   font-weight: 700;
-  border: none;
+  border: 1px solid rgba(82, 255, 157, 0.34);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: all 200ms ease;
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 30px rgba(82, 255, 157, 0.18);
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-green-strong);
+  opacity: 0.95;
 }
 
 .btn-primary:active { transform: translateY(0); }
 
 .btn-secondary {
-  background: rgba(255,255,255,0.05);
+  background: rgba(255,255,255,0.03);
   border: 1px solid var(--color-border);
   color: var(--color-text-primary);
   font-weight: 600;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: all 200ms ease;
+  border-radius: var(--radius-md);
 }
 
 .btn-secondary:hover {
-  background: rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.06);
   border-color: rgba(255,255,255,0.14);
 }
 
@@ -169,7 +195,7 @@ body {
 
 /* ── Input Base ──────────────────────────────────────────────────────────── */
 .input-base {
-  background: rgba(255,255,255,0.04);
+  background: rgba(3, 21, 37, 0.4);
   border: 1px solid var(--color-border);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
@@ -179,7 +205,7 @@ body {
 }
 .input-base:focus {
   border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px rgba(34,197,94,0.08);
+  box-shadow: 0 0 0 3px rgba(82, 255, 157, 0.08);
 }
 .input-base::placeholder { color: var(--color-text-muted); }
 

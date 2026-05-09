@@ -43,9 +43,7 @@ export function AuditPage() {
   const fetchLogs = async () => {
     setLoading(true);
     try {
-      const doctorId = session?.doctorId;
-      if (!doctorId) { setLoading(false); return; }
-      const res = await api.get(`/audit/logs?doctorId=${doctorId}&limit=100`);
+      const res = await api.get(`/audit?limit=100`);
       const raw = res.data?.logs || res.data || [];
       setLogs(raw);
       setTotalEvents(res.data?.total || raw.length);

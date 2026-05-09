@@ -1335,6 +1335,7 @@ export default function Dashboard(props: DashboardProps) {
         onAddWalkIn={onAddWalkIn}
         onRefresh={onRefreshQueue}
         isSyncing={isSyncingQueue}
+        onViewRecords={onViewRecords}
       />
     </div>
   );
