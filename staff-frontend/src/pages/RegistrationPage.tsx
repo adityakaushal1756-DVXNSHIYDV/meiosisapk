@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UserPlus, User, Droplets, CheckCircle2 } from 'lucide-react';
+import { UserPlus, User, Droplets, CheckCircle2, Activity } from 'lucide-react';
 import { Header } from '../components/Header';
 import { GlassCard, Input, Button, Badge } from '../components/ui';
 import { api } from '../lib/api';
@@ -34,7 +34,7 @@ export function RegistrationPage() {
           type: l.actionType === 'PATIENT_REGISTERED' ? 'CHECK_IN' : 'LOOKUP',
           time: new Date(l.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
         }));
-      setRecentLookups(filtered.slice(0, 5));
+      setRecentLookups(filtered.slice(0, 15));
     } catch (err) {
       console.error('Failed to fetch recent activity:', err);
     }
@@ -129,6 +129,38 @@ export function RegistrationPage() {
     }
   };
 
+  const handleFollowUp = async () => {
+    if (!patient || !session?.doctorId) {
+      addToast('error', 'No patient selected or doctor ID missing');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.post('/gateway/remote-command', {
+        command: 'FOLLOW_UP_REQUEST',
+        targetDoctorId: session.doctorId,
+        payload: {
+          patientId: patient.id,
+          name: patient.name,
+          meiosisId: getDisplayId(patient)
+        }
+      });
+
+      addToast('success', `${patient.name} added to Doctor's follow-up stack`);
+
+      // Add to recent lookups
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      addRecentRegistrationActivity({ name: patient.name, meiosisId: getDisplayId(patient), type: 'FOLLOW_UP', time: timeStr });
+
+      setPatient(null);
+      setSearchId('');
+    } catch (err: any) {
+      addToast('error', 'Failed to send follow-up request to doctor');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <Header
@@ -137,7 +169,7 @@ export function RegistrationPage() {
         icon={<UserPlus size={16} />}
       />
       <div className="flex-1 overflow-y-auto custom-scroll p-6">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 min-h-full">
           {/* Left Column (Search & Result) */}
           <div className="lg:col-span-2 space-y-6">
             {/* Search Card */}
@@ -227,8 +259,21 @@ export function RegistrationPage() {
                   </GlassCard>
                 )}
 
-                <div className="flex justify-end mt-4">
-                  <Button variant="primary" icon={<CheckCircle2 size={15} />} onClick={handleCheckIn} loading={loading}>
+                <div className="flex justify-end gap-3 mt-4">
+                  <Button 
+                    variant="secondary" 
+                    icon={<Activity size={15} />} 
+                    onClick={handleFollowUp} 
+                    loading={loading}
+                  >
+                    Add to Follow-up
+                  </Button>
+                  <Button 
+                    variant="primary" 
+                    icon={<CheckCircle2 size={15} />} 
+                    onClick={handleCheckIn} 
+                    loading={loading}
+                  >
                     Proceed to Check-in
                   </Button>
                 </div>
@@ -237,13 +282,13 @@ export function RegistrationPage() {
           </div>
 
           {/* Right Column (Recent Activity) */}
-          <div className="lg:col-span-1">
-            <GlassCard className="p-6">
+          <div className="lg:col-span-1 h-full">
+            <GlassCard className="p-6 h-full flex flex-col min-h-[500px]">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-5">Recent Activity</p>
               {recentLookups.length === 0 ? (
                 <p className="text-xs text-muted">No recent lookups or check-ins.</p>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2 flex-1 overflow-y-auto custom-scroll pr-1">
                   {recentLookups.map((item, index) => (
                     <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
                       <div>

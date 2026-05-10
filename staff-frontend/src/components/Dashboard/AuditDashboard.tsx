@@ -18,14 +18,16 @@ import { api } from '../../lib/api';
 
 interface AuditLog {
   id: string;
-  type: 'ACCESS' | 'TRANSCRIPT' | 'SYSTEM';
-  category: string;
+  category: 'ACCESS' | 'TRANSCRIPT' | 'SYSTEM';
+  actionType: string;
   timestamp: string;
-  actor: string;
+  actorName: string;
   actorId: string;
-  target: string;
-  targetId: string;
-  detail: string;
+  actorEmail?: string;
+  targetName: string;
+  resourceId: string;
+  summary: string;
+  doctorMeiosisId?: string;
 }
 
 export function AuditDashboard() {
@@ -56,17 +58,17 @@ export function AuditDashboard() {
   }, []);
 
   const filteredLogs = logs.filter(log => {
-    const matchesType = filterType === 'ALL' || log.type === filterType;
+    const matchesType = filterType === 'ALL' || log.category === filterType;
     const matchesSearch = 
-      log.actor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.target.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.detail.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.targetId.toLowerCase().includes(searchQuery.toLowerCase());
+      (log.actorName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (log.targetName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (log.summary || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (log.resourceId || '').toLowerCase().includes(searchQuery.toLowerCase());
     return matchesType && matchesSearch;
   });
 
-  const getTypeStyle = (type: string) => {
-    switch (type) {
+  const getTypeStyle = (category: string) => {
+    switch (category) {
       case 'ACCESS': return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
       case 'TRANSCRIPT': return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
       case 'SYSTEM': return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
@@ -146,13 +148,13 @@ export function AuditDashboard() {
                 className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 hover:border-red-500/20 hover:bg-white/[0.03] transition-all group relative overflow-hidden"
               >
                 {/* Visual Accent */}
-                <div className={`absolute top-0 left-0 w-1 h-full ${log.type === 'ACCESS' ? 'bg-blue-500' : 'bg-purple-500'}`} />
+                <div className={`absolute top-0 left-0 w-1 h-full ${log.category === 'ACCESS' ? 'bg-blue-500' : 'bg-purple-500'}`} />
 
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest border ${getTypeStyle(log.type)}`}>
-                        {log.category}
+                      <div className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest border ${getTypeStyle(log.category)}`}>
+                        {log.actionType}
                       </div>
                       <div className="flex items-center gap-2 text-mist/20">
                         <Clock size={12} />
@@ -169,23 +171,24 @@ export function AuditDashboard() {
                     <div className="grid grid-cols-2 gap-8">
                       {/* Patient Details */}
                       <div className="space-y-1">
-                        <p className="text-[9px] font-black text-mist/20 uppercase tracking-[0.2em]">Patient Scanned</p>
-                        <h3 className="text-lg font-black text-white group-hover:text-red-400 transition-colors">{log.target}</h3>
-                        <p className="text-xs font-mono text-mist/40">{log.targetId}</p>
+                        <p className="text-[9px] font-black text-mist/20 uppercase tracking-[0.2em]">Resource Target</p>
+                        <h3 className="text-lg font-black text-white group-hover:text-red-400 transition-colors">{log.targetName || '—'}</h3>
+                        <p className="text-xs font-mono text-mist/40">{log.resourceId}</p>
                       </div>
 
                       {/* Doctor Details */}
                       <div className="space-y-1">
                         <p className="text-[9px] font-black text-mist/20 uppercase tracking-[0.2em]">Authorized Actor</p>
-                        <h3 className="text-lg font-black text-white">{log.actor}</h3>
-                        <p className="text-xs font-mono text-mist/40">{log.actorId}</p>
+                        <h3 className="text-lg font-black text-white">{log.actorName}</h3>
+                        <p className="text-xs font-mono text-mist/40">{log.actorEmail || log.actorId}</p>
+                        {log.doctorMeiosisId && <p className="text-[10px] font-mono text-mist/20">Doctor ID: {log.doctorMeiosisId}</p>}
                       </div>
                     </div>
 
                     <div className="mt-6 flex items-center gap-6">
                       <div className="flex items-center gap-2 text-mist/40">
                         <Terminal size={14} />
-                        <span className="text-xs font-medium">{log.detail}</span>
+                        <span className="text-xs font-medium">{log.summary}</span>
                       </div>
                       <div className="flex-1 h-px bg-white/5" />
                       <div className="flex items-center gap-4">

@@ -416,7 +416,11 @@ export function useQueue() {
         id: appointment.id,
         patientId: appointment.patientId,
         queueNumber: 0, // Will be recalculated
-        appointmentTime: 'Walk-in',
+        appointmentTime: scheduledAt.toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        }),
         arrivalStatus: 'CHECKED_IN',
         status: 'WAITING',
         visitReason: appointment.purpose || 'Walk-in consultation',

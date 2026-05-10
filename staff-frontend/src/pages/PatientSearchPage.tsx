@@ -40,16 +40,12 @@ export function PatientSearchPage() {
     setLoading(true);
     searchTimer.current = setTimeout(async () => {
       try {
-        // Use demo data for now; real API: api.get(`/patients/search?q=${query}`)
-        const filtered = DEMO_RESULTS.filter(
-          p => p.name.toLowerCase().includes(query.toLowerCase()) ||
-               p.meiosisId.includes(query) ||
-               p.phone.includes(query)
-        );
-        setResults(filtered);
+        const res = await api.get(`/patients/search?q=${encodeURIComponent(query)}`);
+        setResults(res.data);
         setActiveIndex(0);
-      } catch {
-        setResults(DEMO_RESULTS);
+      } catch (err) {
+        console.error('Search failed:', err);
+        setResults([]);
       } finally {
         setLoading(false);
       }
@@ -120,7 +116,15 @@ export function PatientSearchPage() {
             {results.map((p, i) => (
               <div
                 key={p.id}
-                onClick={() => { setSelectedPatient(p); setActiveIndex(i); }}
+                onClick={async () => {
+                  setSelectedPatient(p);
+                  setActiveIndex(i);
+                  try {
+                    await api.post('/audit', { patientId: p.id, accessType: 'LOOKUP' });
+                  } catch (err) {
+                    console.error('Failed to log search access:', err);
+                  }
+                }}
                 className={clsx(
                   'flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all group mb-1',
                   activeIndex === i && 'bg-green-500/10 border border-green-500/20',

@@ -5,15 +5,19 @@ import { apiUrl, getAuthHeader, handleAuthError } from '../lib/api';
 interface RemoteControlProps {
   doctorId: string | null;
   onRemoteHighlight: (patientId: string) => void;
+  onFollowUpRequest: (patient: { patientId: string; name: string; meiosisId: string }) => void;
 }
 
-export function useRemoteControlPolling({ doctorId, onRemoteHighlight }: RemoteControlProps) {
+export function useRemoteControlPolling({ doctorId, onRemoteHighlight, onFollowUpRequest }: RemoteControlProps) {
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Stable ref so the poll callback always sees the latest handler
   // without needing to be in the deps array (avoids re-creating intervals).
   const onRemoteHighlightRef = useRef(onRemoteHighlight);
   onRemoteHighlightRef.current = onRemoteHighlight;
+  
+  const onFollowUpRequestRef = useRef(onFollowUpRequest);
+  onFollowUpRequestRef.current = onFollowUpRequest;
 
   useEffect(() => {
     if (!doctorId) return;
@@ -26,7 +30,6 @@ export function useRemoteControlPolling({ doctorId, onRemoteHighlight }: RemoteC
           {},
           { headers: getAuthHeader() }
         );
-        console.log('[RemoteControl] Heartbeat sent ✓');
       } catch (err: any) {
         if (err.response?.status === 401) {
           handleAuthError();
@@ -46,9 +49,14 @@ export function useRemoteControlPolling({ doctorId, onRemoteHighlight }: RemoteC
           apiUrl('/gateway/remote-commands'),
           { headers: getAuthHeader() }
         );
+        if (!res.data.command) return;
+
         if (res.data.command === 'OPEN_PATIENT' && res.data.payload?.patientId) {
           console.log('[RemoteControl] Command received → opening patient:', res.data.payload.patientId);
           onRemoteHighlightRef.current(res.data.payload.patientId);
+        } else if (res.data.command === 'FOLLOW_UP_REQUEST' && res.data.payload?.patientId) {
+          console.log('[RemoteControl] Follow-up request received for:', res.data.payload.name);
+          onFollowUpRequestRef.current(res.data.payload);
         }
       } catch (err: any) {
         if (err.response?.status === 401) {

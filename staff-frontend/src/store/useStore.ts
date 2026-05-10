@@ -141,6 +141,6 @@ export const useStore = create<StoreState>((set) => ({
   recentRegistrationActivity: [],
   setRecentRegistrationActivity: (activity) => set({ recentRegistrationActivity: activity }),
   addRecentRegistrationActivity: (activity) => set((s) => ({
-    recentRegistrationActivity: [activity, ...s.recentRegistrationActivity].slice(0, 5)
+    recentRegistrationActivity: [activity, ...s.recentRegistrationActivity].slice(0, 15)
   })),
 }));

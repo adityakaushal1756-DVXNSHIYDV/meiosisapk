@@ -57,6 +57,27 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json(patients);
 }));
 
+// Search patients by query (name, ID, phone)
+router.get('/search', authMiddleware, asyncHandler(async (req, res) => {
+  const { q } = req.query;
+  if (!q) return res.json([]);
+
+  const patients = await prisma.patient.findMany({
+    where: {
+      OR: [
+        { name: { contains: String(q), mode: 'insensitive' } },
+        { meiosisId: { contains: String(q) } },
+        { universalCode: { contains: String(q) } },
+        { phone: { contains: String(q) } }
+      ]
+    },
+    take: 10,
+    orderBy: { name: 'asc' }
+  });
+
+  res.json(patients);
+}));
+
 // Check if a 10-digit code is available (not taken by any patient)
 router.get('/check-code', asyncHandler(async (req, res) => {
   const { code } = req.query;

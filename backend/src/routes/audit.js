@@ -39,7 +39,7 @@ router.get('/', authMiddleware, asyncHandler(async (req, res) => {
       orderBy: { createdAt: 'desc' },
       include: {
         patient: {
-          select: { name: true, meiosisId: true, universalCode: true }
+          select: { name: true, meiosisId: true, universalCode: true, phone: true }
         }
       }
     }),
@@ -59,12 +59,18 @@ router.get('/', authMiddleware, asyncHandler(async (req, res) => {
     ...accessLogs.map(log => ({
       id: log.id,
       timestamp: log.createdAt,
-      actorId: log.doctorId,
+      actorId: log.actorMeiosisId || log.doctorId,
       actorName: log.doctorName,
-      actionType: log.accessType === 'LOOKUP' ? 'RECORD_ACCESS' : (log.accessType === 'CHECK_IN' ? 'PATIENT_REGISTERED' : 'QR_SCAN'),
-      resourceId: log.patient.universalCode || log.patient.meiosisId,
+      actorEmail: log.actorEmail,
+      doctorMeiosisId: log.doctorMeiosisId,
+      actionType: log.accessType === 'LOOKUP' ? 'RECORD_ACCESS' : (log.accessType === 'CHECK_IN' ? 'PATIENT_REGISTERED' : (log.accessType === 'EMR_CREATED' ? 'EMR_SAVED' : 'QR_SCAN')),
+      resourceId: log.patientMeiosisId || log.patient.universalCode || log.patient.meiosisId,
       resourceType: 'PATIENT',
-      summary: log.accessType === 'LOOKUP' ? `Patient record looked up.` : (log.accessType === 'CHECK_IN' ? `Patient checked in for appointment.` : `Patient record accessed via QR scan.`),
+      summary: log.accessType === 'LOOKUP' 
+        ? `Staff ${log.actorEmail || 'Unknown'} looked up patient ${log.patient.name} ${log.patient.phone} at ${new Date(log.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` 
+        : log.accessType === 'EMR_CREATED'
+        ? `${log.doctorMeiosisId || log.doctorId} created emr for ${log.patient.name}, ${log.patient.phone} at ${new Date(log.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })} on ${new Date(log.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
+        : (log.accessType === 'CHECK_IN' ? `Patient checked in for appointment.` : `Patient record accessed via QR scan.`),
       category: 'ACCESS',
       severity: 'normal',
       targetName: log.patient.name // For Recent Activity list
@@ -88,28 +94,36 @@ router.get('/', authMiddleware, asyncHandler(async (req, res) => {
 
 router.post('/', authMiddleware, asyncHandler(async (req, res) => {
   const { patientId, accessType } = req.body;
+  
+  // 1. Identify the actor and the doctor context
   let doctorId = req.user.role === 'DOCTOR' ? req.user.doctorId || req.user.id : req.user.doctorId;
+  const actorId = req.user.id;
+  
+  // 2. Fetch actor and doctor details if needed
+  // We need the actor's email and meiosisId, and the doctor's meiosisId
+  const [actor, doctor, patient] = await Promise.all([
+    prisma.userAccount.findUnique({ where: { id: actorId } }),
+    prisma.doctor.findUnique({ where: { id: doctorId } }),
+    prisma.patient.findUnique({ where: { id: patientId } })
+  ]);
 
-  if (!doctorId) {
-    // Fallback: Fetch from DB if not in token
-    const account = await prisma.userAccount.findUnique({
-      where: { id: req.user.id },
-      include: { staff: true }
-    });
-    doctorId = account?.doctorId || account?.staff?.doctorId;
+  if (!actor || !patient) {
+    return res.status(400).json({ error: 'Actor or Patient not found' });
   }
 
-  const doctorName = req.user.name || 'Staff';
-
-  if (!doctorId || !patientId) {
-    return res.status(400).json({ error: 'Missing required fields' });
+  if (!doctorId) {
+    return res.status(400).json({ error: 'Doctor context missing' });
   }
 
   const log = await prisma.patientAccessLog.create({
     data: {
       patientId,
+      patientMeiosisId: patient.meiosisId,
       doctorId,
-      doctorName,
+      doctorMeiosisId: doctor?.meiosisId || null,
+      doctorName: doctor?.name || 'Unknown Doctor',
+      actorEmail: actor.email,
+      actorMeiosisId: actor.meiosisId,
       accessType: accessType || 'LOOKUP'
     }
   });

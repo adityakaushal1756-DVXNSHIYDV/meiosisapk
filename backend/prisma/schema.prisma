@@ -520,13 +520,18 @@ enum EmrShareStatus {
 }
 
 model PatientAccessLog {
-  id         String   @id @default(cuid())
-  patientId  String
-  doctorId   String
-  doctorName String
-  accessType String   @default("QR_SCAN")
-  createdAt  DateTime @default(now())
-  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  id               String   @id @default(cuid())
+  patientId        String
+  patientMeiosisId String?  // 8-digit patient ID
+  doctorId         String
+  doctorMeiosisId  String?  // 8-digit doctor ID
+  doctorName       String
+  actorEmail       String?  // Email of the staff/doctor who performed the action
+  actorMeiosisId   String?  // Meiosis ID of the actor
+  accessType       String   @default("QR_SCAN")
+  createdAt        DateTime @default(now())
+  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId])
+  @@index([doctorId])
 }

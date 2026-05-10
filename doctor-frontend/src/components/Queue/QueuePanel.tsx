@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Database, ArrowRight } from 'lucide-react';
 import { Appointment } from '../../types/Appointment';
 import { Patient } from '../../types/Patient';
 import { QueueCard } from './QueueCard';
@@ -141,10 +142,12 @@ interface QueuePanelProps {
   onRefresh: () => void;
   isSyncing?: boolean;
   onViewRecords?: (patientId: string) => void;
+  followUpStack?: Array<{ patientId: string; name: string; meiosisId: string; timestamp: number }>;
+  onClearFollowUp?: (patientId: string) => void;
 }
 
 export function QueuePanel(props: QueuePanelProps) {
-  const { queue, patients, activeAppointmentId, queueBlockMinutes, slotDuration, scheduleDays = [], onSelect, onStart, onEnd, onSkip, onNoShow, onAddWalkIn, onRefresh, isSyncing, onViewRecords } = props;
+  const { queue, patients, activeAppointmentId, queueBlockMinutes, slotDuration, scheduleDays = [], onSelect, onStart, onEnd, onSkip, onNoShow, onAddWalkIn, onRefresh, isSyncing, onViewRecords, followUpStack = [], onClearFollowUp } = props;
   const waiting = queue.filter((item) => item.status === 'WAITING').length;
   const inSession = queue.filter((item) => item.status === 'IN_SESSION' || item.status === 'PAUSED').length;
   const completed = queue.filter((item) => item.status === 'COMPLETED').length;
@@ -169,87 +172,150 @@ export function QueuePanel(props: QueuePanelProps) {
 
   return (
     <>
-    <section className="flex h-full min-h-0 flex-col p-4 md:p-6 overflow-hidden rounded-[24px] bg-[#011424]/85 backdrop-blur-md border border-white/5 shadow-2xl queue-shell">
-      {/* Header tags removed per request */}
+    <div className="flex gap-6 h-full overflow-hidden">
+      <section className="flex-1 flex min-h-0 flex-col p-4 md:p-6 overflow-hidden rounded-[24px] bg-[#011424]/85 backdrop-blur-md border border-white/5 shadow-2xl queue-shell">
+        <QueueToolbar 
+          waitingCount={waiting + late} 
+          completedCount={completed} 
+          queueWindowCount={queueWindows.length} 
+          onAddWalkIn={() => setWalkInOpen(true)} 
+          onRefresh={onRefresh}
+          isSyncing={isSyncing}
+        />
+        <QueueSummary waiting={waiting} inSession={inSession} completed={completed} late={late} />
 
-      <QueueToolbar 
-        waitingCount={waiting + late} 
-        completedCount={completed} 
-        queueWindowCount={queueWindows.length} 
-        onAddWalkIn={() => setWalkInOpen(true)} 
-        onRefresh={onRefresh}
-        isSyncing={isSyncing}
-      />
-      <QueueSummary waiting={waiting} inSession={inSession} completed={completed} late={late} />
+        <div className="queue-workspace mt-5 flex min-h-0 flex-1 flex-col rounded-[32px] border border-white/5 bg-slate-950/45 p-3 shadow-inner">
+          <div className="rounded-[24px] border border-wire/8 bg-slate-950/28 p-3">
+            <div className="queue-window-strip flex gap-2 overflow-x-auto pb-1">
+              {queueWindows.map((window) => (
+                <button
+                  key={window.id}
+                  type="button"
+                  onClick={() => setActiveWindowId(window.id)}
+                  className={[
+                    'queue-window-pill min-w-[168px] rounded-2xl border px-4 py-2 text-left text-sm transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out',
+                    activeWindowId === window.id
+                      ? 'border-neon/30 bg-neonSoft text-white shadow-[0_12px_30px_rgba(82,255,157,0.08)]'
+                      : 'border-wire/10 bg-white/[0.02] text-white/80 hover:border-wire/20 hover:bg-white/[0.035]'
+                  ].join(' ')}
+                >
+                  <div className="font-semibold">{window.title}</div>
+                  <div className="mt-1 text-xs text-mist">{window.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div className="queue-workspace mt-5 flex min-h-0 flex-1 flex-col rounded-[32px] border border-white/5 bg-slate-950/45 p-3 shadow-inner">
-        <div className="rounded-[24px] border border-wire/8 bg-slate-950/28 p-3">
-          <div className="queue-window-strip flex gap-2 overflow-x-auto pb-1">
-            {queueWindows.map((window) => (
-              <button
-                key={window.id}
-                type="button"
-                onClick={() => setActiveWindowId(window.id)}
-                className={[
-                  'queue-window-pill min-w-[168px] rounded-2xl border px-4 py-2 text-left text-sm transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out',
-                  activeWindowId === window.id
-                    ? 'border-neon/30 bg-neonSoft text-white shadow-[0_12px_30px_rgba(82,255,157,0.08)]'
-                    : 'border-wire/10 bg-white/[0.02] text-white/80 hover:border-wire/20 hover:bg-white/[0.035]'
-                ].join(' ')}
-              >
-                <div className="font-semibold">{window.title}</div>
-                <div className="mt-1 text-xs text-mist">{window.label}</div>
-              </button>
-            ))}
+          <div className="queue-scroll scroll-skin mt-3 min-h-[360px] flex-1 overflow-auto pr-1">
+            {activeWindow ? (
+              <div key={activeWindow.id} className="rounded-[26px] border border-wire/8 bg-slate-950/22 p-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+                  <div>
+                    <h3 className="text-sm font-semibold uppercase tracking-[0.22em] text-neon/80">{activeWindow.title}</h3>
+                    <p className="text-sm text-mist">{activeWindow.label}</p>
+                  </div>
+                  <span className="chip border-wire/10 bg-slate-950/30 text-white/75">{activeWindow.appointments.length} patients</span>
+                </div>
+
+                <div key={activeWindow.id} className="queue-card-stack space-y-3">
+                  {activeWindow.appointments.map((appointment, index) => (
+                    <div
+                      key={appointment.id}
+                      className="queue-wave-item"
+                      style={{ animationDelay: `${index * 55}ms` }}
+                    >
+                      <QueueCard
+                        appointment={appointment}
+                        patient={patientMap.get(appointment.patientId)}
+                        active={activeAppointmentId === appointment.id}
+                        queueLabel={`Queue ${index + 1}`}
+                        queueWindowLabel={activeWindow.label}
+                        onOpen={() => onSelect(appointment.id)}
+                        onStart={() => onStart(appointment.id)}
+                        onEnd={() => onEnd(appointment.id)}
+                        onSkip={() => onSkip(appointment.id)}
+                        onNoShow={() => onNoShow(appointment.id)}
+                        onViewRecords={onViewRecords}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-full min-h-[280px] items-center justify-center rounded-[26px] border border-dashed border-wire/10 bg-white/[0.02] p-6 text-center">
+                <div>
+                  <p className="text-lg font-semibold text-white">No appointments in queue</p>
+                  <p className="mt-2 text-sm text-mist">Add a walk-in or refresh the schedule to load the latest patient flow.</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
+      </section>
 
-        <div className="queue-scroll scroll-skin mt-3 min-h-[360px] flex-1 overflow-auto pr-1">
-          {activeWindow ? (
-            <div key={activeWindow.id} className="rounded-[26px] border border-wire/8 bg-slate-950/22 p-3">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-                <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.22em] text-neon/80">{activeWindow.title}</h3>
-                  <p className="text-sm text-mist">{activeWindow.label}</p>
+      {/* Record Stack Column */}
+      <aside className="w-80 flex flex-col gap-4 min-h-0">
+        <section className="flex-1 flex flex-col p-5 rounded-[24px] bg-[#011424]/85 backdrop-blur-md border border-white/5 shadow-2xl overflow-hidden">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
+              <Database size={18} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">Record Stack</h3>
+              <p className="text-[10px] text-mist font-medium uppercase tracking-widest">Follow-up Queue</p>
+            </div>
+            {followUpStack.length > 0 && (
+              <span className="ml-auto px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold border border-purple-500/30">
+                {followUpStack.length}
+              </span>
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto scroll-skin pr-1 space-y-3">
+            {followUpStack.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-center p-6 opacity-40">
+                <div className="w-12 h-12 rounded-full border-2 border-dashed border-mist/30 flex items-center justify-center mb-3">
+                  <Database size={20} className="text-mist" />
                 </div>
-                <span className="chip border-wire/10 bg-slate-950/30 text-white/75">{activeWindow.appointments.length} patients</span>
+                <p className="text-xs font-medium text-mist">Stack is empty</p>
+                <p className="text-[10px] text-mist/60 mt-1">Reception requests will appear here</p>
               </div>
-
-              <div key={activeWindow.id} className="queue-card-stack space-y-3">
-                {activeWindow.appointments.map((appointment, index) => (
-                  <div
-                    key={appointment.id}
-                    className="queue-wave-item"
-                    style={{ animationDelay: `${index * 55}ms` }}
-                  >
-                    <QueueCard
-                      appointment={appointment}
-                      patient={patientMap.get(appointment.patientId)}
-                      active={activeAppointmentId === appointment.id}
-                      queueLabel={`Queue ${index + 1}`}
-                      queueWindowLabel={activeWindow.label}
-                      onOpen={() => onSelect(appointment.id)}
-                      onStart={() => onStart(appointment.id)}
-                      onEnd={() => onEnd(appointment.id)}
-                      onSkip={() => onSkip(appointment.id)}
-                      onNoShow={() => onNoShow(appointment.id)}
-                      onViewRecords={onViewRecords}
-                    />
+            ) : (
+              followUpStack.map((item, index) => (
+                <button
+                  key={`${item.patientId}-${item.timestamp}`}
+                  onClick={() => {
+                    onViewRecords?.(item.patientId);
+                    onClearFollowUp?.(item.patientId);
+                  }}
+                  className="w-full group relative flex flex-col p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] hover:bg-purple-500/[0.08] hover:border-purple-500/30 transition-all duration-300 text-left animate-slide-in-right"
+                  style={{ animationDelay: `${index * 80}ms` }}
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-white group-hover:text-purple-200 transition-colors">{item.name}</p>
+                      <p className="text-[10px] font-mono text-mist mt-0.5">{item.meiosisId}</p>
+                    </div>
+                    <div className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-mist group-hover:text-purple-400 group-hover:border-purple-500/30 group-hover:bg-purple-500/10 transition-all">
+                      <ArrowRight size={14} />
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="flex h-full min-h-[280px] items-center justify-center rounded-[26px] border border-dashed border-wire/10 bg-white/[0.02] p-6 text-center">
-              <div>
-                <p className="text-lg font-semibold text-white">No appointments in queue</p>
-                <p className="mt-2 text-sm text-mist">Add a walk-in or refresh the schedule to load the latest patient flow.</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="px-1.5 py-0.5 rounded-md bg-white/5 text-[9px] font-bold text-mist/80 uppercase tracking-tighter">Follow-up</span>
+                    <span className="text-[9px] text-mist/50 ml-auto">
+                      {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  
+                  {/* Progress Glow */}
+                  <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-500/0 via-purple-500/0 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+      </aside>
+    </div>
     <WalkInDialog
       open={walkInOpen}
       onClose={() => setWalkInOpen(false)}

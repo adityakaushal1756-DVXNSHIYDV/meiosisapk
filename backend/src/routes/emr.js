@@ -228,6 +228,28 @@ router.post('/', asyncHandler(async (req, res) => {
     console.error('[EMR] Failed to auto-link doctor to patient network:', linkErr);
   }
 
+  // Audit Logging (DPDP Compliance)
+  try {
+    const actorId = req.user.id;
+    const actor = await prisma.userAccount.findUnique({ where: { id: actorId } });
+    if (actor) {
+      await prisma.patientAccessLog.create({
+        data: {
+          patientId: patient.id,
+          patientMeiosisId: patient.meiosisId,
+          doctorId: doctor.id,
+          doctorMeiosisId: doctor.meiosisId,
+          doctorName: doctor.name,
+          actorEmail: actor.email,
+          actorMeiosisId: actor.meiosisId,
+          accessType: 'EMR_CREATED'
+        }
+      });
+    }
+  } catch (auditErr) {
+    console.error('[EMR] Failed to create audit log:', auditErr);
+  }
+
   res.status(201).json({ ok: true, patientId: patient.id, doctorId: doctor.id, ...saved });
 }));
 

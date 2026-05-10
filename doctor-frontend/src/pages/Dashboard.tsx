@@ -231,6 +231,8 @@ interface DashboardProps {
   onPrescriptionLayoutChange: (mode: 'classic' | 'wide') => void;
   autoPrintEnabled: boolean;
   onAutoPrintEnabledChange: (enabled: boolean) => void;
+  followUpStack: Array<{ patientId: string; name: string; meiosisId: string; timestamp: number }>;
+  onClearFollowUp: (patientId: string) => void;
 }
 
 /* ── Shared primitives ───────────────────────────────────── */
@@ -800,6 +802,8 @@ export default function Dashboard(props: DashboardProps) {
     onViewRecords,
     onCloseRecords,
     viewRecordsPatientId,
+    followUpStack = [],
+    onClearFollowUp,
     onSyncSchedule,
     onToggleDayOpen,
     onScheduleChange,
@@ -1336,6 +1340,8 @@ export default function Dashboard(props: DashboardProps) {
         onRefresh={onRefreshQueue}
         isSyncing={isSyncingQueue}
         onViewRecords={onViewRecords}
+        followUpStack={followUpStack}
+        onClearFollowUp={onClearFollowUp}
       />
     </div>
   );

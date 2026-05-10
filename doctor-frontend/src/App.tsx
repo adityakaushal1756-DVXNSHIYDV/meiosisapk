@@ -616,6 +616,11 @@ function DoctorWorkspace() {
     try { localStorage.setItem(DOCTOR_SINGULARITY_MODERN_KEY, String(value)); } catch {}
   };
 
+  const [followUpStack, setFollowUpStack] = useState<Array<{ patientId: string; name: string; meiosisId: string; timestamp: number }>>([]);
+  const onClearFollowUp = useCallback((patientId: string) => {
+    setFollowUpStack(prev => prev.filter(item => item.patientId !== patientId));
+  }, []);
+
   // Database-backed Remote Control (Vercel/Serverless Compatible)
   useRemoteControlPolling({
     doctorId: CURRENT_DOCTOR?.id || null,
@@ -672,6 +677,13 @@ function DoctorWorkspace() {
       // Load their full EMR then open the view
       await loadPatientEMR(patientId);
       openViewRecords(patientId);
+    },
+    onFollowUpRequest: (patient) => {
+      setFollowUpStack(prev => {
+        // Avoid duplicates in the stack
+        if (prev.some(item => item.patientId === patient.patientId)) return prev;
+        return [{ ...patient, timestamp: Date.now() }, ...prev];
+      });
     }
   });
   const [singularitySpeed, setSingularitySpeedState] = useState<number>(() => {
@@ -1846,6 +1858,8 @@ function DoctorWorkspace() {
                 queue={queue}
                 patients={patients}
                 filteredPatients={filteredPatients}
+                followUpStack={followUpStack}
+                onClearFollowUp={onClearFollowUp}
                 searchQuery={query}
                 onSearchChange={setQuery}
                 onSelectPatient={handleSelectPatient}
