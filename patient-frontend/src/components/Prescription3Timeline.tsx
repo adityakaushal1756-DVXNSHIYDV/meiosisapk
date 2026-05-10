@@ -125,10 +125,11 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
 
       {/* Timeline Container */}
       <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-20 scroll-skin relative">
-        {/* The Spine - Hidden on very small, then left-aligned on mobile, then centered on large screens */}
-        <div className="absolute left-8 lg:left-1/2 lg:-translate-x-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent" />
+        {/* The Spine */}
+        {/* Mobile: Left-aligned | Desktop: Centered */}
+        <div className="absolute left-10 lg:left-1/2 lg:-translate-x-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent" />
         
-        <div className="max-w-5xl mx-auto space-y-10 lg:space-y-12 relative pt-8">
+        <div className="max-w-5xl mx-auto space-y-12 lg:space-y-16 relative">
           {filteredEvents.length > 0 ? (
             filteredEvents.map((event, idx) => (
               <TimelineItem key={event.id} event={event} index={idx} isLeft={idx % 2 === 0} />
@@ -151,17 +152,17 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
 
   const getIcon = () => {
     switch (event.type) {
-      case 'EMR': return <Stethoscope className="w-4 h-4 lg:w-5 lg:h-5" />;
-      case 'ADDED_NOTE': return <StickyNote className="w-4 h-4 lg:w-5 lg:h-5" />;
-      case 'HP_NOTE': return <History className="w-4 h-4 lg:w-5 lg:h-5" />;
+      case 'EMR': return <Stethoscope className="w-5 h-5" />;
+      case 'ADDED_NOTE': return <StickyNote className="w-5 h-5" />;
+      case 'HP_NOTE': return <History className="w-5 h-5" />;
     }
   };
 
   const getColor = () => {
     switch (event.type) {
-      case 'EMR': return 'text-neon border-neon/40 bg-neon/10 shadow-[0_0_15px_rgba(82,255,157,0.15)]';
-      case 'ADDED_NOTE': return 'text-amber-400 border-amber-400/40 bg-amber-400/10 shadow-[0_0_15px_rgba(251,191,36,0.15)]';
-      case 'HP_NOTE': return 'text-sky border-sky/40 bg-sky/10 shadow-[0_0_15px_rgba(56,189,248,0.15)]';
+      case 'EMR': return 'text-neon border-neon/30 bg-neon/10 shadow-[0_0_15px_rgba(82,255,157,0.15)]';
+      case 'ADDED_NOTE': return 'text-amber-400 border-amber-400/30 bg-amber-400/10 shadow-[0_0_15px_rgba(251,191,36,0.15)]';
+      case 'HP_NOTE': return 'text-sky border-sky/30 bg-sky/10 shadow-[0_0_15px_rgba(56,189,248,0.15)]';
     }
   };
 
@@ -175,67 +176,61 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
 
   return (
     <motion.div 
-      initial={{ opacity: 0, x: isLeft ? -20 : 20 }}
-      whileInView={{ opacity: 1, x: 0 }}
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: index * 0.1, ease: "easeOut" }}
-      className={`relative flex flex-col lg:flex-row items-center gap-6 lg:gap-8 ${isLeft ? 'lg:flex-row' : 'lg:flex-row-reverse'}`}
+      transition={{ duration: 0.5, delay: index * 0.1 }}
+      className={`relative flex flex-col lg:flex-row items-center gap-6 lg:gap-10 ${isLeft ? 'lg:flex-row' : 'lg:flex-row-reverse'}`}
     >
-      {/* Side Info (Desktop Only) */}
+      {/* Desktop Side Info: Date & Doctor */}
       <div className={`hidden lg:flex flex-col w-1/2 ${isLeft ? 'items-end text-right' : 'items-start text-left'}`}>
-        <span className="text-[10px] font-bold text-mist/50 uppercase tracking-widest mb-1">{event.displayDate}</span>
-        <h4 className="text-base font-bold text-white tracking-tight leading-tight">Dr. {event.doctor}</h4>
-        <span className="text-[9px] font-semibold text-neon uppercase tracking-[0.2em]">{event.specialty}</span>
+        <span className="text-xs font-bold text-mist/60 uppercase tracking-widest mb-1">{event.displayDate}</span>
+        <h4 className="text-lg font-bold text-white tracking-tight">Dr. {event.doctor}</h4>
+        <span className="text-[10px] font-medium text-mist uppercase tracking-widest opacity-60">{event.specialty}</span>
       </div>
 
-      {/* Center Marker - Repositioned for Mobile */}
-      <div className="absolute left-0 lg:static lg:shrink-0 z-20">
-        <div className={`w-8 h-8 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl border border-ink flex items-center justify-center transition-all duration-500 hover:scale-110 ${getColor()}`}>
+      {/* Marker / Icon - Positioned on the Spine */}
+      <div className="lg:static absolute left-4 lg:left-auto z-20 shrink-0 top-0 lg:top-auto">
+        <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-2xl border-2 border-ink flex items-center justify-center shadow-2xl transition-transform hover:scale-110 ${getColor()}`}>
           {getIcon()}
         </div>
-        {/* Connection lines for desktop */}
-        <div className={`absolute top-1/2 -translate-y-1/2 h-[1px] bg-white/10 hidden lg:block ${isLeft ? 'left-full w-4' : 'right-full w-4'}`} />
+        {/* Visual Connectors (Desktop) */}
+        <div className={`absolute top-1/2 -translate-y-1/2 h-[1px] bg-white/10 hidden lg:block ${isLeft ? 'left-full w-4 lg:w-6' : 'right-full w-4 lg:w-6'}`} />
       </div>
 
       {/* Content Card */}
-      <div className="w-full pl-12 lg:pl-0 lg:w-1/2">
+      <div className="w-full lg:w-1/2 pl-16 lg:pl-0">
         <div 
-          className={`glass-card p-4 lg:p-6 border transition-all duration-500 group cursor-pointer ${
-            expanded 
-            ? 'border-white/20 ring-1 ring-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] bg-white/[0.04]' 
-            : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10'
+          className={`glass-card p-5 md:p-6 border transition-all duration-300 hover:border-white/20 group cursor-pointer ${
+            expanded ? 'border-white/20 ring-1 ring-white/10 shadow-2xl bg-white/[0.03]' : 'border-white/5 shadow-lg'
           }`}
           onClick={() => setExpanded(!expanded)}
         >
-          {/* Mobile Metadata - Shown inside card for compact feel */}
+          {/* Mobile Metadata */}
           <div className="flex lg:hidden justify-between items-start mb-4 border-b border-white/5 pb-3">
-            <div className="space-y-0.5">
-              <span className="text-[9px] font-bold text-mist/40 uppercase tracking-[0.2em] block">{event.displayDate}</span>
-              <h4 className="text-sm font-black text-white tracking-tight">Dr. {event.doctor}</h4>
-              <span className="text-[9px] font-bold text-neon uppercase tracking-widest block opacity-70">{event.specialty}</span>
+            <div>
+              <span className="text-[10px] font-bold text-mist/60 uppercase tracking-widest block">{event.displayDate}</span>
+              <h4 className="text-sm font-bold text-white">Dr. {event.doctor}</h4>
             </div>
-            <div className="h-6 w-[1px] bg-white/10 mx-2" />
-            <div className="text-right">
-               <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border whitespace-nowrap ${getColor()}`}>
-                 {event.type}
-               </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 mb-2 lg:mb-3">
-            <span className={`hidden lg:inline-block px-2 py-0.5 rounded-md text-[8px] lg:text-[9px] font-bold uppercase tracking-widest border ${getColor()}`}>
-              {getBadgeText()}
-            </span>
-            <div className="h-[1px] flex-1 bg-white/5" />
             {expanded ? <ChevronUp className="w-4 h-4 text-mist" /> : <ChevronDown className="w-4 h-4 text-mist" />}
           </div>
 
-          <h3 className="text-base lg:text-xl font-bold text-white mb-3 lg:mb-4 group-hover:text-neon transition-colors leading-tight">{event.title}</h3>
+          <div className="flex items-center gap-2 mb-3">
+            <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-widest border ${getColor()}`}>
+              {getBadgeText()}
+            </span>
+            <div className="h-[1px] flex-1 bg-white/5" />
+            <div className="hidden lg:block">
+               {expanded ? <ChevronUp className="w-4 h-4 text-mist" /> : <ChevronDown className="w-4 h-4 text-mist" />}
+            </div>
+          </div>
 
-          <div className={`relative overflow-hidden transition-all duration-500 ${expanded ? 'max-h-[2000px]' : 'max-h-[80px] lg:max-h-[120px]'}`}>
-            {!expanded && <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-ink/90 to-transparent z-10" />}
+          <h3 className="text-lg md:text-xl font-bold text-white mb-4 group-hover:text-neon transition-colors leading-tight">{event.title}</h3>
+
+          <div className={`relative overflow-hidden transition-all duration-500 ${expanded ? 'max-h-[2000px]' : 'max-h-[120px]'}`}>
+            {!expanded && <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-ink/90 to-transparent z-10" />}
             
-            <div className="text-xs lg:text-sm text-mist/80 leading-relaxed whitespace-pre-wrap">
+            <div className="text-sm text-mist/90 leading-relaxed whitespace-pre-wrap">
               {renderContent(event)}
             </div>
           </div>

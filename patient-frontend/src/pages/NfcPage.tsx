@@ -2,7 +2,7 @@ import { SmartphoneNfc, ShieldAlert, History, CreditCard, RotateCcw } from 'luci
 
 export function NfcPage() {
   return (
-    <div className="patient-page patient-nfc-page p-4 md:p-8 animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col">
+    <div className="patient-page patient-nfc-page p-4 md:p-8 animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col">
       <header className="patient-page-header mb-6 mt-2 shrink-0">
         <h1 className="text-3xl font-bold text-white tracking-tight mb-2">NFC ID Screen</h1>
         <p className="text-mist">MEIOSIS Universal ID</p>

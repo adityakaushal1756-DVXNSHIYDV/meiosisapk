@@ -60,7 +60,7 @@ export function PrescriptionsPage({ data, onNavigate }: PrescriptionsPageProps) 
   const labPercent = Math.min(100, (labs.length / 2) * 100);
 
   return (
-    <div className="patient-page patient-prescriptions-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+    <div className="patient-page patient-prescriptions-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col relative">
       <PageHeader 
         title="Prescriptions"
         description="Digital treatment records & clinical documentation."

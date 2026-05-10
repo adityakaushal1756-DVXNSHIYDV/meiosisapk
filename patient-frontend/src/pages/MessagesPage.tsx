@@ -13,7 +13,7 @@ export function MessagesPage() {
   ];
 
   return (
-    <div className="patient-page patient-messages-page p-4 md:p-6 animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+    <div className="patient-page patient-messages-page p-4 md:p-6 animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col relative">
       <header className="patient-page-header mb-8 mt-2 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-white tracking-tight">Messages</h1>

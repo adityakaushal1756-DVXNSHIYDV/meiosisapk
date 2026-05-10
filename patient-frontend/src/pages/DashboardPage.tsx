@@ -31,7 +31,7 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
   const latestPrescription = activePrescriptions.length > 0 ? activePrescriptions[0] : null;
 
   return (
-    <div className="patient-page patient-dashboard-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto relative min-h-full flex flex-col">
+    <div className="patient-page patient-dashboard-page animate-[page-enter_0.4s_ease-out_forwards] w-full relative min-h-full flex flex-col">
       <PageHeader 
         title={`Welcome, ${data.name.split(' ')[0]}`}
         description="Your Health. Fully In Your Control."
@@ -49,8 +49,8 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
 
       <div className="patient-page-content">
         <div className="space-y-8 pb-32">
-          {/* KPI Stats */}
-          <div className="kpi-grid">
+          {/* KPI Metrics */}
+          <div className="kpi-grid mb-12">
             {[
               { label: 'Upcoming Appointments', val: upcomingAppointments.length, onClick: () => onNavigate('appointments'), id: 'appointments' },
               { label: 'Active Channels', val: activePrescriptions.length, onClick: () => onNavigate('prescriptions'), id: 'prescriptions' },
@@ -63,7 +63,7 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
                 className="group glass-card p-5 cursor-pointer hover:bg-white/5 transition-colors border border-wire/5 hover:border-wire/20"
               >
                 <p className="text-mist text-sm font-medium mb-3">{item.label}</p>
-                <h3 className="text-3xl font-semibold text-white">
+                <h3 className="text-2xl font-semibold text-white">
                   {item.val}
                   {item.sub && <span className="block text-xs font-normal text-mist mt-1">{item.sub}</span>}
                 </h3>
@@ -75,7 +75,7 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
           <div className="grid lg:grid-cols-2 gap-6 sm:gap-8">
             
             {/* Upcoming Appointment */}
-            <div className="glass-card p-6 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all" onClick={() => onNavigate('appointments')}>
+            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all" onClick={() => onNavigate('appointments')}>
               <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity">
                 <Calendar className="w-24 h-24 text-neon" />
               </div>
@@ -129,7 +129,7 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
             </div>
     
             {/* Latest Prescription */}
-            <div className="glass-card p-6 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all" onClick={() => onNavigate('prescriptions')}>
+            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all" onClick={() => onNavigate('prescriptions')}>
               <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity">
                 <FileSignature className="w-24 h-24 text-sky" />
               </div>

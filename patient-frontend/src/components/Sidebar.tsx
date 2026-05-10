@@ -1,16 +1,18 @@
 import { 
-  Home, 
+  LayoutGrid, 
   FileText, 
   Calendar, 
   Pill, 
-  Files, 
+  ClipboardList, 
   Users, 
   MessageSquare, 
   QrCode, 
   Settings,
-  X,
-  Plus
+  Plus,
+  Zap,
+  LogOut
 } from 'lucide-react';
+import { Section } from './RadialMenu';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -18,105 +20,73 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-type Section = 
-  | 'home' 
-  | 'records' 
-  | 'nfc' 
-  | 'appointments' 
-  | 'medicines' 
-  | 'prescriptions' 
-  | 'prescriptions3' 
-  | 'network' 
-  | 'messages' 
-  | 'myqr' 
-  | 'settings';
-
 interface SidebarProps {
-  currentSection: Section;
+  currentSection: string;
   onSectionChange: (section: Section) => void;
-  isOpen: boolean;
-  onClose: () => void;
+  patientName: string;
+  onAddAppointment?: () => void;
 }
 
-const navItems: { id: Section; label: string; icon: React.ReactNode }[] = [
-  { id: 'home', label: 'Patient Dashboard', icon: <Home className="w-4 h-4" /> },
-  { id: 'records', label: 'My Health Records', icon: <FileText className="w-4 h-4" /> },
-  { id: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
-  { id: 'medicines', label: 'Medicines', icon: <Pill className="w-4 h-4" /> },
-  { id: 'prescriptions', label: 'Prescriptions', icon: <Files className="w-4 h-4" /> },
-  { id: 'prescriptions3', label: 'Prescriptions 3', icon: <Files className="w-4 h-4" /> },
-  { id: 'network', label: 'Doctor Network', icon: <Users className="w-4 h-4" /> },
-  { id: 'messages', label: 'Messages', icon: <MessageSquare className="w-4 h-4" /> },
-  { id: 'myqr', label: 'My QR', icon: <QrCode className="w-4 h-4" /> },
-  { id: 'settings', label: 'Patient Settings', icon: <Settings className="w-4 h-4" /> },
-];
+export function Sidebar({ currentSection, onSectionChange, patientName, onAddAppointment }: SidebarProps) {
+  const navItems = [
+    { id: 'home', label: 'Patient Dashboard', icon: LayoutGrid },
+    { id: 'records', label: 'My Health Records', icon: FileText },
+    { id: 'appointments', label: 'Appointments', icon: Calendar },
+    { id: 'medicines', label: 'Medicines', icon: Pill },
+    { id: 'prescriptions', label: 'Prescriptions', icon: ClipboardList },
+    { id: 'prescriptions3', label: 'Prescriptions 3', icon: ClipboardList },
+    { id: 'network', label: 'Doctor Network', icon: Users },
+    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'myqr', label: 'My QR', icon: QrCode },
+    { id: 'settings', label: 'Patient Settings', icon: Settings },
+  ];
 
-export function Sidebar({ currentSection, onSectionChange, isOpen, onClose }: SidebarProps) {
   return (
-    <>
-      {/* Mobile Backdrop */}
-      {isOpen && (
-        <div 
-          className="fixed inset-0 bg-ink/60 backdrop-blur-sm z-40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
-      
-      <aside className={cn(
-        "sidebar-container fixed z-50 w-[280px] glass-card flex flex-col transition-all duration-300",
-        "inset-y-0 left-0 border-r border-wire/10 lg:rounded-none", 
-        "xl:top-4 xl:bottom-4 xl:left-4 xl:rounded-[32px] xl:border xl:border-white/10 xl:bg-[#060D15]/95 xl:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_20px_50px_rgba(0,0,0,0.5)] xl:h-[calc(100vh-2rem)]",
-        isOpen ? "translate-x-0" : "-translate-x-full xl:translate-x-0"
-      )}>
-        <div className="p-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-neon/20 border border-neon/30 flex items-center justify-center text-neon font-bold text-xl">
-              M
-            </div>
-            <div>
-              <p className="text-white font-semibold leading-tight uppercase tracking-wider text-sm">MEIOSIS</p>
-              <p className="text-neon text-xs font-semibold">Patient Console</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="lg:hidden p-2 text-mist hover:text-white rounded-lg hover:bg-white/5">
-            <X className="w-5 h-5" />
-          </button>
+    <aside className="w-72 bg-ink/95 backdrop-blur-3xl border border-white/20 flex flex-col p-6 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] fixed top-5 left-5 bottom-5 z-50 hidden md:flex shrink-0">
+      {/* Brand */}
+      <div className="flex items-center gap-3 mb-10 px-1">
+        <div className="w-11 h-11 bg-neon rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(82,255,157,0.3)]">
+          <span className="text-ink font-black text-xl">M</span>
         </div>
-
-        <div className="px-4 mb-4">
-          <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-neon text-ink font-semibold hover:scale-[1.02] transition-transform shadow-[0_0_20px_rgba(82,255,157,0.2)]">
-            <Plus className="w-5 h-5" />
-            Add Appointment
-          </button>
+        <div className="flex flex-col">
+          <span className="text-white font-black tracking-tighter uppercase text-xl leading-none">Meiosis</span>
+          <span className="text-neon text-[10px] font-bold uppercase tracking-widest mt-0.5">Patient Console</span>
         </div>
+      </div>
 
-        <nav className="flex-1 overflow-y-auto px-4 space-y-1 pb-6 scroll-skin">
-          {navItems.map((item) => (
+      {/* Action Button */}
+      <button 
+        className="w-full bg-neon text-ink font-bold py-4 rounded-xl flex items-center justify-center gap-2 mb-8 hover:scale-[1.02] transition-transform shadow-[0_8px_25px_rgba(82,255,157,0.15)]"
+        onClick={onAddAppointment}
+      >
+        <Plus className="w-5 h-5" />
+        <span className="uppercase tracking-widest text-[11px]">Add Appointment</span>
+      </button>
+
+      {/* Navigation */}
+      <nav className="flex-1 space-y-1 overflow-y-auto pr-1 scroll-skin no-scrollbar">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = currentSection === item.id;
+          
+          return (
             <button
               key={item.id}
-              onClick={() => {
-                onSectionChange(item.id);
-                onClose();
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 text-[11px] font-semibold uppercase tracking-wider",
-                currentSection === item.id 
-                  ? "bg-neon text-ink shadow-[0_0_20px_rgba(82,255,157,0.3)]" 
-                  : "text-mist hover:text-white hover:bg-white/5 border border-transparent"
-              )}
+              onClick={() => onSectionChange(item.id as Section)}
+              className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all group relative ${
+                isActive 
+                ? 'bg-neon text-ink shadow-[0_8px_25px_rgba(82,255,157,0.3)]' 
+                : 'text-mist/60 hover:bg-white/5 hover:text-white border border-transparent'
+              }`}
             >
-              {item.icon}
-              {item.label}
+              <Icon className={`w-5 h-5 ${isActive ? 'text-ink' : 'text-mist/40 group-hover:text-neon transition-colors'}`} />
+              <span className={`uppercase tracking-widest text-[11px] ${isActive ? 'font-black' : 'font-bold'}`}>
+                {item.label}
+              </span>
             </button>
-          ))}
-        </nav>
-        
-        <div className="p-4 border-t border-wire/10">
-          <button className="w-full ghost-btn !py-3">
-            MEIOSIS Insights
-          </button>
-        </div>
-      </aside>
-    </>
+          );
+        })}
+      </nav>
+    </aside>
   );
 }

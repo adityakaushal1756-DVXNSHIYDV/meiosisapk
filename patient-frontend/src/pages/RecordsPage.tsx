@@ -63,7 +63,7 @@ export function RecordsPage({ data }: RecordsPageProps) {
 
   return (
     <>
-      <div className="patient-page patient-records-page min-h-full flex flex-col animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto bg-ink/30 relative">
+      <div className="patient-page patient-records-page min-h-full flex flex-col animate-[page-enter_0.4s_ease-out_forwards] w-full bg-ink/30 relative">
       
       <PageHeader 
         title="Clinical Records"

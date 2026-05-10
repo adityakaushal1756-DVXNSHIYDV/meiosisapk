@@ -1,4 +1,6 @@
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { AppointmentBookingOverlay } from './components/AppointmentBookingOverlay';
 import { Section } from './components/RadialMenu';
 import { BottomNav } from './components/BottomNav';
 import { LoadingFallback } from './components/LoadingFallback';
@@ -18,14 +20,17 @@ const NfcPage = lazy(() => import('./pages/NfcPage').then(m => ({ default: m.Nfc
 import { useAuth } from './lib/auth';
 import { usePatientProfile } from './hooks/usePatientProfile';
 
-function App() {
+import { Sidebar } from './components/Sidebar';
+
+export function App() {
   const [currentSection, setCurrentSection] = useState<Section>('home');
+  const [showBooking, setShowBooking] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
   const { session, isLoading: authLoading } = useAuth();
   const { data, isLoading: dataLoading, error, refresh } = usePatientProfile(session?.patientId);
 
-  // Syncing logic: We are loading if auth is loading OR if we have a session but data isn't here yet
+  // Syncing logic
   const isSyncing = authLoading || (session && dataLoading && !data);
 
   const handleSectionChange = (section: Section) => {
@@ -50,7 +55,6 @@ function App() {
     document.documentElement.style.setProperty('--font-primary', selectedFont);
     document.documentElement.style.setProperty('--font-display', selectedFont);
 
-    // Apply Light Theme class to body if needed
     if (theme === 'light') {
       document.body.classList.add('theme-light');
     } else {
@@ -93,24 +97,26 @@ function App() {
   }
 
   return (
-    <div className="patient-app-shell min-h-screen bg-ink flex overflow-hidden overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
+    <div className="patient-app-shell min-h-screen bg-ink flex overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
       
-      {/* Universal Bottom Navigation Panel */}
-      <BottomNav 
+      {/* Desktop Sidebar (Console) - Visible only on LG screens */}
+      <Sidebar 
         currentSection={currentSection}
         onSectionChange={handleSectionChange}
+        patientName={data.name}
+        onAddAppointment={() => setShowBooking(true)}
       />
-      
-      <div className="patient-main-shell flex-1 flex flex-col h-screen overflow-hidden overflow-x-hidden relative">
+
+      <div className="patient-main-shell flex-1 flex flex-col min-h-screen overflow-x-hidden relative md:ml-[308px] p-0 md:p-5">
         {/* Main Content Area */}
         <main 
           ref={mainRef}
-          className="patient-main-scroll flex-1 overflow-y-auto scroll-skin relative z-10 w-full queue-scroll"
+          className="patient-main-scroll scroll-skin relative z-10 w-full queue-scroll"
         >
           <Suspense fallback={<LoadingFallback />}>
             {currentSection === 'home' && <DashboardPage onNavigate={handleSectionChange} data={data} patientId={session.patientId} />}
             {currentSection === 'records' && <RecordsPage data={data} />}
-            {currentSection === 'appointments' && <AppointmentsPage data={data} refresh={refresh} />}
+            {currentSection === 'appointments' && <AppointmentsPage data={data} refresh={refresh} showBooking={showBooking} setShowBooking={setShowBooking} />}
             {currentSection === 'medicines' && <MedicinesPage data={data} />}
             {currentSection === 'prescriptions' && <PrescriptionsPage data={data} onNavigate={handleSectionChange} />}
             {currentSection === 'prescriptions3' && <Prescriptions3Page data={data} onNavigate={handleSectionChange} />}
@@ -121,7 +127,25 @@ function App() {
             {currentSection === 'nfc' && <NfcPage />}
           </Suspense>
         </main>
+
+        {/* Mobile Bottom Navigation - Hidden on Console screens */}
+        <div className="md:hidden z-50">
+          <BottomNav 
+            currentSection={currentSection}
+            onSectionChange={handleSectionChange}
+          />
+        </div>
       </div>
+
+      <AnimatePresence>
+        {showBooking && (
+          <AppointmentBookingOverlay 
+            patient={data} 
+            onClose={() => setShowBooking(false)} 
+            onSuccess={refresh}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

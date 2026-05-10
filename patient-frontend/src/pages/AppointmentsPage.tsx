@@ -9,11 +9,12 @@ import { PageHeader } from '../components/PageHeader';
 interface AppointmentsPageProps {
   data: PatientProfile;
   refresh: () => void;
+  showBooking: boolean;
+  setShowBooking: (val: boolean) => void;
 }
 
-export function AppointmentsPage({ data, refresh }: AppointmentsPageProps) {
+export function AppointmentsPage({ data, refresh, showBooking, setShowBooking }: AppointmentsPageProps) {
   const [filter, setFilter] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming');
-  const [showBooking, setShowBooking] = useState(false);
 
   const now = new Date();
   
@@ -38,7 +39,7 @@ export function AppointmentsPage({ data, refresh }: AppointmentsPageProps) {
   const filtered = mappedAppointments.filter(a => a.status === filter);
 
   return (
-    <div className="patient-page patient-appointments-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+    <div className="patient-page patient-appointments-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col relative">
       <PageHeader 
         title="Appointments"
         description="Manage clinical visits & video consultations."
@@ -123,16 +124,6 @@ export function AppointmentsPage({ data, refresh }: AppointmentsPageProps) {
           ))
         )}
       </div>
-
-      <AnimatePresence>
-        {showBooking && (
-          <AppointmentBookingOverlay 
-            patient={data} 
-            onClose={() => setShowBooking(false)} 
-            onSuccess={refresh}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }

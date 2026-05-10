@@ -189,15 +189,15 @@ export function MyQrPage({ data }: MyQrPageProps) {
     : undefined;
 
   return (
-    <div className="patient-page patient-qr-page animate-[page-enter_0.4s_ease-out_forwards] max-w-5xl mx-auto min-h-full flex flex-col">
+    <div className="patient-page patient-qr-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col">
       <PageHeader 
         title="My Clinical QR"
         description="Present to a doctor for signed, time-boxed EMR access."
       />
 
-      <div className="qr-layout flex flex-col lg:flex-row gap-6 md:gap-8 flex-1 pb-4 md:pb-8">
-        <div className="flex-1 w-full max-w-md mx-auto lg:mx-0">
-          <div className="glass-card overflow-hidden h-full flex flex-col">
+      <div className="qr-layout flex flex-col lg:flex-row gap-6 md:gap-8 flex-1 pb-4 md:pb-8 items-center justify-center max-w-5xl mx-auto w-full">
+        <div className="flex-1 w-full max-w-md mx-auto">
+          <div className="glass-card overflow-hidden h-full flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
             <div className="p-8 pb-6 flex justify-center bg-gradient-to-b from-white/[0.02] to-transparent border-b border-wire/10 relative">
               <div className="relative w-64 h-64 p-4 rounded-3xl bg-white shadow-[0_0_40px_rgba(255,255,255,0.15)] flex items-center justify-center overflow-hidden">
                 {isLoading && (

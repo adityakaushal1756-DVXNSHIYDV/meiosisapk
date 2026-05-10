@@ -405,7 +405,7 @@ export function NetworkPage() {
         />
       )}
 
-      <div className="patient-page patient-network-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col">
+      <div className="patient-page patient-network-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col">
         <PageHeader 
           title="Doctor Network"
           description="Connected care team and referral control."
@@ -421,7 +421,7 @@ export function NetworkPage() {
         />
 
         {/* Stats Grid */}
-        <div className="kpi-grid">
+        <div className="kpi-grid mb-12">
           <div className="glass-card p-5 border border-wire/10 border-t-sky/30 text-center">
             <h3 className="text-3xl font-bold text-white mb-1">{loading ? '—' : doctors.length}</h3>
             <p className="text-sm font-medium text-white">Connected Doctors</p>

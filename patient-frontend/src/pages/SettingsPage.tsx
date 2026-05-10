@@ -231,7 +231,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="patient-page patient-settings-page animate-[page-enter_0.4s_ease-out_forwards] max-w-4xl mx-auto min-h-full flex flex-col">
+    <div className="patient-page patient-settings-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col">
       <PageHeader 
         title="Patient Settings"
         description="Manage profile, security, notifications, and preferences."

@@ -138,7 +138,7 @@ export function MedicinesPage({ data }: MedicinesPageProps) {
   );
 
   return (
-    <div className="patient-page patient-medicines-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+    <div className="patient-page patient-medicines-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col relative">
       <PageHeader 
         title="My Medications"
         description="Real-time treatment tracker & adherence assistant."
