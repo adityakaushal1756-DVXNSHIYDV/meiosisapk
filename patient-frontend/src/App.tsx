@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
-import { Sidebar } from './components/Sidebar';
-import { RadialMenu, Section } from './components/RadialMenu';
-import { FloatingBackButton } from './components/FloatingBackButton';
+import { Section } from './components/RadialMenu';
+import { BottomNav } from './components/BottomNav';
 import { LoadingFallback } from './components/LoadingFallback';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -10,6 +9,7 @@ const RecordsPage = lazy(() => import('./pages/RecordsPage').then(m => ({ defaul
 const AppointmentsPage = lazy(() => import('./pages/AppointmentsPage').then(m => ({ default: m.AppointmentsPage })));
 const MedicinesPage = lazy(() => import('./pages/MedicinesPage').then(m => ({ default: m.MedicinesPage })));
 const PrescriptionsPage = lazy(() => import('./pages/PrescriptionsPage').then(m => ({ default: m.PrescriptionsPage })));
+const Prescriptions3Page = lazy(() => import('./pages/Prescriptions3Page').then(m => ({ default: m.Prescriptions3Page })));
 const NetworkPage = lazy(() => import('./pages/NetworkPage').then(m => ({ default: m.NetworkPage })));
 const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
@@ -20,10 +20,7 @@ import { usePatientProfile } from './hooks/usePatientProfile';
 
 function App() {
   const [currentSection, setCurrentSection] = useState<Section>('home');
-  const [showFloatingBack, setShowFloatingBack] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const lastScrollYRef = useRef(0);
-  const showFloatingBackRef = useRef(false);
 
   const { session, isLoading: authLoading } = useAuth();
   const { data, isLoading: dataLoading, error, refresh } = usePatientProfile(session?.patientId);
@@ -32,9 +29,6 @@ function App() {
   const isSyncing = authLoading || (session && dataLoading && !data);
 
   const handleSectionChange = (section: Section) => {
-    lastScrollYRef.current = 0;
-    showFloatingBackRef.current = false;
-    setShowFloatingBack(false);
     setCurrentSection(section);
   };
 
@@ -63,32 +57,10 @@ function App() {
       document.body.classList.remove('theme-light');
     }
   }, [theme]);
-  // Scroll listener for iOS-style back button reveal
-  const handleScroll = () => {
-    if (!mainRef.current) return;
-    const currentScrollY = mainRef.current.scrollTop;
-    const lastScrollY = lastScrollYRef.current;
-    let nextVisible = showFloatingBackRef.current;
-    
-    // Reveal on scroll up, hide on scroll down or at top
-    if (currentScrollY < lastScrollY && currentScrollY > 120) {
-      nextVisible = true;
-    } else if (currentScrollY > lastScrollY || currentScrollY <= 60) {
-      nextVisible = false;
-    }
-    
-    if (nextVisible !== showFloatingBackRef.current) {
-      showFloatingBackRef.current = nextVisible;
-      setShowFloatingBack(nextVisible);
-    }
-    lastScrollYRef.current = currentScrollY;
-  };
 
-  // Reset scroll and button state on navigation
+  // Reset scroll on navigation
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
-    lastScrollYRef.current = 0;
-    showFloatingBackRef.current = false;
   }, [currentSection]);
 
   if (isSyncing) {
@@ -121,37 +93,18 @@ function App() {
   }
 
   return (
-    <div className="patient-app-shell min-h-screen bg-ink flex overflow-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
+    <div className="patient-app-shell min-h-screen bg-ink flex overflow-hidden overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
       
-      {/* Floating Back Button - iOS Overlay Style */}
-      <FloatingBackButton
-        onBack={() => handleSectionChange('home')}
-        visible={currentSection !== 'home'}
+      {/* Universal Bottom Navigation Panel */}
+      <BottomNav 
+        currentSection={currentSection}
+        onSectionChange={handleSectionChange}
       />
-
-      {/* Desktop Sidebar - Re-sync with large screens (xl = 1280px+) */}
-      <div className="hidden xl:block">
-        <Sidebar
-          currentSection={currentSection}
-          onSectionChange={handleSectionChange}
-          isOpen={false}
-          onClose={() => {}}
-        />
-      </div>
-
-      {/* Radial Navigation Menu - Tablet & Mobile (<1280px, including iPad Air 11") */}
-      <div className="xl:hidden">
-        <RadialMenu
-          currentSection={currentSection}
-          onSectionChange={handleSectionChange}
-        />
-      </div>
       
-      <div className="patient-main-shell flex-1 xl:pl-[312px] flex flex-col h-screen overflow-hidden relative">
+      <div className="patient-main-shell flex-1 flex flex-col h-screen overflow-hidden overflow-x-hidden relative">
         {/* Main Content Area */}
         <main 
           ref={mainRef}
-          onScroll={handleScroll}
           className="patient-main-scroll flex-1 overflow-y-auto scroll-skin relative z-10 w-full queue-scroll"
         >
           <Suspense fallback={<LoadingFallback />}>
@@ -159,7 +112,8 @@ function App() {
             {currentSection === 'records' && <RecordsPage data={data} />}
             {currentSection === 'appointments' && <AppointmentsPage data={data} refresh={refresh} />}
             {currentSection === 'medicines' && <MedicinesPage data={data} />}
-            {currentSection === 'prescriptions' && <PrescriptionsPage data={data} />}
+            {currentSection === 'prescriptions' && <PrescriptionsPage data={data} onNavigate={handleSectionChange} />}
+            {currentSection === 'prescriptions3' && <Prescriptions3Page data={data} onNavigate={handleSectionChange} />}
             {currentSection === 'network' && <NetworkPage />}
             {currentSection === 'messages' && <MessagesPage />}
             {currentSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}

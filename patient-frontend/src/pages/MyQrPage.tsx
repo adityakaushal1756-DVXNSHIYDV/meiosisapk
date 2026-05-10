@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiUrl, getAuthHeader } from '../lib/api';
 import type { PatientProfile } from '../types';
+import { PageHeader } from '../components/PageHeader';
 
 interface MyQrPageProps {
   data: PatientProfile;
@@ -188,11 +189,11 @@ export function MyQrPage({ data }: MyQrPageProps) {
     : undefined;
 
   return (
-    <div className="patient-page patient-qr-page p-4 md:p-8 animate-[page-enter_0.4s_ease-out_forwards] max-w-5xl mx-auto min-h-full flex flex-col gap-6 md:gap-8">
-      <header className="patient-page-header mt-2 shrink-0">
-        <h1 className="text-3xl font-bold text-white tracking-tight mb-2">My QR</h1>
-        <p className="text-mist">Present to a doctor for signed, time-boxed EMR access.</p>
-      </header>
+    <div className="patient-page patient-qr-page animate-[page-enter_0.4s_ease-out_forwards] max-w-5xl mx-auto min-h-full flex flex-col">
+      <PageHeader 
+        title="My Clinical QR"
+        description="Present to a doctor for signed, time-boxed EMR access."
+      />
 
       <div className="qr-layout flex flex-col lg:flex-row gap-6 md:gap-8 flex-1 pb-4 md:pb-8">
         <div className="flex-1 w-full max-w-md mx-auto lg:mx-0">

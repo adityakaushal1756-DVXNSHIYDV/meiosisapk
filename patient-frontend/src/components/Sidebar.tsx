@@ -25,6 +25,7 @@ type Section =
   | 'appointments' 
   | 'medicines' 
   | 'prescriptions' 
+  | 'prescriptions3' 
   | 'network' 
   | 'messages' 
   | 'myqr' 
@@ -43,6 +44,7 @@ const navItems: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
   { id: 'medicines', label: 'Medicines', icon: <Pill className="w-4 h-4" /> },
   { id: 'prescriptions', label: 'Prescriptions', icon: <Files className="w-4 h-4" /> },
+  { id: 'prescriptions3', label: 'Prescriptions 3', icon: <Files className="w-4 h-4" /> },
   { id: 'network', label: 'Doctor Network', icon: <Users className="w-4 h-4" /> },
   { id: 'messages', label: 'Messages', icon: <MessageSquare className="w-4 h-4" /> },
   { id: 'myqr', label: 'My QR', icon: <QrCode className="w-4 h-4" /> },

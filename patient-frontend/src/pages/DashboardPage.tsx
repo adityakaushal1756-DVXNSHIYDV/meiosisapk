@@ -2,6 +2,7 @@ import { Search, Calendar, ShieldAlert, FileOutput, Upload, LayoutList, FileSign
 import { cn } from '../components/Sidebar';
 import type { PatientProfile } from '../types';
 import { addDays, isAfter, parseISO, startOfDay, differenceInDays } from 'date-fns';
+import { PageHeader } from '../components/PageHeader';
 
 interface DashboardPageProps {
   onNavigate: (section: any) => void;
@@ -30,26 +31,21 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
   const latestPrescription = activePrescriptions.length > 0 ? activePrescriptions[0] : null;
 
   return (
-    <div className="patient-page patient-dashboard-page p-4 md:p-8 pt-[max(1.5rem,env(safe-area-inset-top,1.5rem))] animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto relative min-h-full flex flex-col gap-6 md:gap-8">
-      {/* Header */}
-      <header className="patient-page-header flex flex-wrap items-start justify-between gap-4 mb-6 md:mb-8 mt-2 shrink-0">
-        <div className="flex-1 min-w-0">
-          <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight leading-tight">Good Afternoon, {data.name.split(' ')[0]}</h1>
-          <p className="text-mist mt-1 text-sm font-medium">Your Health. Fully In Your Control.</p>
-        </div>
-
-        {/* Global Action Area */}
-        <div className="flex items-center gap-2 shrink-0">
+    <div className="patient-page patient-dashboard-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto relative min-h-full flex flex-col">
+      <PageHeader 
+        title={`Welcome, ${data.name.split(' ')[0]}`}
+        description="Your Health. Fully In Your Control."
+        actions={
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-mist" />
             <input 
               type="text" 
-              placeholder="Search..." 
+              placeholder="Search health data..." 
               className="dashboard-search-input pl-9 pr-4 py-2.5 rounded-xl border border-wire/10 bg-white/[0.03] text-white outline-none focus:border-neon focus:ring-1 focus:ring-neon text-sm transition-all"
             />
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <div className="patient-page-content">
         <div className="space-y-8 pb-32">

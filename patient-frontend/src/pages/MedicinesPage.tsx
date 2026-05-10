@@ -3,6 +3,7 @@ import { Pill, FileText, Clock, AlertTriangle } from 'lucide-react';
 import { cn } from '../components/Sidebar';
 import type { PatientProfile, Prescription, PrescriptionItem } from '../types';
 import { differenceInDays, addDays, parseISO, startOfDay } from 'date-fns';
+import { PageHeader } from '../components/PageHeader';
 
 interface MedicinesPageProps {
   data: PatientProfile;
@@ -137,20 +138,19 @@ export function MedicinesPage({ data }: MedicinesPageProps) {
   );
 
   return (
-    <div className="patient-page patient-medicines-page p-4 md:p-8 animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
-      <header className="patient-page-header mb-8 mt-2 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">My Medications</h1>
-          <p className="text-mist mt-1 text-sm font-medium">Real-time treatment tracker &amp; adherence assistant.</p>
-        </div>
-        
-        <div className="flex bg-white/[0.03] p-1.5 rounded-full border border-white/5 backdrop-blur-3xl shadow-2xl">
-           <div className="px-6 py-2.5 text-xs font-semibold text-neon uppercase tracking-wider flex items-center gap-3">
-             <div className="w-2.5 h-2.5 rounded-full bg-neon animate-pulse shadow-[0_0_10px_rgba(82,255,157,0.8)]"></div>
-             {allActiveItems.length} Active Protocols
-           </div>
-        </div>
-      </header>
+    <div className="patient-page patient-medicines-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+      <PageHeader 
+        title="My Medications"
+        description="Real-time treatment tracker & adherence assistant."
+        actions={
+          <div className="flex bg-white/[0.03] p-1.5 rounded-full border border-white/5 backdrop-blur-3xl shadow-2xl">
+             <div className="px-6 py-2.5 text-xs font-semibold text-neon uppercase tracking-wider flex items-center gap-3">
+               <div className="w-2.5 h-2.5 rounded-full bg-neon animate-pulse shadow-[0_0_10px_rgba(82,255,157,0.8)]"></div>
+               {allActiveItems.length} Active Protocols
+             </div>
+          </div>
+        }
+      />
 
       <div className="patient-page-content flex-1 overflow-y-auto scroll-skin pb-20 queue-scroll">
         <div className="medicines-grid-12 grid lg:grid-cols-12 gap-5 md:gap-6 mb-8">

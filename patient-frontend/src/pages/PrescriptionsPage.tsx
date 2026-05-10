@@ -6,12 +6,15 @@ import { RecordDetailPanel } from '../components/RecordDetailPanel';
 import { ModernTimeline } from '../components/ModernTimeline';
 import { AnimatePresence } from 'framer-motion';
 import { addDays, isAfter, parseISO, startOfDay, differenceInDays, format } from 'date-fns';
+import type { Section } from '../components/RadialMenu';
+import { PageHeader } from '../components/PageHeader';
 
 interface PrescriptionsPageProps {
   data: PatientProfile;
+  onNavigate: (section: Section) => void;
 }
 
-export function PrescriptionsPage({ data }: PrescriptionsPageProps) {
+export function PrescriptionsPage({ data, onNavigate }: PrescriptionsPageProps) {
   const [view, setView] = useState<'overview' | 'timeline'>('overview');
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -57,32 +60,31 @@ export function PrescriptionsPage({ data }: PrescriptionsPageProps) {
   const labPercent = Math.min(100, (labs.length / 2) * 100);
 
   return (
-    <div className="patient-page patient-prescriptions-page p-4 md:p-8 pt-[max(1.5rem,env(safe-area-inset-top,1.5rem))] animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative gap-6 md:gap-8">
-      <header className="patient-page-header mb-8 mt-2 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Prescriptions</h1>
-          <p className="text-mist mt-1 text-sm font-medium">Digital treatment records & clinical documentation.</p>
-        </div>
-        
-        <div className="filter-pill-group">
-          <button 
-            onClick={() => setView('overview')}
-            className={`filter-pill-btn ${view === 'overview' ? 'active' : ''}`}
-          >
-            Overview
-          </button>
-          <button 
-            onClick={() => setView('timeline')}
-            className={`filter-pill-btn ${view === 'timeline' ? 'active' : ''}`}
-          >
-            Timeline
-          </button>
-        </div>
-      </header>
+    <div className="patient-page patient-prescriptions-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+      <PageHeader 
+        title="Prescriptions"
+        description="Digital treatment records & clinical documentation."
+        actions={
+          <div className="filter-pill-group">
+            <button 
+              onClick={() => setView('overview')}
+              className={`filter-pill-btn ${view === 'overview' ? 'active' : ''}`}
+            >
+              Overview
+            </button>
+            <button 
+              onClick={() => setView('timeline')}
+              className={`filter-pill-btn ${view === 'timeline' ? 'active' : ''}`}
+            >
+              Timeline
+            </button>
+          </div>
+        }
+      />
 
       <div className="patient-page-content flex-1 min-h-0">
         {view === 'overview' ? (
-          <div className="h-full overflow-y-auto scroll-skin pb-32 queue-scroll pr-1 space-y-8">
+          <div className="space-y-8 pb-32">
             
             {/* 1. Intelligence Header */}
             <section className="glass-card p-6 md:p-10 border border-wire/10 relative overflow-hidden bg-gradient-to-br from-neon/5 via-white/[0.02] to-transparent">

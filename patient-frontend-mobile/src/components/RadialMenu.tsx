@@ -115,17 +115,14 @@ export function RadialMenu({ currentSection, onSectionChange }: RadialMenuProps)
   return (
     <>
       {/* 1. Global Page Subtle Blur (Uncoupled from menu animation) */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
-        className="radial-backdrop fixed inset-0 bg-black/40 backdrop-blur-[4px] z-[90]"
-          />
+      {/* 1. Global Page Subtle Blur */}
+      <div 
+        onClick={() => setIsOpen(false)}
+        className={cn(
+          "radial-backdrop fixed inset-0 bg-black/40 backdrop-blur-[4px] z-[90] transition-opacity duration-300",
+          isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         )}
-      </AnimatePresence>
+      />
 
       <motion.div
         ref={centerRef}

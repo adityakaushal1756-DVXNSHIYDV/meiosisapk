@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL, getAuthHeader } from '../lib/api';
 import { loadAuthSession } from '../lib/auth';
+import { PageHeader } from '../components/PageHeader';
 
 interface Doctor {
   id: string;
@@ -404,11 +405,20 @@ export function NetworkPage() {
         />
       )}
 
-      <div className="patient-page patient-network-page p-4 md:p-8 animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col gap-8">
-        <header className="patient-page-header mt-2 shrink-0">
-          <h1 className="text-3xl font-bold text-white tracking-tight mb-2">Doctor Network</h1>
-          <p className="text-mist">Connected care team and referral control</p>
-        </header>
+      <div className="patient-page patient-network-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col">
+        <PageHeader 
+          title="Doctor Network"
+          description="Connected care team and referral control."
+          actions={
+            <button
+              className="action-btn !py-2 !px-4 flex items-center gap-2"
+              onClick={() => setShowPopup(true)}
+            >
+              <UserPlus className="w-4 h-4" />
+              Add Doctor
+            </button>
+          }
+        />
 
         {/* Stats Grid */}
         <div className="kpi-grid">

@@ -4,6 +4,7 @@ import { cn } from '../components/Sidebar';
 import { AppointmentBookingOverlay } from '../components/AppointmentBookingOverlay';
 import { AnimatePresence } from 'framer-motion';
 import type { PatientProfile } from '../types';
+import { PageHeader } from '../components/PageHeader';
 
 interface AppointmentsPageProps {
   data: PatientProfile;
@@ -37,21 +38,22 @@ export function AppointmentsPage({ data, refresh }: AppointmentsPageProps) {
   const filtered = mappedAppointments.filter(a => a.status === filter);
 
   return (
-    <div className="patient-page patient-appointments-page p-4 md:p-8 animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
-      <header className="appointments-header patient-page-header mb-6 md:mb-8 mt-2 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Appointments</h1>
-          <p className="text-mist mt-1 text-sm font-medium">Manage clinical visits & video consultations.</p>
-        </div>
+    <div className="patient-page patient-appointments-page animate-[page-enter_0.4s_ease-out_forwards] max-w-7xl mx-auto min-h-full flex flex-col relative">
+      <PageHeader 
+        title="Appointments"
+        description="Manage clinical visits & video consultations."
+        actions={
+          <button 
+            onClick={() => setShowBooking(true)}
+            className="action-btn gap-2 shadow-[0_8px_32px_rgba(82,255,157,0.2)] w-full sm:w-auto justify-center"
+          >
+            <PlusCircle size={18} strokeWidth={3} />
+            Book New Appointment
+          </button>
+        }
+      />
 
-        <button 
-          onClick={() => setShowBooking(true)}
-          className="action-btn gap-2 shadow-[0_8px_32px_rgba(82,255,157,0.2)] w-full sm:w-auto justify-center"
-        >
-          <PlusCircle size={18} strokeWidth={3} />
-          Book New Appointment
-        </button>
-        
+      <div className="px-8 mb-8">
         <div className="filter-pill-group">
           <button 
             onClick={() => setFilter('upcoming')}
@@ -72,7 +74,7 @@ export function AppointmentsPage({ data, refresh }: AppointmentsPageProps) {
             Cancelled
           </button>
         </div>
-      </header>
+      </div>
 
       <div className="patient-page-list grid md:grid-cols-2 gap-4 md:gap-6 pb-12 items-start">
         {filtered.length === 0 ? (
