@@ -23,7 +23,7 @@ function getDefaultApiUrl(): string {
      import.meta.env.DEV)
   ) {
     const protocol = window.location.protocol;
-    const host = window.location.hostname || 'localhost';
+    const host = window.location.hostname === 'localhost' ? '127.0.0.1' : (window.location.hostname || '127.0.0.1');
     return `${protocol}//${host}:5002`;
   }
 

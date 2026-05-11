@@ -35,17 +35,18 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
       <PageHeader 
         title={`Welcome, ${data.name.split(' ')[0]}`}
         description="Your Health. Fully In Your Control."
-        actions={
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-mist" />
-            <input 
-              type="text" 
-              placeholder="Search health data..." 
-              className="dashboard-search-input pl-9 pr-4 py-2.5 rounded-xl border border-wire/10 bg-white/[0.03] text-white outline-none focus:border-neon focus:ring-1 focus:ring-neon text-sm transition-all"
-            />
-          </div>
-        }
       />
+
+      <div className="px-6 mb-10">
+        <div className="relative w-full">
+          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-neon" />
+          <input 
+            type="text" 
+            placeholder="Search health data, records, or active tracks..." 
+            className="w-full pl-14 pr-6 py-4 rounded-3xl border border-wire/10 bg-white/[0.03] text-white outline-none focus:border-neon focus:ring-1 focus:ring-neon text-base transition-all focus:bg-white/[0.05] shadow-[0_20px_50px_rgba(0,0,0,0.3)]"
+          />
+        </div>
+      </div>
 
       <div className="patient-page-content">
         <div className="space-y-8 pb-32">
@@ -150,12 +151,12 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
                   {latestPrescription.items && latestPrescription.items.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-8 relative z-10">
                       {latestPrescription.items.slice(0, 3).map((item, idx) => (
-                        <span key={idx} className="px-3 py-1.5 rounded-lg bg-panel border-wire/10 border text-sm text-white font-medium shadow-glass">
+                        <span key={idx} className="px-4 py-1.5 rounded-full bg-panel border-wire/10 border text-sm text-white font-medium shadow-glass">
                           {item.medicine} {item.dose}
                         </span>
                       ))}
                       {latestPrescription.items.length > 3 && (
-                         <span className="px-3 py-1.5 rounded-lg bg-white/5 border-wire/10 border text-sm text-mist font-medium">
+                         <span className="px-4 py-1.5 rounded-full bg-white/5 border-wire/10 border text-sm text-mist font-medium">
                            +{latestPrescription.items.length - 3} more
                          </span>
                       )}
@@ -163,14 +164,14 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
                   )}
     
                   <div className="grid grid-cols-2 gap-4 mb-8 relative z-10">
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-wire/10">
+                    <div className="p-4 rounded-3xl bg-white/[0.02] border border-wire/10">
                       <span className="text-sm text-mist block mb-1">Status</span>
                       <div className="flex items-center gap-2">
                          <Clock className="w-3.5 h-3.5 text-sky" />
                          <strong className="text-white">{latestPrescription.durationDays - differenceInDays(today, parseISO(latestPrescription.startDate))} Days Left</strong>
                       </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-wire/10">
+                    <div className="p-4 rounded-3xl bg-white/[0.02] border border-wire/10">
                       <span className="text-sm text-mist block mb-1">Issued</span>
                       <strong className="text-white">{new Date(latestPrescription.startDate).toLocaleDateString()}</strong>
                     </div>
@@ -184,7 +185,7 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
                       </p>
                     )}
                     <div className="flex items-center gap-3">
-                      <button className="action-btn !py-2 !px-4 !bg-white !text-slate-900 border-none shadow-[0_4px_14px_rgba(255,255,255,0.2)]" onClick={(e) => { e.stopPropagation(); onNavigate('medicines'); }}>View Medicines</button>
+                      <button className="action-btn !py-2 !px-4 !bg-white !text-slate-900 border-none shadow-[0_4px_14px_rgba(255,255,255,0.2)]" onClick={(e) => { e.stopPropagation(); onNavigate('medication2'); }}>View Medicines</button>
                       <button className="ghost-btn !py-2 !px-4" onClick={(e) => { e.stopPropagation(); onNavigate('prescriptions'); }}>View History</button>
                     </div>
                   </div>
@@ -204,24 +205,24 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
           <div className="glass-card p-5 md:p-6 border border-wire/5">
             <h2 className="section-title mb-4 md:mb-6 border-b border-wire/10 pb-4">Quick Actions</h2>
             <div className="quick-actions-grid">
-              <button className="min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-wire/10 hover:bg-white/10 hover:border-wire/20 transition-colors text-white font-medium text-sm group">
-                <FileOutput className="w-5 h-5 text-sky shrink-0" />
+              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm">
+                <FileOutput className="w-4 h-4 text-sky shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Share EMR</span>
               </button>
-              <button className="min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-wire/10 hover:bg-white/10 hover:border-wire/20 transition-colors text-white font-medium text-sm group" onClick={() => onNavigate('records')}>
-                <LayoutList className="w-5 h-5 text-neon shrink-0" />
+              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm" onClick={() => onNavigate('records')}>
+                <LayoutList className="w-4 h-4 text-neon shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Health Summary</span>
               </button>
-              <button className="min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-wire/10 hover:bg-white/10 hover:border-wire/20 transition-colors text-white font-medium text-sm group" onClick={() => onNavigate('appointments')}>
-                <Calendar className="w-5 h-5 text-purple-400 shrink-0" />
+              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm" onClick={() => onNavigate('appointments')}>
+                <Calendar className="w-4 h-4 text-purple-400 shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Add Appointment</span>
               </button>
-              <button className="min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-wire/10 hover:bg-white/10 hover:border-wire/20 transition-colors text-white font-medium text-sm group">
-                <Upload className="w-5 h-5 text-mist shrink-0" />
+              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm">
+                <Upload className="w-4 h-4 text-mist shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Upload Report</span>
               </button>
-              <button className="min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-colors text-rose-300 font-medium text-sm group" onClick={() => onNavigate('nfc')}>
-                <ShieldAlert className="w-5 h-5 shrink-0" />
+              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 hover:scale-[1.02] transition-all text-rose-300 font-medium text-sm group shadow-sm" onClick={() => onNavigate('nfc')}>
+                <ShieldAlert className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Emergency QR</span>
               </button>
             </div>

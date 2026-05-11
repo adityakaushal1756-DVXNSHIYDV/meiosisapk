@@ -35,6 +35,7 @@ model Patient {
   prescriptions    Prescription[]
   account          UserAccount?
   doctorLinks      PatientDoctor[]
+  preferences      PatientPreferences?
   hpNotes          HPNote[]
   accessLogs       PatientAccessLog[]
 
@@ -45,6 +46,7 @@ model Patient {
   lunchDetails     String?
   dinnerTime       String?
   dinnerDetails    String?
+  snacksTime       String?
   snacksDetails    String?
   sleepTime        String?
   wakeupTime       String?
@@ -52,7 +54,18 @@ model Patient {
   exerciseHabits   String?
   smokingStatus    String?
   alcoholConsumption String?
+  allergens        String?
   lifestyleNotes   String?
+}
+
+model PatientPreferences {
+  id             String  @id @default(cuid())
+  patientId      String  @unique
+  theme          String  @default("super-dark")
+  font           String  @default("plex")
+  timelineEngine String  @default("modern")
+  updatedAt      DateTime @updatedAt
+  patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
 }
 
 model Doctor {

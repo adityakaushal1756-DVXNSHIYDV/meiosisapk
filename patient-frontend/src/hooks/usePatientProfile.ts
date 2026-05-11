@@ -16,7 +16,7 @@ export function usePatientProfile(patientId: string | undefined) {
     setIsLoading(true);
     setError(null);
     try {
-      const url = apiUrl(`patient/profile?id=${patientId}`);
+      const url = apiUrl(`patient/profile?id=${patientId}&_t=${Date.now()}`);
       const response = await fetch(url, {
         headers: { ...getAuthHeader() }
       });

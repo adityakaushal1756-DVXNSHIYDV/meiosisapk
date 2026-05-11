@@ -18,9 +18,10 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ defa
 const NfcPage = lazy(() => import('./pages/NfcPage').then(m => ({ default: m.NfcPage })));
 const Medication2Page = lazy(() => import('./pages/Medication2Page').then(m => ({ default: m.Medication2Page })));
 
+import { ClipboardList, CheckCircle2 } from 'lucide-react';
+import { apiUrl, getAuthHeader } from './lib/api';
 import { useAuth } from './lib/auth';
 import { usePatientProfile } from './hooks/usePatientProfile';
-
 import { Sidebar } from './components/Sidebar';
 
 export function App() {
@@ -41,18 +42,22 @@ export function App() {
 
     const handleScroll = () => {
       const currentScrollY = mainElement.scrollTop;
+      const scrollDelta = currentScrollY - lastScrollY.current;
       
       if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
 
-      if (currentScrollY > lastScrollY.current && currentScrollY > 50) {
+      // Only hide if scrolling down significantly and past a threshold
+      if (scrollDelta > 10 && currentScrollY > 100) {
         setIsNavVisible(false);
-      } else {
+      } 
+      // Show if scrolling up significantly or near top
+      else if (scrollDelta < -10 || currentScrollY < 50) {
         setIsNavVisible(true);
       }
 
       scrollTimeout.current = setTimeout(() => {
         setIsNavVisible(true);
-      }, 1200);
+      }, 1500); // Increased slightly for better UX
 
       lastScrollY.current = currentScrollY;
     };
@@ -72,10 +77,38 @@ export function App() {
   };
 
   // Typography & Theme Engine
-  const [theme] = useState(localStorage.getItem('meiosis_theme_v1') || 'super-dark');
+  const [theme, setTheme] = useState('dark');
+  const [font, setFont] = useState(localStorage.getItem('meiosis_font_v1') || 'plex');
+  const [timelineEngine, setTimelineEngine] = useState(localStorage.getItem('meiosis_timeline_v2') || 'modern');
 
   useEffect(() => {
-    const font = localStorage.getItem('meiosis_font_v1') || 'plex';
+    if (!session?.patientId) return;
+
+    const syncPreferences = async () => {
+      try {
+        const response = await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
+          headers: { ...getAuthHeader() }
+        });
+        if (response.ok) {
+          const prefs = await response.json();
+          if (prefs.font) {
+            setFont(prefs.font);
+            localStorage.setItem('meiosis_font_v1', prefs.font);
+          }
+          if (prefs.timelineEngine) {
+            setTimelineEngine(prefs.timelineEngine);
+            localStorage.setItem('meiosis_timeline_v2', prefs.timelineEngine);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to sync preferences:", err);
+      }
+    };
+
+    syncPreferences();
+  }, [session?.patientId]);
+
+  useEffect(() => {
     const fonts: Record<string, string> = {
       plex: "'IBM Plex Sans', sans-serif",
       instrument: "'Instrument Sans', sans-serif",
@@ -95,7 +128,7 @@ export function App() {
     } else {
       document.body.classList.remove('theme-light');
     }
-  }, [theme]);
+  }, [theme, font]);
 
   // Reset scroll on navigation
   useEffect(() => {
@@ -131,6 +164,32 @@ export function App() {
     return null;
   }
 
+  // Calculate overall medication progress for floating pill
+  const activeMeds = (data.prescriptions || [])
+    .filter(p => p.status === 'ACTIVE')
+    .flatMap(p => (p.items || []))
+    .filter(item => {
+      // Simple activation check for overall progress display
+      const p = data.prescriptions?.find(pr => pr.items?.some(i => i.id === item.id));
+      if (!p) return false;
+      const now = new Date();
+      const start = new Date(p.startDate);
+      const days = item.durationDays || p.durationDays || 30;
+      const expiry = new Date(start.getTime() + days * 24 * 60 * 60 * 1000);
+      return now <= expiry;
+    });
+
+  const overallProgress = activeMeds.length > 0
+    ? activeMeds.reduce((acc, item) => {
+        const p = data.prescriptions?.find(pr => pr.items?.some(i => i.id === item.id));
+        if (!p) return acc;
+        const start = new Date(p.startDate);
+        const days = item.durationDays || p.durationDays || 30;
+        const passed = Math.max(0, (new Date().getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
+        return acc + Math.min(100, (passed / days) * 100);
+      }, 0) / activeMeds.length
+    : 0;
+
   return (
     <div className="patient-app-shell min-h-screen bg-ink flex overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
       
@@ -146,7 +205,7 @@ export function App() {
         {/* Main Content Area */}
         <main 
           ref={mainRef}
-          className="patient-main-scroll scroll-skin relative z-10 w-full queue-scroll"
+          className="patient-main-scroll flex-1 scroll-skin relative z-10 w-full queue-scroll"
         >
           <Suspense fallback={<LoadingFallback />}>
             {currentSection === 'home' && <DashboardPage onNavigate={handleSectionChange} data={data} patientId={session.patientId} />}
@@ -164,27 +223,30 @@ export function App() {
           </Suspense>
         </main>
 
-        {/* Mobile Bottom Navigation - Hidden on Console screens */}
+        {/* Mobile Bottom Navigation - Decoupled from flow to prevent scroll locking */}
         <motion.div 
-          className="md:hidden z-[200]"
+          className="fixed bottom-0 left-0 right-0 md:hidden z-[200] pointer-events-none"
           initial={false}
           animate={{ 
-            y: isNavVisible ? 0 : 100,
+            y: isNavVisible ? 0 : 120,
             opacity: isNavVisible ? 1 : 0,
             scale: isNavVisible ? 1 : 0.95
           }}
           transition={{ 
             type: "spring",
-            stiffness: 260,
-            damping: 20,
-            mass: 0.8 // Accelerated motion feel
+            stiffness: 300,
+            damping: 30,
+            mass: 0.8
           }}
         >
-          <BottomNav 
-            currentSection={currentSection}
-            onSectionChange={handleSectionChange}
-          />
+          <div className="pointer-events-auto">
+            <BottomNav 
+              currentSection={currentSection}
+              onSectionChange={handleSectionChange}
+            />
+          </div>
         </motion.div>
+
       </div>
 
       <AnimatePresence>

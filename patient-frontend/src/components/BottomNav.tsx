@@ -10,7 +10,7 @@ interface BottomNavProps {
 const navItems: { id: Section; label: string; icon: any; color: string }[] = [
   { id: 'home', label: 'Home', icon: LayoutDashboard, color: 'text-neon' },
   { id: 'appointments', label: 'Visits', icon: CalendarDays, color: 'text-neon' },
-  { id: 'medicines', label: 'Meds', icon: Pill, color: 'text-neon' },
+  { id: 'medication2', label: 'Meds', icon: Pill, color: 'text-neon' },
   { id: 'prescriptions3', label: 'Clinical', icon: FileText, color: 'text-neon' },
   { id: 'settings', label: 'Settings', icon: Settings2, color: 'text-neon' },
 ];

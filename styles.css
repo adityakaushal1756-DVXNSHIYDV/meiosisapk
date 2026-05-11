@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --bg: #061220;
   --bg-elev: #0b1a2d;
   --text: #eaf7ef;
@@ -324,7 +324,7 @@ body[data-theme="yellow"] {
 
 .home-header-search {
   display: grid;
-  grid-template-columns: minmax(220px, 320px) auto;
+  grid-template-columns: minmax(300px, 420px) auto;
   gap: 8px;
   align-items: center;
   flex-shrink: 0;
@@ -927,12 +927,14 @@ body.sidebar-open .sidebar-overlay {
   background: var(--accent);
   color: #042414;
   font-weight: 600;
+  border-radius: 999px;
 }
 
 .ghost-btn {
   background: transparent;
   border-color: var(--border);
   color: var(--text);
+  border-radius: 999px;
 }
 
 .danger {
@@ -3405,11 +3407,11 @@ td {
 
 .add-flow-search {
   width: 100%;
-  border-radius: 12px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text);
-  padding: 10px;
+  padding: 10px 18px;
   font: inherit;
 }
 
@@ -6235,6 +6237,17 @@ td {
 
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Hide summary cards on devices smaller than iPad Air and move bottom elements up */
+  @media (max-width: 820px) {
+    .summary-grid {
+      display: none !important;
+    }
+    /* Reclaim space by removing gap/margin from sibling */
+    .summary-grid + div {
+      margin-top: 0 !important;
+    }
   }
 
   .home-rx-head,

@@ -130,12 +130,7 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
       {/* Header Section (Now inside the scrollable container) */}
       <div className="p-6 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="w-8 h-8 rounded-xl bg-neon/10 border border-neon/20 flex items-center justify-center">
-              <ClipboardList className="w-4 h-4 text-neon" />
-            </div>
-            <span className="text-[9px] font-bold text-neon uppercase tracking-[0.2em]">Vault v3.0</span>
-          </div>
+
           <h1 className="text-3xl font-black text-white tracking-tighter uppercase">Clinical Timeline</h1>
           <p className="text-mist text-xs font-medium opacity-60">EMR, clinical notes, and physical evaluations.</p>
         </div>

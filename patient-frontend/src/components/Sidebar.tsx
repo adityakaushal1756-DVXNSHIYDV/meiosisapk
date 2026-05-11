@@ -32,8 +32,7 @@ export function Sidebar({ currentSection, onSectionChange, patientName, onAddApp
   const navItems = [
     { id: 'home', label: 'Patient Dashboard', icon: LayoutGrid },
     { id: 'appointments', label: 'Appointments', icon: Calendar },
-    { id: 'medicines', label: 'Medicines', icon: Pill },
-    { id: 'medication2', label: 'Medication Intelligence', icon: Cpu },
+    { id: 'medication2', label: 'Medicines', icon: Pill },
     { id: 'prescriptions', label: 'Prescriptions', icon: ClipboardList },
     { id: 'prescriptions3', label: 'Prescriptions 3', icon: ClipboardList },
     { id: 'network', label: 'Doctor Network', icon: Users },

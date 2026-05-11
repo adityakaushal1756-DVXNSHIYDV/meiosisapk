@@ -87,6 +87,21 @@ body[data-doctor-theme="super-dark"] {
   --ui-shadow: rgba(0, 0, 0, 0.6);
 }
 
+body[data-doctor-theme="dark"] {
+  --doctor-accent: #52ff9d;
+  --doctor-accent-soft: rgba(82, 255, 157, 0.12);
+  --doctor-accent-secondary: #83d4ff;
+  --doctor-bg-start: #031525;
+  --doctor-bg-end: #04111d;
+  --doctor-bg-glow-a: rgba(82, 255, 157, 0.08);
+  --doctor-bg-glow-b: rgba(131, 212, 255, 0.09);
+  --doctor-card-tint: rgba(8, 26, 43, 0.82);
+  --doctor-border: rgba(108, 156, 204, 0.08);
+  --ui-text-primary: #ffffff;
+  --ui-text-secondary: #8ca1b4;
+  --ui-shadow: rgba(0, 0, 0, 0.4);
+}
+
 body[data-doctor-theme="beige"] {
   --doctor-accent: #c48a5f;
   --doctor-accent-soft: rgba(196, 138, 95, 0.12);
@@ -321,14 +336,14 @@ body[data-doctor-theme="violet"] {
   }
 
   .action-btn {
-    @apply inline-flex items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-950 transition duration-200 hover:scale-[1.02];
+    @apply inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-slate-950 transition duration-200 hover:scale-[1.02];
     border: 1px solid color-mix(in srgb, var(--doctor-accent) 34%, transparent);
     background: var(--doctor-accent);
     box-shadow: 0 12px 30px color-mix(in srgb, var(--doctor-accent) 18%, transparent);
   }
 
   .ghost-btn {
-    @apply inline-flex items-center justify-center rounded-2xl border bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-white transition duration-200 hover:scale-[1.02] hover:border-neon/30 hover:bg-neon/10;
+    @apply inline-flex items-center justify-center rounded-full border bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-white transition duration-200 hover:scale-[1.02] hover:border-neon/30 hover:bg-neon/10;
     border-color: var(--doctor-border);
     color: var(--doctor-text);
   }
@@ -476,7 +491,7 @@ body[data-doctor-theme="violet"] {
   }
 
   .queue-scroll {
-    overscroll-behavior: contain;
+    overscroll-behavior: auto;
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     scrollbar-gutter: stable;
@@ -792,7 +807,7 @@ body[data-doctor-theme]:not(.theme-light) [class*="text-mist"] {
     overflow-x: hidden !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
+    overscroll-behavior-y: auto;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -2002,9 +2017,21 @@ html, body, #root {
   }
 }
 
-/* ── Dashboard search — no fixed width ── */
+/* Hide KPI cards on devices smaller than iPad Air and move bottom elements up */
+@media (max-width: 820px) {
+  .kpi-grid {
+    display: none !important;
+  }
+  /* Remove top margin/spacing from elements following the hidden kpi-grid */
+  .kpi-grid + div {
+    margin-top: 0 !important;
+  }
+}
+
+/* ── Dashboard search — extended & pill shaped ── */
 .dashboard-search-input {
-  width: clamp(120px, 30vw, 240px);
+  width: clamp(280px, 65vw, 700px);
+  border-radius: 9999px !important;
   min-width: 0;
 }
 

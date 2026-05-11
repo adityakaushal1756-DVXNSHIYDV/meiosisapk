@@ -86,6 +86,7 @@ export interface PatientProfile {
   lunchDetails?: string | null;
   dinnerTime?: string | null;
   dinnerDetails?: string | null;
+  snacksTime?: string | null;
   snacksDetails?: string | null;
   sleepTime?: string | null;
   wakeupTime?: string | null;
@@ -93,6 +94,7 @@ export interface PatientProfile {
   exerciseHabits?: string | null;
   smokingStatus?: string | null;
   alcoholConsumption?: string | null;
+  allergens?: string | null;
   lifestyleNotes?: string | null;
 }
 

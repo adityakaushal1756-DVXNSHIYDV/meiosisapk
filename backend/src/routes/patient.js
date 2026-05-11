@@ -146,7 +146,8 @@ router.get('/profile', asyncHandler(async (req, res) => {
       },
       doctorLinks: {
         include: { doctor: true }
-      }
+      },
+      preferences: true
     }
   });
 
@@ -159,6 +160,13 @@ router.get('/profile', asyncHandler(async (req, res) => {
     ...patient,
     prescriptions: enrichPrescriptions(patient.prescriptions || []),
   };
+
+  console.log("--------------------------------------------------");
+  console.log(`[DEBUG] PATIENT ROOT FIELDS for ${id}:`);
+  console.log(`  - breakfastTime: ${enrichedPatient.breakfastTime}`);
+  console.log(`  - allergens: ${enrichedPatient.allergens}`);
+  console.log(`  - name: ${enrichedPatient.name}`);
+  console.log("--------------------------------------------------");
 
   res.json(enrichedPatient);
 }));
@@ -189,7 +197,8 @@ async function loadPatientWithRecords(id) {
       hpNotes: {
         include: { doctor: true },
         orderBy: { noteDate: 'desc' }
-      }
+      },
+      preferences: true
     }
   });
 }
@@ -281,32 +290,59 @@ router.patch('/:id/admission', asyncHandler(async (req, res) => {
            wakeupTime, teaCoffeeDetails, lifestyleNotes }
 ───────────────────────────────────────────────────────────── */
 router.patch('/:id/lifestyle', asyncHandler(async (req, res) => {
+  console.log(`[Backend] PATCH Lifestyle for ${req.params.id}:`, req.body);
   const patient = await prisma.patient.findFirst({
     where: { OR: [{ id: req.params.id }, { meiosisId: req.params.id }, { universalCode: req.params.id }] }
   });
   if (!patient) return res.status(404).json({ error: 'Patient not found' });
 
-  const updated = await prisma.patient.update({
-    where: { id: patient.id },
-    data: {
-      breakfastTime:    req.body.breakfastTime,
-      breakfastDetails: req.body.breakfastDetails,
-      lunchTime:        req.body.lunchTime,
-      lunchDetails:     req.body.lunchDetails,
-      dinnerTime:       req.body.dinnerTime,
-      dinnerDetails:    req.body.dinnerDetails,
-      snacksDetails:    req.body.snacksDetails,
-      sleepTime:        req.body.sleepTime,
-      wakeupTime:       req.body.wakeupTime,
-      teaCoffeeDetails: req.body.teaCoffeeDetails,
-      exerciseHabits:   req.body.exerciseHabits,
-      smokingStatus:    req.body.smokingStatus,
-      alcoholConsumption: req.body.alcoholConsumption,
-      lifestyleNotes:   req.body.lifestyleNotes,
-    }
-  });
+  console.log(`[Backend] Attempting update for patient ID: ${patient.id}`);
+  try {
+    const updated = await prisma.patient.update({
+      where: { id: patient.id },
+      data: {
+        breakfastTime:    req.body.breakfastTime,
+        breakfastDetails: req.body.breakfastDetails,
+        lunchTime:        req.body.lunchTime,
+        lunchDetails:     req.body.lunchDetails,
+        dinnerTime:       req.body.dinnerTime,
+        dinnerDetails:    req.body.dinnerDetails,
+        snacksTime:       req.body.snacksTime,
+        snacksDetails:    req.body.snacksDetails,
+        sleepTime:        req.body.sleepTime,
+        wakeupTime:       req.body.wakeupTime,
+        teaCoffeeDetails: req.body.teaCoffeeDetails,
+        exerciseHabits:   req.body.exerciseHabits,
+        smokingStatus:    req.body.smokingStatus,
+        alcoholConsumption: req.body.alcoholConsumption,
+        allergens:        req.body.allergens,
+        lifestyleNotes:   req.body.lifestyleNotes,
+      }
+    });
 
-  res.json(updated);
+    console.log(`[Backend] Update successful for ${updated.id}. New breakfastTime: ${updated.breakfastTime}`);
+
+    // Re-fetch full profile to ensure consistency
+    const fullProfile = await prisma.patient.findFirst({
+      where: { id: updated.id },
+      include: {
+        appointments: { include: { doctor: true, appointmentSlot: true, queueEntry: true, payment: true } },
+        prescriptions: { include: { doctor: true, items: true } },
+        labReports: { include: { doctor: true } },
+        hpNotes: { include: { doctor: true } },
+        doctorLinks: { include: { doctor: true } },
+        preferences: true
+      }
+    });
+
+    res.json({
+      ...fullProfile,
+      prescriptions: enrichPrescriptions(fullProfile.prescriptions || [])
+    });
+  } catch (err) {
+    console.error("[Backend] Prisma Update Error:", err);
+    res.status(500).json({ error: 'Database update failed', details: err.message });
+  }
 }));
 
 /* ─────────────────────────────────────────────────────────────
@@ -329,6 +365,54 @@ router.get('/admissions/all', asyncHandler(async (req, res) => {
     }
   });
   res.json(patients);
+}));
+
+/* ─────────────────────────────────────────────────────────────
+   GET /api/patient/:id/preferences
+   Returns patient's UI preferences (theme, font, etc)
+───────────────────────────────────────────────────────────── */
+router.get('/:id/preferences', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const prefs = await prisma.patientPreferences.findUnique({
+    where: { patientId: id }
+  });
+  
+  if (!prefs) {
+    // Return defaults if none exist
+    return res.json({ 
+      theme: 'super-dark',
+      font: 'plex',
+      timelineEngine: 'modern'
+    });
+  }
+  
+  res.json(prefs);
+}));
+
+/* ─────────────────────────────────────────────────────────────
+   PATCH /api/patient/:id/preferences
+   Updates patient's UI preferences
+───────────────────────────────────────────────────────────── */
+router.patch('/:id/preferences', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { theme, font, timelineEngine } = req.body;
+
+  const prefs = await prisma.patientPreferences.upsert({
+    where: { patientId: id },
+    create: {
+      patientId: id,
+      theme: theme || 'super-dark',
+      font: font || 'plex',
+      timelineEngine: timelineEngine || 'modern'
+    },
+    update: {
+      theme,
+      font,
+      timelineEngine
+    }
+  });
+
+  res.json(prefs);
 }));
 
 module.exports = router;

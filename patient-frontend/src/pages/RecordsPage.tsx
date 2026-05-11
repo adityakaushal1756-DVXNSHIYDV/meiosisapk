@@ -200,8 +200,8 @@ export function RecordsPage({ data }: RecordsPageProps) {
               </div>
 
               <div className="flex flex-wrap md:flex-row gap-4 items-center">
-                <div className="bg-white/[0.02] border border-white/5 px-6 py-4 rounded-2xl flex items-center gap-5 min-w-[140px] backdrop-blur-md">
-                  <div className="w-10 h-10 rounded-xl bg-neon/5 flex items-center justify-center border border-neon/10">
+                <div className="bg-white/[0.02] border border-white/5 px-6 py-4 rounded-3xl flex items-center gap-5 min-w-[140px] backdrop-blur-md">
+                  <div className="w-10 h-10 rounded-2xl bg-neon/5 flex items-center justify-center border border-neon/10">
                      <FileSignature className="w-5 h-5 text-neon/60" />
                   </div>
                   <div>
@@ -209,8 +209,8 @@ export function RecordsPage({ data }: RecordsPageProps) {
                      <span className="text-[9px] font-bold uppercase tracking-widest text-mist/40">Scripts</span>
                   </div>
                 </div>
-                <div className="bg-white/[0.02] border border-white/5 px-6 py-4 rounded-2xl flex items-center gap-5 min-w-[140px] backdrop-blur-md">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-400/5 flex items-center justify-center border border-indigo-400/10">
+                <div className="bg-white/[0.02] border border-white/5 px-6 py-4 rounded-3xl flex items-center gap-5 min-w-[140px] backdrop-blur-md">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-400/5 flex items-center justify-center border border-indigo-400/10">
                      <Activity className="w-5 h-5 text-indigo-400/60" />
                   </div>
                   <div>
@@ -285,7 +285,7 @@ export function RecordsPage({ data }: RecordsPageProps) {
                       <div className="mt-auto">
                          <button 
                            className={cn(
-                             "w-full py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 flex justify-center items-center gap-3 group/btn border",
+                             "w-full py-4 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 flex justify-center items-center gap-3 group/btn border",
                              isActive 
                                ? "bg-white/5 border-white/10 text-white/60 hover:bg-neon hover:border-neon hover:text-ink hover:shadow-[0_8px_25px_rgba(82,255,157,0.3)]"
                                : "bg-transparent border-white/5 text-mist/20 cursor-not-allowed"

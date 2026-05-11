@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Bell, Palette, LogOut, KeyRound, Edit3, SmartphoneNfc, Activity, Loader2, AlertTriangle, FlaskConical, Lock, ShieldCheck, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { User, Bell, Palette, LogOut, KeyRound, Edit3, SmartphoneNfc, Activity, Loader2, AlertTriangle, FlaskConical, Lock, ShieldCheck, CheckCircle2, ShieldAlert, Sun, Utensils, Apple, Moon, Bed, Coffee, Clock, Dumbbell, Wind, Beer, ChevronUp, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../components/Sidebar';
 import { useAuth } from '../lib/auth';
@@ -64,6 +64,94 @@ function scopeToSettings(scope: ShareScope): ShareSettings {
   };
 }
 
+// Helper to convert 24h to 12h format for UI
+const to12h = (time24: string, defaultPeriod: 'AM' | 'PM' = 'AM') => {
+  if (!time24) return { h: '12', m: '00', p: defaultPeriod };
+  const [h, m] = time24.split(':');
+  const hr = parseInt(h);
+  const period = hr >= 12 ? 'PM' : 'AM';
+  const h12 = hr % 12 || 12;
+  return { h: h12.toString().padStart(2, '0'), m, p: period };
+};
+
+// Helper to convert 12h to 24h format for DB
+const to24h = (h: string, m: string, p: string) => {
+  let hr = parseInt(h) || 12;
+  if (p === 'PM' && hr < 12) hr += 12;
+  if (p === 'AM' && hr === 12) hr = 0;
+  return `${hr.toString().padStart(2, '0')}:${m || '00'}`;
+};
+
+const ClockInput = ({ label, value, onChange, icon, defaultPeriod = 'AM' }: { label: string, value: string, onChange: (val: string) => void, icon: any, defaultPeriod?: 'AM' | 'PM' }) => {
+  const { h, m, p } = to12h(value, defaultPeriod);
+
+  const update = (newH: string, newM: string, newP: string) => {
+    onChange(to24h(newH, newM, newP));
+  };
+
+  const adjust = (type: 'h' | 'm' | 'p', dir: number) => {
+    if (type === 'h') {
+      let val = parseInt(h) + dir;
+      if (val > 12) val = 1;
+      if (val < 1) val = 12;
+      update(val.toString().padStart(2, '0'), m, p);
+    } else if (type === 'm') {
+      let val = parseInt(m) + dir;
+      if (val > 59) val = 0;
+      if (val < 0) val = 59;
+      update(h, val.toString().padStart(2, '0'), p);
+    } else {
+      update(h, m, p === 'AM' ? 'PM' : 'AM');
+    }
+  };
+
+  return (
+    <div className="glass-card p-4 border-wire/10 bg-white/[0.02] hover:border-sky/30 transition-all group">
+      <label className="text-[10px] text-mist uppercase flex items-center gap-2 mb-3 font-bold tracking-wider">
+        <span className="p-1.5 rounded-lg bg-sky/10 text-sky">{icon}</span> {label}
+      </label>
+      
+      <div className="flex items-center justify-center gap-4 py-2">
+        {/* Hours */}
+        <div className="flex flex-col items-center gap-1">
+          <button onClick={() => adjust('h', 1)} className="p-1 hover:text-sky transition-colors"><ChevronUp className="w-4 h-4" /></button>
+          <div className="w-14 h-14 rounded-2xl bg-ink/80 border border-wire/20 flex items-center justify-center text-3xl font-mono font-black text-white shadow-inner group-hover:border-sky/50 transition-all">
+            {h}
+          </div>
+          <button onClick={() => adjust('h', -1)} className="p-1 hover:text-sky transition-colors"><ChevronDown className="w-4 h-4" /></button>
+        </div>
+
+        <div className="text-3xl font-black text-wire/50 mb-4">:</div>
+
+        {/* Minutes */}
+        <div className="flex flex-col items-center gap-1">
+          <button onClick={() => adjust('m', 5)} className="p-1 hover:text-sky transition-colors"><ChevronUp className="w-4 h-4" /></button>
+          <div className="w-14 h-14 rounded-2xl bg-ink/80 border border-wire/20 flex items-center justify-center text-3xl font-mono font-black text-white shadow-inner group-hover:border-sky/50 transition-all">
+            {m}
+          </div>
+          <button onClick={() => adjust('m', -5)} className="p-1 hover:text-sky transition-colors"><ChevronDown className="w-4 h-4" /></button>
+        </div>
+
+        {/* AM/PM */}
+        <div className="flex flex-col items-center gap-2 ml-2">
+          <button 
+            onClick={() => adjust('p', 1)}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-black tracking-tighter transition-all ${p === 'AM' ? 'bg-sky text-ink shadow-[0_0_15px_rgba(56,189,248,0.3)]' : 'bg-white/5 text-mist hover:bg-white/10'}`}
+          >
+            AM
+          </button>
+          <button 
+            onClick={() => adjust('p', 1)}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-black tracking-tighter transition-all ${p === 'PM' ? 'bg-sky text-ink shadow-[0_0_15px_rgba(56,189,248,0.3)]' : 'bg-white/5 text-mist hover:bg-white/10'}`}
+          >
+            PM
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export function SettingsPage() {
   const { session, logout } = useAuth();
   const { data: profile, isLoading, error, refresh } = usePatientProfile(session?.patientId);
@@ -76,6 +164,7 @@ export function SettingsPage() {
     lunchDetails: '',
     dinnerTime: '',
     dinnerDetails: '',
+    snacksTime: '',
     snacksDetails: '',
     sleepTime: '',
     wakeupTime: '',
@@ -83,6 +172,7 @@ export function SettingsPage() {
     exerciseHabits: '',
     smokingStatus: '',
     alcoholConsumption: '',
+    allergens: '',
     lifestyleNotes: ''
   });
 
@@ -96,6 +186,7 @@ export function SettingsPage() {
 
   useEffect(() => {
     if (profile) {
+      console.log("[Settings] Profile loaded/updated:", profile);
       setLifestyleForm({
         breakfastTime: profile.breakfastTime || '',
         breakfastDetails: profile.breakfastDetails || '',
@@ -103,6 +194,7 @@ export function SettingsPage() {
         lunchDetails: profile.lunchDetails || '',
         dinnerTime: profile.dinnerTime || '',
         dinnerDetails: profile.dinnerDetails || '',
+        snacksTime: profile.snacksTime || '',
         snacksDetails: profile.snacksDetails || '',
         sleepTime: profile.sleepTime || '',
         wakeupTime: profile.wakeupTime || '',
@@ -110,6 +202,7 @@ export function SettingsPage() {
         exerciseHabits: profile.exerciseHabits || '',
         smokingStatus: profile.smokingStatus || '',
         alcoholConsumption: profile.alcoholConsumption || '',
+        allergens: profile.allergens || '',
         lifestyleNotes: profile.lifestyleNotes || ''
       });
     }
@@ -118,8 +211,11 @@ export function SettingsPage() {
   const handleSaveLifestyle = async () => {
     if (!session?.patientId) return;
     setIsSavingLifestyle(true);
+    console.log("[Settings] Saving Lifestyle Form:", lifestyleForm);
+    const targetUrl = `http://127.0.0.1:5002/api/patient/${session.patientId}/lifestyle`;
+    console.log(`[Settings] FETCHING: ${targetUrl}`);
     try {
-      const response = await fetch(apiUrl(`patient/${session.patientId}/lifestyle`), {
+      const response = await fetch(targetUrl, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -130,8 +226,13 @@ export function SettingsPage() {
       if (!response.ok) throw new Error('Failed to save lifestyle info');
       await refresh();
       setIsEditingLifestyle(false);
+      // Force a hard reload if the user is still seeing stale data
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
     } catch (err) {
       console.error(err);
+      window.alert(`Save Error: ${err.message}`);
     } finally {
       setIsSavingLifestyle(false);
     }
@@ -408,8 +509,16 @@ export function SettingsPage() {
               <label className="text-xs font-semibold text-mist mb-2 block">System Font Family</label>
               <select 
                 value={localStorage.getItem('meiosis_font_v1') || 'plex'}
-                onChange={(e) => {
-                  localStorage.setItem('meiosis_font_v1', e.target.value);
+                onChange={async (e) => {
+                  const newFont = e.target.value;
+                  localStorage.setItem('meiosis_font_v1', newFont);
+                  if (session?.patientId) {
+                    await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                      body: JSON.stringify({ font: newFont })
+                    });
+                  }
                   window.location.reload();
                 }}
                 className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
@@ -425,29 +534,6 @@ export function SettingsPage() {
             <p className="text-xs text-mist leading-relaxed">Select a professional font system tailored for clinical clarity and high-fidelity aesthetics.</p>
           </div>
 
-          <div className="glass-card p-6 border border-wire/10">
-            <h2 className="section-title flex items-center gap-2 mb-6">
-              <Palette className="w-5 h-5 text-purple-400" /> UI Theme
-            </h2>
-            <div className="mb-4">
-              <label className="text-xs font-semibold text-mist mb-2 block">Theme Palette</label>
-              <select 
-                value={localStorage.getItem('meiosis_theme_v1') || 'super-dark'}
-                onChange={(e) => {
-                  localStorage.setItem('meiosis_theme_v1', e.target.value);
-                  window.location.reload();
-                }}
-                className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
-              >
-                <option value="super-dark" className="bg-ink text-white">Super Dark (Default)</option>
-                <option value="beige" className="bg-[#f5f1e9] text-[#433422]">Beige Mode</option>
-                <option value="light" className="bg-slate-100 text-slate-900">Light Mode</option>
-                <option value="dark" className="bg-ink text-white">Standard Dark</option>
-                <option value="green" className="bg-ink text-white">Green Accent</option>
-              </select>
-            </div>
-            <p className="text-xs text-mist leading-relaxed hidden sm:block">Changes your dashboard's accent color and background glow. Glassmorphism adapts automatically.</p>
-          </div>
 
 
           <div className="glass-card p-6 border border-neon/10 bg-neon/[0.01]">
@@ -458,8 +544,16 @@ export function SettingsPage() {
               <label className="text-xs font-semibold text-mist mb-2 block">Timeline Engine</label>
               <select 
                 value={localStorage.getItem('meiosis_timeline_v2') || 'modern'}
-                onChange={(e) => {
-                  localStorage.setItem('meiosis_timeline_v2', e.target.value);
+                onChange={async (e) => {
+                  const newEngine = e.target.value;
+                  localStorage.setItem('meiosis_timeline_v2', newEngine);
+                  if (session?.patientId) {
+                    await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                      body: JSON.stringify({ timelineEngine: newEngine })
+                    });
+                  }
                   window.dispatchEvent(new Event('storage'));
                   window.location.reload();
                 }}
@@ -478,7 +572,20 @@ export function SettingsPage() {
           <div className="absolute top-0 right-0 p-4">
              <Edit3 
                className={cn("w-5 h-5 cursor-pointer transition-colors", isEditingLifestyle ? "text-neon" : "text-mist hover:text-white")} 
-               onClick={() => setIsEditingLifestyle(!isEditingLifestyle)}
+               onClick={() => {
+                 if (!isEditingLifestyle) {
+                   setLifestyleForm(prev => ({
+                     ...prev,
+                     wakeupTime: prev.wakeupTime || '07:00',
+                     breakfastTime: prev.breakfastTime || '08:30',
+                     lunchTime: prev.lunchTime || '13:00',
+                     snacksTime: prev.snacksTime || '16:30',
+                     dinnerTime: prev.dinnerTime || '20:00',
+                     sleepTime: prev.sleepTime || '22:30',
+                   }));
+                 }
+                 setIsEditingLifestyle(!isEditingLifestyle);
+               }}
              />
           </div>
           
@@ -488,77 +595,119 @@ export function SettingsPage() {
 
           {isEditingLifestyle ? (
             <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-4">
-                   <h3 className="text-xs font-bold uppercase tracking-wider text-mist">Meal Timing</h3>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Breakfast</label>
-                     <input type="time" value={lifestyleForm.breakfastTime} onChange={e => setLifestyleForm({...lifestyleForm, breakfastTime: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-sky" />
-                     <textarea placeholder="Breakfast details..." value={lifestyleForm.breakfastDetails} onChange={e => setLifestyleForm({...lifestyleForm, breakfastDetails: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-xs mt-2 min-h-[60px] outline-none" />
-                   </div>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Lunch</label>
-                     <input type="time" value={lifestyleForm.lunchTime} onChange={e => setLifestyleForm({...lifestyleForm, lunchTime: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-sky" />
-                     <textarea placeholder="Lunch details..." value={lifestyleForm.lunchDetails} onChange={e => setLifestyleForm({...lifestyleForm, lunchDetails: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-xs mt-2 min-h-[60px] outline-none" />
-                   </div>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Dinner</label>
-                     <input type="time" value={lifestyleForm.dinnerTime} onChange={e => setLifestyleForm({...lifestyleForm, dinnerTime: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-sky" />
-                     <textarea placeholder="Dinner details..." value={lifestyleForm.dinnerDetails} onChange={e => setLifestyleForm({...lifestyleForm, dinnerDetails: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-xs mt-2 min-h-[60px] outline-none" />
-                   </div>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Routine Inputs */}
+                  <div className="space-y-6">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-sky flex items-center gap-2">
+                      <Clock className="w-4 h-4" /> Routine Timings
+                    </h3>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {[
+                        { label: 'Wakeup', key: 'wakeupTime', icon: <Sun className="w-3 h-3" />, p: 'AM' },
+                        { label: 'Breakfast', key: 'breakfastTime', icon: <Coffee className="w-3 h-3" />, p: 'AM' },
+                        { label: 'Lunch', key: 'lunchTime', icon: <Utensils className="w-3 h-3" />, p: 'PM' },
+                        { label: 'Snacks', key: 'snacksTime', icon: <Apple className="w-3 h-3" />, p: 'PM' },
+                        { label: 'Dinner', key: 'dinnerTime', icon: <Moon className="w-3 h-3" />, p: 'PM' },
+                        { label: 'Bedtime', key: 'sleepTime', icon: <Bed className="w-3 h-3" />, p: 'PM' },
+                      ].map((field) => (
+                        <ClockInput 
+                          key={field.key}
+                          label={field.label}
+                          icon={field.icon}
+                          defaultPeriod={field.p as 'AM' | 'PM'}
+                          value={(lifestyleForm as any)[field.key]}
+                          onChange={(val) => setLifestyleForm({...lifestyleForm, [field.key]: val})}
+                        />
+                      ))}
+                    </div>
 
-                <div className="space-y-4">
-                   <h3 className="text-xs font-bold uppercase tracking-wider text-mist">Sleep & Drinks</h3>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Wakeup Time</label>
-                     <input type="time" value={lifestyleForm.wakeupTime} onChange={e => setLifestyleForm({...lifestyleForm, wakeupTime: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-sky" />
-                   </div>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Sleep Time</label>
-                     <input type="time" value={lifestyleForm.sleepTime} onChange={e => setLifestyleForm({...lifestyleForm, sleepTime: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-sky" />
-                   </div>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Tea / Coffee / Beverages</label>
-                     <textarea placeholder="e.g. 2 cups of tea, 1 black coffee..." value={lifestyleForm.teaCoffeeDetails} onChange={e => setLifestyleForm({...lifestyleForm, teaCoffeeDetails: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[100px] outline-none" />
-                   </div>
-                </div>
+                    <div className="space-y-4 pt-4 border-t border-wire/5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-mist">Meal Details</h3>
+                      <div className="space-y-3">
+                        {['breakfast', 'lunch', 'dinner', 'snacks'].map(meal => (
+                          <div key={meal}>
+                            <label className="text-[10px] text-mist/60 uppercase block mb-1 text-capitalize">{meal} Notes</label>
+                            <textarea 
+                              placeholder={`What do you usually have for ${meal}...`}
+                              value={(lifestyleForm as any)[`${meal}Details`]} 
+                              onChange={e => setLifestyleForm({...lifestyleForm, [`${meal}Details`]: e.target.value})} 
+                              className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[60px] outline-none focus:border-sky/40" 
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
 
-                <div className="space-y-4">
-                   <h3 className="text-xs font-bold uppercase tracking-wider text-mist">Other Info</h3>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Snacks & Cravings</label>
-                     <textarea placeholder="Any mid-day snacks..." value={lifestyleForm.snacksDetails} onChange={e => setLifestyleForm({...lifestyleForm, snacksDetails: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[80px] outline-none" />
-                   </div>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">Exercise Habits</label>
-                     <textarea placeholder="e.g. 30 mins walk, gym 3x week..." value={lifestyleForm.exerciseHabits} onChange={e => setLifestyleForm({...lifestyleForm, exerciseHabits: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[60px] outline-none" />
-                   </div>
-                   <div className="grid grid-cols-2 gap-3">
+                  {/* Habits & Notes Inputs */}
+                  <div className="space-y-6">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4" /> Clinical & Habits
+                    </h3>
+
+                    <div className="glass-card p-4 border-red-500/20 bg-red-500/5">
+                      <label className="text-[10px] text-red-400/80 uppercase block mb-2 font-bold">Known Allergens</label>
+                      <textarea 
+                        placeholder="e.g. Peanuts, Penicillin, Dust..." 
+                        value={lifestyleForm.allergens} 
+                        onChange={e => setLifestyleForm({...lifestyleForm, allergens: e.target.value})} 
+                        className="w-full bg-ink/40 border border-red-500/20 rounded-lg px-3 py-2 text-white text-sm min-h-[80px] outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/20" 
+                      />
+                      <p className="text-[9px] text-red-400/60 mt-2 italic">Important: This info is used for clinical safety checks.</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[10px] text-mist/60 uppercase block mb-1">Smoking</label>
-                        <select value={lifestyleForm.smokingStatus} onChange={e => setLifestyleForm({...lifestyleForm, smokingStatus: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-2 py-2 text-white text-xs outline-none">
+                        <label className="text-[10px] text-mist uppercase block mb-1">Smoking</label>
+                        <select value={lifestyleForm.smokingStatus} onChange={e => setLifestyleForm({...lifestyleForm, smokingStatus: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-2 py-2.5 text-white text-xs outline-none focus:border-sky/40">
                           <option value="">Select...</option>
-                          <option value="Never">Never</option>
+                          <option value="Never">Never smoked</option>
                           <option value="Ex-smoker">Ex-smoker</option>
-                          <option value="Current">Current</option>
+                          <option value="Current">Current smoker</option>
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] text-mist/60 uppercase block mb-1">Alcohol</label>
-                        <select value={lifestyleForm.alcoholConsumption} onChange={e => setLifestyleForm({...lifestyleForm, alcoholConsumption: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-2 py-2 text-white text-xs outline-none">
+                        <label className="text-[10px] text-mist uppercase block mb-1">Alcohol</label>
+                        <select value={lifestyleForm.alcoholConsumption} onChange={e => setLifestyleForm({...lifestyleForm, alcoholConsumption: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-2 py-2.5 text-white text-xs outline-none focus:border-sky/40">
                           <option value="">Select...</option>
                           <option value="None">None</option>
                           <option value="Occasional">Occasional</option>
                           <option value="Regular">Regular</option>
                         </select>
                       </div>
-                   </div>
-                   <div>
-                     <label className="text-[10px] text-mist/60 uppercase block mb-1">General Lifestyle Notes</label>
-                     <textarea placeholder="Any other medical info..." value={lifestyleForm.lifestyleNotes} onChange={e => setLifestyleForm({...lifestyleForm, lifestyleNotes: e.target.value})} className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[80px] outline-none" />
-                   </div>
-                </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[10px] text-mist uppercase block mb-1">Fluids & Hydration</label>
+                        <textarea 
+                          placeholder="e.g. 2 cups of tea, 3L water..." 
+                          value={lifestyleForm.teaCoffeeDetails} 
+                          onChange={e => setLifestyleForm({...lifestyleForm, teaCoffeeDetails: e.target.value})} 
+                          className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[80px] outline-none focus:border-sky/40" 
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-mist uppercase block mb-1">Exercise Routine</label>
+                        <textarea 
+                          placeholder="e.g. 30 mins morning walk..." 
+                          value={lifestyleForm.exerciseHabits} 
+                          onChange={e => setLifestyleForm({...lifestyleForm, exerciseHabits: e.target.value})} 
+                          className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[80px] outline-none focus:border-sky/40" 
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-mist uppercase block mb-1">General Clinical Notes</label>
+                        <textarea 
+                          placeholder="Any other lifestyle info..." 
+                          value={lifestyleForm.lifestyleNotes} 
+                          onChange={e => setLifestyleForm({...lifestyleForm, lifestyleNotes: e.target.value})} 
+                          className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-white text-sm min-h-[100px] outline-none focus:border-sky/40" 
+                        />
+                      </div>
+                    </div>
+                  </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-wire/10">
@@ -573,79 +722,87 @@ export function SettingsPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="space-y-4">
-                <div>
-                  <h4 className="text-[10px] uppercase tracking-widest text-mist mb-2">Daily Meals</h4>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-start">
-                       <span className="text-xs text-white/50">Breakfast</span>
-                       <div className="text-right">
-                         <div className="text-xs text-white font-medium">{lifestyleForm.breakfastTime || '--:--'}</div>
-                         <div className="text-[10px] text-mist italic max-w-[120px] truncate">{lifestyleForm.breakfastDetails || 'None'}</div>
-                       </div>
+            <div className="space-y-8">
+              {/* Routine Timeline */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-mist mb-6 flex items-center gap-2">
+                  <div className="w-1 h-3 bg-sky rounded-full"></div>
+                  Daily Routine Timeline
+                </h3>
+                <div className="relative pl-8 space-y-8 before:content-[''] before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-gradient-to-b before:from-sky/50 before:via-wire/10 before:to-transparent">
+                  {[
+                    { label: 'Wakeup', time: lifestyleForm.wakeupTime, icon: <Sun className="w-4 h-4" />, color: 'text-amber-400' },
+                    { label: 'Breakfast', time: lifestyleForm.breakfastTime, detail: lifestyleForm.breakfastDetails, icon: <Coffee className="w-4 h-4" />, color: 'text-sky' },
+                    { label: 'Lunch', time: lifestyleForm.lunchTime, detail: lifestyleForm.lunchDetails, icon: <Utensils className="w-4 h-4" />, color: 'text-emerald-400' },
+                    { label: 'Snacks', time: lifestyleForm.snacksTime, detail: lifestyleForm.snacksDetails, icon: <Apple className="w-4 h-4" />, color: 'text-rose-400' },
+                    { label: 'Dinner', time: lifestyleForm.dinnerTime, detail: lifestyleForm.dinnerDetails, icon: <Moon className="w-4 h-4" />, color: 'text-indigo-400' },
+                    { label: 'Bedtime', time: lifestyleForm.sleepTime, icon: <Bed className="w-4 h-4" />, color: 'text-purple-400' },
+                  ].map((item, idx) => (
+                    <div key={idx} className="relative group">
+                      <div className={`absolute -left-[30px] top-1 w-6 h-6 rounded-full bg-ink border-2 border-wire/20 flex items-center justify-center z-10 group-hover:border-sky transition-colors ${item.time ? 'border-sky/50 shadow-[0_0_10px_rgba(56,189,248,0.2)]' : ''}`}>
+                         <div className={item.time ? item.color : 'text-mist/20'}>{item.icon}</div>
+                      </div>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="text-sm font-bold text-white group-hover:text-sky transition-colors">{item.label}</h4>
+                          {item.detail && <p className="text-[10px] text-mist italic mt-1">{item.detail}</p>}
+                        </div>
+                        <div className={`text-sm font-mono ${item.time ? 'text-sky font-bold' : 'text-mist/30'}`}>
+                          {item.time ? (
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> {item.time}
+                            </span>
+                          ) : 'Not set'}
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-start">
-                       <span className="text-xs text-white/50">Lunch</span>
-                       <div className="text-right">
-                         <div className="text-xs text-white font-medium">{lifestyleForm.lunchTime || '--:--'}</div>
-                         <div className="text-[10px] text-mist italic max-w-[120px] truncate">{lifestyleForm.lunchDetails || 'None'}</div>
-                       </div>
-                    </div>
-                    <div className="flex justify-between items-start">
-                       <span className="text-xs text-white/50">Dinner</span>
-                       <div className="text-right">
-                         <div className="text-xs text-white font-medium">{lifestyleForm.dinnerTime || '--:--'}</div>
-                         <div className="text-[10px] text-mist italic max-w-[120px] truncate">{lifestyleForm.dinnerDetails || 'None'}</div>
-                       </div>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <h4 className="text-[10px] uppercase tracking-widest text-mist mb-2">Rest & Fluids</h4>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                       <span className="text-xs text-white/50">Wakeup</span>
-                       <span className="text-xs text-white font-medium">{lifestyleForm.wakeupTime || '--:--'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                       <span className="text-xs text-white/50">Bedtime</span>
-                       <span className="text-xs text-white font-medium">{lifestyleForm.sleepTime || '--:--'}</span>
-                    </div>
-                    <div>
-                       <span className="text-xs text-white/50 block mb-1">Tea / Coffee</span>
-                       <p className="text-[10px] text-mist leading-relaxed">{lifestyleForm.teaCoffeeDetails || 'None recorded'}</p>
-                    </div>
-                  </div>
+              {/* Habits & Medical Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="glass-card p-4 space-y-4 border-wire/10">
+                   <h3 className="text-[10px] font-bold uppercase tracking-widest text-mist mb-2">Social & Activity</h3>
+                   <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-wire/5">
+                         <span className="text-xs text-mist flex items-center gap-2"><Dumbbell className="w-3 h-3" /> Exercise</span>
+                         <span className="text-xs text-white font-medium">{lifestyleForm.exerciseHabits || 'None'}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-wire/5">
+                         <span className="text-xs text-mist flex items-center gap-2"><Wind className="w-3 h-3" /> Smoking</span>
+                         <span className="text-xs text-white font-medium">{lifestyleForm.smokingStatus || 'Not set'}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-wire/5">
+                         <span className="text-xs text-mist flex items-center gap-2"><Beer className="w-3 h-3" /> Alcohol</span>
+                         <span className="text-xs text-white font-medium">{lifestyleForm.alcoholConsumption || 'Not set'}</span>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="glass-card p-4 space-y-4 border-red-500/10 bg-red-500/[0.02]">
+                   <h3 className="text-[10px] font-bold uppercase tracking-widest text-red-400 mb-2 flex items-center gap-2">
+                     <AlertTriangle className="w-3 h-3" /> Clinical Allergens
+                   </h3>
+                   <div className="p-3 bg-red-500/5 rounded-lg border border-red-500/10">
+                      <p className="text-xs text-mist leading-relaxed italic">{lifestyleForm.allergens || 'No allergens reported. (Critical safety info missing)'}</p>
+                   </div>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <h4 className="text-[10px] uppercase tracking-widest text-mist mb-2">Social & Activity</h4>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                       <span className="text-xs text-white/50">Exercise</span>
-                       <span className="text-xs text-white font-medium truncate max-w-[100px]">{lifestyleForm.exerciseHabits || 'None'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                       <span className="text-xs text-white/50">Smoking</span>
-                       <span className="text-xs text-white font-medium">{lifestyleForm.smokingStatus || 'Not set'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                       <span className="text-xs text-white/50">Alcohol</span>
-                       <span className="text-xs text-white font-medium">{lifestyleForm.alcoholConsumption || 'Not set'}</span>
-                    </div>
-                  </div>
+              {/* Fluids & Notes */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="glass-card p-4 space-y-3 border-wire/5">
+                   <h3 className="text-[10px] font-bold uppercase tracking-widest text-mist mb-2">Fluids & Beverages</h3>
+                   <div className="p-3 bg-white/[0.02] rounded-lg">
+                      <p className="text-xs text-white/80 leading-relaxed">{lifestyleForm.teaCoffeeDetails || 'No fluid intake details recorded.'}</p>
+                   </div>
                 </div>
-                <div>
-                  <h4 className="text-[10px] uppercase tracking-widest text-mist mb-2">General Notes</h4>
-                  <div className="bg-white/[0.02] border border-wire/5 rounded-xl p-3 min-h-[60px]">
-                     <p className="text-[10px] text-mist leading-relaxed italic">{lifestyleForm.lifestyleNotes || 'No notes.'}</p>
-                  </div>
+                <div className="glass-card p-4 space-y-3 border-wire/5">
+                   <h3 className="text-[10px] font-bold uppercase tracking-widest text-mist mb-2">General Clinical Notes</h3>
+                   <div className="p-3 bg-white/[0.02] rounded-lg">
+                      <p className="text-xs text-mist leading-relaxed italic">{lifestyleForm.lifestyleNotes || 'No additional clinical context.'}</p>
+                   </div>
                 </div>
               </div>
             </div>
