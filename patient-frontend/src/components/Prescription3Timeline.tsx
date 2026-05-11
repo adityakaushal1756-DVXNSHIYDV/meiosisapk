@@ -139,8 +139,7 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
           )}
         </div>
       </div>
-    </div>
-  );
+    );
 }
 
 function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: number; isLeft: boolean }) {
