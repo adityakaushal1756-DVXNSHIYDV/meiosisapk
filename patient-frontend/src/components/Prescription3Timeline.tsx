@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, memo } from 'react';
 import { 
-  StickyNote, 
+  FileText, 
   Stethoscope, 
   History, 
   User, 
@@ -11,7 +11,8 @@ import {
   ChevronUp,
   Brain,
   Activity,
-  ClipboardList
+  ClipboardList,
+  Heart
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { PatientProfile } from '../types';
@@ -36,6 +37,7 @@ type ClinicalEvent = {
 export function Prescription3Timeline({ data, darkMode = true }: Prescription3TimelineProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'ALL' | 'EMR' | 'NOTE'>('ALL');
+  const [visibleCount, setVisibleCount] = useState(20);
 
   const events = useMemo(() => {
     const results: ClinicalEvent[] = [];
@@ -79,20 +81,52 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
     return results.sort((a, b) => b.date.getTime() - a.date.getTime());
   }, [data]);
 
-  const filteredEvents = events.filter(e => {
-    const matchesSearch = e.doctor.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          (typeof e.content === 'string' && e.content.toLowerCase().includes(searchQuery.toLowerCase()));
-    
-    const matchesFilter = filterType === 'ALL' || 
-                         (filterType === 'EMR' && e.type === 'EMR') ||
-                         (filterType === 'NOTE' && (e.type === 'ADDED_NOTE' || e.type === 'HP_NOTE'));
-    
-    return matchesSearch && matchesFilter;
-  });
+  const filteredEvents = useMemo(() => {
+    return events.filter(e => {
+      const matchesSearch = e.doctor.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            (typeof e.content === 'string' && e.content.toLowerCase().includes(searchQuery.toLowerCase()));
+      
+      const matchesFilter = filterType === 'ALL' || 
+                           (filterType === 'EMR' && e.type === 'EMR') ||
+                           (filterType === 'NOTE' && (e.type === 'ADDED_NOTE' || e.type === 'HP_NOTE'));
+      
+      return matchesSearch && matchesFilter;
+    });
+  }, [events, searchQuery, filterType]);
+
+  // Batch loading logic: First 20 immediately, then 10 every second after 5s delay
+  useEffect(() => {
+    if (visibleCount >= filteredEvents.length) return;
+
+    const initialDelay = setTimeout(() => {
+      const interval = setInterval(() => {
+        setVisibleCount(prev => {
+          if (prev >= filteredEvents.length) {
+            clearInterval(interval);
+            return prev;
+          }
+          return prev + 10;
+        });
+      }, 1000); // Load in batches of 10 every second
+
+      return () => clearInterval(interval);
+    }, 5000); // Initial 5s delay
+
+    return () => clearTimeout(initialDelay);
+  }, [filteredEvents.length, visibleCount]);
+
+  // Reset visible count when search or filter changes to ensure fresh results
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [searchQuery, filterType]);
+
+  const displayedEvents = useMemo(() => {
+    return filteredEvents.slice(0, visibleCount);
+  }, [filteredEvents, visibleCount]);
 
   return (
-    <div className={`flex flex-col h-full w-full ${darkMode ? 'text-white' : 'text-slate-900'} overflow-y-auto scroll-skin`}>
+    <div className={`flex flex-col w-full ${darkMode ? 'text-white' : 'text-slate-900'}`}>
       {/* Header Section (Now inside the scrollable container) */}
       <div className="p-6 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-0.5">
@@ -107,10 +141,10 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
         </div>
       </div>
 
-      {/* Floating Search Bar (Pill Redesign) */}
-      <div className="sticky top-6 z-50 px-6 mb-12 pointer-events-none">
-        <div className="relative w-full max-w-xl mx-auto pointer-events-auto">
-          <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neon/60" />
+      {/* Search Bar (Now scrolls with content) */}
+      <div className="px-6 mb-12">
+        <div className="relative w-full max-w-xl mx-auto">
+          <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neon" />
           <input 
             type="text"
             placeholder="Search notes, doctors, or keywords..."
@@ -124,10 +158,10 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
       {/* Timeline Container */}
         <div className="max-w-6xl mx-auto space-y-16 lg:space-y-24 relative px-4 md:px-8">
           {/* The Spine - Now inside the relative container for perfect alignment */}
-          <div className="absolute left-[38px] lg:left-1/2 lg:-translate-x-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent z-0" />
+          <div className="absolute left-[23px] lg:left-[calc(50%-15px)] lg:-translate-x-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent z-0" />
           
-          {filteredEvents.length > 0 ? (
-            filteredEvents.map((event, idx) => (
+          {displayedEvents.length > 0 ? (
+            displayedEvents.map((event, idx) => (
               <TimelineItem key={event.id} event={event} index={idx} isLeft={idx % 2 === 0} />
             ))
           ) : (
@@ -137,19 +171,30 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
               <p className="text-sm">Try adjusting your search query</p>
             </div>
           )}
+          
+          {/* Loading Indicator for batches */}
+          {visibleCount < filteredEvents.length && (
+            <div className="flex justify-center py-10">
+              <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                <div className="w-4 h-4 border-2 border-neon border-t-transparent rounded-full animate-spin" />
+                <span className="text-[10px] font-bold text-mist uppercase tracking-widest">Loading history...</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
 }
 
-function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: number; isLeft: boolean }) {
+// Memoized TimelineItem for performance
+const TimelineItem = memo(({ event, index, isLeft }: { event: ClinicalEvent; index: number; isLeft: boolean }) => {
   const [expanded, setExpanded] = useState(false);
 
   const getIcon = () => {
     switch (event.type) {
-      case 'EMR': return <Activity className="w-5 h-5" />;
-      case 'ADDED_NOTE': return <StickyNote className="w-5 h-5" />;
-      case 'HP_NOTE': return <ClipboardList className="w-5 h-5" />;
+      case 'EMR': return <Heart className="w-4 h-4" />;
+      case 'ADDED_NOTE': return <FileText className="w-4 h-4" />;
+      case 'HP_NOTE': return <Stethoscope className="w-4 h-4" />;
     }
   };
 
@@ -173,8 +218,8 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
+      viewport={{ once: true, margin: "0px 0px -100px 0px" }}
+      transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3) }}
       className={`relative flex flex-col lg:flex-row items-center gap-6 lg:gap-10 ${isLeft ? 'lg:flex-row' : 'lg:flex-row-reverse'}`}
     >
       {/* Desktop Side Info: Date & Doctor */}
@@ -187,7 +232,7 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
       </div>
 
       {/* Marker / Icon - Perfectly centered on the Spine */}
-      <div className="lg:static absolute left-[16px] lg:left-auto z-20 shrink-0 top-0 lg:top-auto">
+      <div className="lg:static absolute left-[-14px] lg:left-auto z-20 shrink-0 top-0 lg:top-auto">
         <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-2xl border-2 border-[#1A252F] flex items-center justify-center shadow-2xl transition-transform hover:scale-110 ${getColor()}`}>
           {getIcon()}
         </div>
@@ -250,7 +295,7 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
       </div>
     </motion.div>
   );
-}
+});
 
 function renderContent(event: ClinicalEvent) {
   if (event.type === 'EMR' || event.type === 'ADDED_NOTE') {

@@ -440,11 +440,10 @@ export function SettingsPage() {
                 className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
               >
                 <option value="super-dark" className="bg-ink text-white">Super Dark (Default)</option>
-                <option value="dark" className="bg-ink text-white">Dark</option>
-                <option value="green" className="bg-ink text-white">Green</option>
-                <option value="orange" className="bg-ink text-white">Orange</option>
-                <option value="violet" className="bg-ink text-white">Violet</option>
+                <option value="beige" className="bg-[#f5f1e9] text-[#433422]">Beige Mode</option>
                 <option value="light" className="bg-slate-100 text-slate-900">Light Mode</option>
+                <option value="dark" className="bg-ink text-white">Standard Dark</option>
+                <option value="green" className="bg-ink text-white">Green Accent</option>
               </select>
             </div>
             <p className="text-xs text-mist leading-relaxed hidden sm:block">Changes your dashboard's accent color and background glow. Glassmorphism adapts automatically.</p>

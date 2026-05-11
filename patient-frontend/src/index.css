@@ -61,6 +61,17 @@ body.panel-open .radial-menu-container {
   transition: opacity 0.4s ease;
 }
 
+/* === Semantic Theme System === */
+:root {
+  --ui-bg: var(--doctor-bg-start);
+  --ui-panel: var(--doctor-card-tint);
+  --ui-border: var(--doctor-border);
+  --ui-text-primary: #ffffff;
+  --ui-text-secondary: #8ca1b4;
+  --ui-accent: #52ff9d;
+  --ui-shadow: rgba(0, 0, 0, 0.4);
+}
+
 body[data-doctor-theme="super-dark"] {
   --doctor-accent: #5dffb4;
   --doctor-accent-soft: rgba(93, 255, 180, 0.12);
@@ -69,10 +80,140 @@ body[data-doctor-theme="super-dark"] {
   --doctor-bg-end: #04101a;
   --doctor-bg-glow-a: rgba(93, 255, 180, 0.08);
   --doctor-bg-glow-b: rgba(118, 212, 255, 0.08);
-  --doctor-card-tint: rgba(4, 12, 20, 0.9);
+  --doctor-card-tint: rgba(4, 12, 20, 0.95);
   --doctor-border: rgba(118, 212, 255, 0.12);
+  --ui-text-primary: #ffffff;
+  --ui-text-secondary: #8ca1b4;
+  --ui-shadow: rgba(0, 0, 0, 0.6);
 }
 
+body[data-doctor-theme="beige"] {
+  --doctor-accent: #c48a5f;
+  --doctor-accent-soft: rgba(196, 138, 95, 0.12);
+  --doctor-accent-secondary: #8b5e3c;
+  --doctor-bg-start: #fdfbf7;
+  --doctor-bg-end: #f5f1e9;
+  --doctor-bg-glow-a: rgba(196, 138, 95, 0.06);
+  --doctor-bg-glow-b: rgba(139, 94, 60, 0.04);
+  --doctor-card-tint: rgba(255, 255, 255, 0.98);
+  --doctor-border: rgba(196, 138, 95, 0.18);
+  --ui-text-primary: #3d2b1f;
+  --ui-text-secondary: #7d6b5d;
+  --ui-shadow: rgba(196, 138, 95, 0.12);
+  
+  color-scheme: light;
+}
+
+body[data-doctor-theme="light"] {
+  --doctor-accent: #2563eb;
+  --doctor-accent-soft: rgba(37, 99, 235, 0.08);
+  --doctor-accent-secondary: #0ea5e9;
+  --doctor-bg-start: #f8fafc;
+  --doctor-bg-end: #f1f5f9;
+  --doctor-bg-glow-a: rgba(37, 99, 235, 0.04);
+  --doctor-bg-glow-b: rgba(14, 165, 233, 0.04);
+  --doctor-card-tint: rgba(255, 255, 255, 0.95);
+  --doctor-border: rgba(15, 23, 42, 0.08);
+  --ui-text-primary: #0f172a;
+  --ui-text-secondary: #475569;
+  --ui-shadow: rgba(15, 23, 42, 0.08);
+  
+  color-scheme: light;
+}
+
+/* Theme-Aware Utility Overrides */
+body[data-doctor-theme="beige"] .text-white,
+body[data-doctor-theme="light"] .text-white,
+body[data-doctor-theme="beige"] .section-title,
+body[data-doctor-theme="light"] .section-title,
+body[data-doctor-theme="beige"] h1, body[data-doctor-theme="light"] h1,
+body[data-doctor-theme="beige"] h2, body[data-doctor-theme="light"] h2,
+body[data-doctor-theme="beige"] h3, body[data-doctor-theme="light"] h3,
+body[data-doctor-theme="beige"] h4, body[data-doctor-theme="light"] h4 {
+  color: var(--ui-text-primary) !important;
+}
+
+body[data-doctor-theme="beige"] .text-mist,
+body[data-doctor-theme="light"] .text-mist,
+body[data-doctor-theme="beige"] .section-copy,
+body[data-doctor-theme="light"] .section-copy,
+body[data-doctor-theme="beige"] p, body[data-doctor-theme="light"] p {
+  color: var(--ui-text-secondary) !important;
+  opacity: 1 !important;
+}
+
+body[data-doctor-theme="beige"] .bg-ink,
+body[data-doctor-theme="light"] .bg-ink {
+  background-color: var(--doctor-bg-end) !important;
+}
+
+body[data-doctor-theme="beige"] .bg-white\/5,
+body[data-doctor-theme="light"] .bg-white\/5,
+body[data-doctor-theme="beige"] .bg-white\/\[0\.02\],
+body[data-doctor-theme="light"] .bg-white\/\[0\.02\],
+body[data-doctor-theme="beige"] .bg-white\/\[0\.03\],
+body[data-doctor-theme="light"] .bg-white\/\[0\.03\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+body[data-doctor-theme="beige"] .border-white\/10,
+body[data-doctor-theme="light"] .border-white\/10,
+body[data-doctor-theme="beige"] .border-wire\/10,
+body[data-doctor-theme="light"] .border-wire\/10,
+body[data-doctor-theme="beige"] .border-wire\/5,
+body[data-doctor-theme="light"] .border-wire\/5 {
+  border-color: var(--doctor-border) !important;
+}
+
+body[data-doctor-theme="beige"] .glass-card,
+body[data-doctor-theme="light"] .glass-card {
+  box-shadow: 0 12px 40px var(--ui-shadow) !important;
+  background: var(--doctor-card-tint) !important;
+}
+
+body[data-doctor-theme="beige"] .bg-\[\#0A1118\],
+body[data-doctor-theme="beige"] .bg-\[\#0A1118\]\/80,
+body[data-doctor-theme="light"] .bg-\[\#0A1118\],
+body[data-doctor-theme="light"] .bg-\[\#0A1118\]\/80,
+body[data-doctor-theme="beige"] .bg-\[\#0A1118\]\/95,
+body[data-doctor-theme="light"] .bg-\[\#0A1118\]\/95 {
+  background-color: var(--doctor-card-tint) !important;
+  backdrop-blur: 20px !important;
+}
+
+body[data-doctor-theme="beige"] .shadow-\[0_20px_50px_rgba\(0\,0\,0\,0\.5\)\],
+body[data-doctor-theme="light"] .shadow-\[0_20px_50px_rgba\(0\,0\,0\,0\.5\)\] {
+  box-shadow: 0 20px 50px var(--ui-shadow) !important;
+}
+
+body[data-doctor-theme="beige"] .bg-neon,
+body[data-doctor-theme="beige"] .bg-sky {
+  background-color: var(--doctor-accent) !important;
+}
+
+body[data-doctor-theme="beige"] .text-neon,
+body[data-doctor-theme="beige"] .text-sky {
+  color: var(--doctor-accent) !important;
+}
+
+body[data-doctor-theme="light"] .bg-neon,
+body[data-doctor-theme="light"] .bg-sky {
+  background-color: var(--doctor-accent) !important;
+}
+
+body[data-doctor-theme="light"] .text-neon,
+body[data-doctor-theme="light"] .text-sky {
+  color: var(--doctor-accent) !important;
+}
+
+body[data-doctor-theme="beige"] .border-neon,
+body[data-doctor-theme="beige"] .border-sky,
+body[data-doctor-theme="light"] .border-neon,
+body[data-doctor-theme="light"] .border-sky {
+  border-color: var(--doctor-accent) !important;
+}
+
+/* Standard Secondary Themes */
 body[data-doctor-theme="green"] {
   --doctor-accent: #4dff93;
   --doctor-accent-soft: rgba(77, 255, 147, 0.12);
@@ -107,24 +248,6 @@ body[data-doctor-theme="violet"] {
   --doctor-bg-glow-b: rgba(113, 90, 255, 0.1);
   --doctor-card-tint: rgba(23, 15, 43, 0.84);
   --doctor-border: rgba(201, 164, 255, 0.14);
-}
-
-body[data-doctor-theme="yellow"] {
-  --doctor-accent: #ffd54d;
-  --doctor-accent-soft: rgba(255, 213, 77, 0.16);
-  --doctor-accent-secondary: #ffb84d;
-  --doctor-bg-start: #120e03;
-  --doctor-bg-end: #221b07;
-  --doctor-bg-glow-a: rgba(255, 213, 77, 0.14);
-  --doctor-bg-glow-b: rgba(255, 175, 61, 0.1);
-  --doctor-card-tint: rgba(31, 25, 8, 0.84);
-  --doctor-border: rgba(255, 227, 130, 0.16);
-}
-
-body.theme-light {
-  @apply bg-slate-100 text-slate-950;
-  color-scheme: light;
-  background-image: linear-gradient(180deg, rgb(248, 250, 252) 0%, rgb(236, 242, 248) 100%);
 }
 
 #root {

@@ -1,4 +1,4 @@
-import { Home, Activity, Calendar, Pill, Files, Settings } from 'lucide-react';
+import { LayoutDashboard, Activity, CalendarDays, Pill, FileText, Settings2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Section } from './RadialMenu';
 
@@ -8,12 +8,11 @@ interface BottomNavProps {
 }
 
 const navItems: { id: Section; label: string; icon: any; color: string }[] = [
-  { id: 'home', label: 'Home', icon: Home, color: 'text-sky' },
-  { id: 'records', label: 'Timeline', icon: Activity, color: 'text-neon' },
-  { id: 'appointments', label: 'Visits', icon: Calendar, color: 'text-purple-400' },
-  { id: 'medicines', label: 'Meds', icon: Pill, color: 'text-amber-400' },
-  { id: 'prescriptions3', label: 'Clinical', icon: Files, color: 'text-neon' },
-  { id: 'settings', label: 'Settings', icon: Settings, color: 'text-slate-400' },
+  { id: 'home', label: 'Home', icon: LayoutDashboard, color: 'text-neon' },
+  { id: 'appointments', label: 'Visits', icon: CalendarDays, color: 'text-neon' },
+  { id: 'medicines', label: 'Meds', icon: Pill, color: 'text-neon' },
+  { id: 'prescriptions3', label: 'Clinical', icon: FileText, color: 'text-neon' },
+  { id: 'settings', label: 'Settings', icon: Settings2, color: 'text-neon' },
 ];
 
 export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
@@ -32,7 +31,7 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
             >
               <div className={`relative z-10 transition-all duration-300 ${isActive ? 'scale-110' : 'scale-100 opacity-40 group-hover:opacity-100'}`}>
                 <Icon 
-                  className={`w-6 h-6 ${isActive ? item.color : 'text-white'}`} 
+                  className={`w-6 h-6 ${isActive ? 'text-neon' : 'text-white'}`} 
                   strokeWidth={isActive ? 2.5 : 2}
                 />
               </div>
@@ -40,7 +39,7 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
               {isActive && (
                 <motion.div
                   layoutId="bottom-nav-indicator"
-                  className="absolute inset-0 bg-white/5 rounded-2xl z-0"
+                  className="absolute inset-0 bg-white/5 rounded-[24px] z-0"
                   transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                 />
               )}
@@ -49,14 +48,14 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
                 <motion.span 
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="text-[8px] font-black uppercase tracking-widest mt-1 text-white/40"
+                  className="text-[8px] font-black uppercase tracking-widest mt-1 text-neon/60"
                 >
                   {item.label}
                 </motion.span>
               )}
               
               {isActive && (
-                <div className={`absolute -bottom-1 w-1 h-1 rounded-full ${item.id === 'prescriptions3' ? 'bg-neon' : 'bg-white'} shadow-[0_0_8px_currentColor]`} />
+                <div className="absolute -bottom-1 w-1 h-1 rounded-full bg-neon shadow-[0_0_8px_#52FF9D]" />
               )}
             </button>
           );

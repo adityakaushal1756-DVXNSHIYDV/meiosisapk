@@ -11,7 +11,8 @@ import {
   Settings,
   X,
   Plus,
-  Activity
+  Activity,
+  Cpu
 } from 'lucide-react';
 import { cn } from './Sidebar';
 
@@ -21,6 +22,7 @@ export type Section =
   | 'nfc' 
   | 'appointments' 
   | 'medicines' 
+  | 'medication2'
   | 'prescriptions' 
   | 'prescriptions3' 
   | 'network' 
@@ -38,6 +40,7 @@ const navItems: { id: Section; label: string; icon: React.ReactNode; color: stri
   { id: 'records', label: 'Timeline', icon: <Activity className="w-5 h-5" />, color: 'text-neon' },
   { id: 'appointments', label: 'Visits', icon: <Calendar className="w-5 h-5" />, color: 'text-purple-400' },
   { id: 'medicines', label: 'Meds', icon: <Pill className="w-5 h-5" />, color: 'text-amber-400' },
+  { id: 'medication2', label: 'Med Intel', icon: <Cpu className="w-5 h-5" />, color: 'text-neon' },
   { id: 'prescriptions', label: 'Scripts', icon: <Files className="w-5 h-5" />, color: 'text-emerald-400' },
   { id: 'prescriptions3', label: 'Scripts 3', icon: <Files className="w-5 h-5" />, color: 'text-emerald-400' },
   { id: 'network', label: 'Network', icon: <Users className="w-5 h-5" />, color: 'text-sky' },

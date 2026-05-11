@@ -11,10 +11,10 @@ interface Prescriptions3PageProps {
 
 export function Prescriptions3Page({ data, onNavigate }: Prescriptions3PageProps) {
   return (
-    <div className="patient-page patient-prescriptions-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col relative bg-ink">
-      <div className="flex-1 min-h-0 w-full h-full flex flex-col">
+    <div className="patient-page patient-prescriptions-page animate-[page-enter_0.4s_ease-out_forwards] w-full relative bg-ink">
+      <div className="w-full flex flex-col">
         {/* Timeline Section */}
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="w-full">
           <Prescription3Timeline 
             data={data}
             darkMode={true}

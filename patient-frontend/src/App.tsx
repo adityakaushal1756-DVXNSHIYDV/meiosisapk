@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AppointmentBookingOverlay } from './components/AppointmentBookingOverlay';
 import { Section } from './components/RadialMenu';
 import { BottomNav } from './components/BottomNav';
@@ -16,6 +16,7 @@ const NetworkPage = lazy(() => import('./pages/NetworkPage').then(m => ({ defaul
 const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const NfcPage = lazy(() => import('./pages/NfcPage').then(m => ({ default: m.NfcPage })));
+const Medication2Page = lazy(() => import('./pages/Medication2Page').then(m => ({ default: m.Medication2Page })));
 
 import { useAuth } from './lib/auth';
 import { usePatientProfile } from './hooks/usePatientProfile';
@@ -29,6 +30,39 @@ export function App() {
 
   const { session, isLoading: authLoading } = useAuth();
   const { data, isLoading: dataLoading, error, refresh } = usePatientProfile(session?.patientId);
+
+  const [isNavVisible, setIsNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
+  const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    const mainElement = mainRef.current;
+    if (!mainElement) return;
+
+    const handleScroll = () => {
+      const currentScrollY = mainElement.scrollTop;
+      
+      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+
+      if (currentScrollY > lastScrollY.current && currentScrollY > 50) {
+        setIsNavVisible(false);
+      } else {
+        setIsNavVisible(true);
+      }
+
+      scrollTimeout.current = setTimeout(() => {
+        setIsNavVisible(true);
+      }, 1200);
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    mainElement.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      mainElement.removeEventListener('scroll', handleScroll);
+      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+    };
+  }, [currentSection]);
 
   // Syncing logic
   const isSyncing = authLoading || (session && dataLoading && !data);
@@ -54,6 +88,7 @@ export function App() {
     const selectedFont = fonts[font] || fonts.plex;
     document.documentElement.style.setProperty('--font-primary', selectedFont);
     document.documentElement.style.setProperty('--font-display', selectedFont);
+    document.body.setAttribute('data-doctor-theme', theme);
 
     if (theme === 'light') {
       document.body.classList.add('theme-light');
@@ -118,23 +153,38 @@ export function App() {
             {currentSection === 'records' && <RecordsPage data={data} />}
             {currentSection === 'appointments' && <AppointmentsPage data={data} refresh={refresh} showBooking={showBooking} setShowBooking={setShowBooking} />}
             {currentSection === 'medicines' && <MedicinesPage data={data} />}
+            {currentSection === 'medication2' && <Medication2Page />}
             {currentSection === 'prescriptions' && <PrescriptionsPage data={data} onNavigate={handleSectionChange} />}
             {currentSection === 'prescriptions3' && <Prescriptions3Page data={data} onNavigate={handleSectionChange} />}
             {currentSection === 'network' && <NetworkPage />}
             {currentSection === 'messages' && <MessagesPage />}
             {currentSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
-            {currentSection === 'settings' && <SettingsPage />}
             {currentSection === 'nfc' && <NfcPage />}
+            {currentSection === 'settings' && <SettingsPage />}
           </Suspense>
         </main>
 
         {/* Mobile Bottom Navigation - Hidden on Console screens */}
-        <div className="md:hidden z-50">
+        <motion.div 
+          className="md:hidden z-[200]"
+          initial={false}
+          animate={{ 
+            y: isNavVisible ? 0 : 100,
+            opacity: isNavVisible ? 1 : 0,
+            scale: isNavVisible ? 1 : 0.95
+          }}
+          transition={{ 
+            type: "spring",
+            stiffness: 260,
+            damping: 20,
+            mass: 0.8 // Accelerated motion feel
+          }}
+        >
           <BottomNav 
             currentSection={currentSection}
             onSectionChange={handleSectionChange}
           />
-        </div>
+        </motion.div>
       </div>
 
       <AnimatePresence>
