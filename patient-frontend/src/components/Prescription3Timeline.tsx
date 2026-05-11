@@ -92,44 +92,40 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
   });
 
   return (
-    <div className={`flex flex-col h-full w-full ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-      {/* Header & Filters */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8 px-6 pt-2">
-        <div className="relative flex-1 w-full max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist/50" />
+    <div className={`flex flex-col h-full w-full ${darkMode ? 'text-white' : 'text-slate-900'} overflow-y-auto scroll-skin`}>
+      {/* Header Section (Now inside the scrollable container) */}
+      <div className="p-6 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <div className="w-8 h-8 rounded-xl bg-neon/10 border border-neon/20 flex items-center justify-center">
+              <ClipboardList className="w-4 h-4 text-neon" />
+            </div>
+            <span className="text-[9px] font-bold text-neon uppercase tracking-[0.2em]">Vault v3.0</span>
+          </div>
+          <h1 className="text-3xl font-black text-white tracking-tighter uppercase">Clinical Timeline</h1>
+          <p className="text-mist text-xs font-medium opacity-60">EMR, clinical notes, and physical evaluations.</p>
+        </div>
+      </div>
+
+      {/* Floating Search Bar (Pill Redesign) */}
+      <div className="sticky top-6 z-50 px-6 mb-12 pointer-events-none">
+        <div className="relative w-full max-w-xl mx-auto pointer-events-auto">
+          <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neon/60" />
           <input 
             type="text"
             placeholder="Search notes, doctors, or keywords..."
-            className="w-full bg-white/5 border border-white/10 rounded-2xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-neon/50 transition-colors"
+            className="w-full bg-[#0A1118]/80 backdrop-blur-2xl border border-white/10 rounded-full py-3 pl-12 pr-6 text-sm focus:outline-none focus:border-neon/40 transition-all focus:bg-[#0A1118]/95 shadow-[0_20px_50px_rgba(0,0,0,0.5)] text-white placeholder:text-mist/30 tracking-tight"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        
-        <div className="flex items-center gap-2 bg-white/5 p-1 rounded-2xl border border-white/10">
-          {(['ALL', 'EMR', 'NOTE'] as const).map(type => (
-            <button
-              key={type}
-              onClick={() => setFilterType(type)}
-              className={`px-4 py-1.5 rounded-xl text-[10px] font-bold tracking-widest uppercase transition-all ${
-                filterType === type 
-                ? 'bg-neon text-ink shadow-[0_0_15px_rgba(82,255,157,0.3)]' 
-                : 'text-mist/60 hover:text-white'
-              }`}
-            >
-              {type === 'NOTE' ? 'Notes' : type}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Timeline Container */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-20 scroll-skin relative">
-        {/* The Spine */}
-        {/* Mobile: Left-aligned | Desktop: Centered */}
-        <div className="absolute left-10 lg:left-1/2 lg:-translate-x-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent" />
-        
-        <div className="max-w-5xl mx-auto space-y-12 lg:space-y-16 relative">
+        <div className="max-w-6xl mx-auto space-y-16 lg:space-y-24 relative px-4 md:px-8">
+          {/* The Spine - Now inside the relative container for perfect alignment */}
+          <div className="absolute left-[38px] lg:left-1/2 lg:-translate-x-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent z-0" />
+          
           {filteredEvents.length > 0 ? (
             filteredEvents.map((event, idx) => (
               <TimelineItem key={event.id} event={event} index={idx} isLeft={idx % 2 === 0} />
@@ -138,7 +134,7 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
             <div className="flex flex-col items-center justify-center py-20 text-center opacity-40">
               <ClipboardList className="w-12 h-12 mb-4" />
               <p className="text-lg font-medium">No clinical records found</p>
-              <p className="text-sm">Try adjusting your filters or search query</p>
+              <p className="text-sm">Try adjusting your search query</p>
             </div>
           )}
         </div>
@@ -152,17 +148,17 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
 
   const getIcon = () => {
     switch (event.type) {
-      case 'EMR': return <Stethoscope className="w-5 h-5" />;
+      case 'EMR': return <Activity className="w-5 h-5" />;
       case 'ADDED_NOTE': return <StickyNote className="w-5 h-5" />;
-      case 'HP_NOTE': return <History className="w-5 h-5" />;
+      case 'HP_NOTE': return <ClipboardList className="w-5 h-5" />;
     }
   };
 
   const getColor = () => {
     switch (event.type) {
-      case 'EMR': return 'text-neon border-neon/30 bg-neon/10 shadow-[0_0_15px_rgba(82,255,157,0.15)]';
-      case 'ADDED_NOTE': return 'text-amber-400 border-amber-400/30 bg-amber-400/10 shadow-[0_0_15px_rgba(251,191,36,0.15)]';
-      case 'HP_NOTE': return 'text-sky border-sky/30 bg-sky/10 shadow-[0_0_15px_rgba(56,189,248,0.15)]';
+      case 'EMR': return 'text-neon border-neon/40 bg-[#0A1118] shadow-[0_0_20px_rgba(82,255,157,0.15)]';
+      case 'ADDED_NOTE': return 'text-amber-400 border-amber-400/40 bg-[#0A1118] shadow-[0_0_20px_rgba(251,191,36,0.15)]';
+      case 'HP_NOTE': return 'text-sky border-sky/40 bg-[#0A1118] shadow-[0_0_20px_rgba(56,189,248,0.15)]';
     }
   };
 
@@ -185,13 +181,15 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
       {/* Desktop Side Info: Date & Doctor */}
       <div className={`hidden lg:flex flex-col w-1/2 ${isLeft ? 'items-end text-right' : 'items-start text-left'}`}>
         <span className="text-xs font-bold text-mist/60 uppercase tracking-widest mb-1">{event.displayDate}</span>
-        <h4 className="text-lg font-bold text-white tracking-tight">Dr. {event.doctor}</h4>
+        <h4 className="text-lg font-bold text-white tracking-tight">
+          {event.doctor.startsWith('Dr.') ? event.doctor : `Dr. ${event.doctor}`}
+        </h4>
         <span className="text-[10px] font-medium text-mist uppercase tracking-widest opacity-60">{event.specialty}</span>
       </div>
 
-      {/* Marker / Icon - Positioned on the Spine */}
-      <div className="lg:static absolute left-4 lg:left-auto z-20 shrink-0 top-0 lg:top-auto">
-        <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-2xl border-2 border-ink flex items-center justify-center shadow-2xl transition-transform hover:scale-110 ${getColor()}`}>
+      {/* Marker / Icon - Perfectly centered on the Spine */}
+      <div className="lg:static absolute left-[16px] lg:left-auto z-20 shrink-0 top-0 lg:top-auto">
+        <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-2xl border-2 border-[#1A252F] flex items-center justify-center shadow-2xl transition-transform hover:scale-110 ${getColor()}`}>
           {getIcon()}
         </div>
         {/* Visual Connectors (Desktop) */}
@@ -210,7 +208,9 @@ function TimelineItem({ event, index, isLeft }: { event: ClinicalEvent; index: n
           <div className="flex lg:hidden justify-between items-start mb-4 border-b border-white/5 pb-3">
             <div>
               <span className="text-[10px] font-bold text-mist/60 uppercase tracking-widest block">{event.displayDate}</span>
-              <h4 className="text-sm font-bold text-white">Dr. {event.doctor}</h4>
+              <h4 className="text-sm font-bold text-white">
+                {event.doctor.startsWith('Dr.') ? event.doctor : `Dr. ${event.doctor}`}
+              </h4>
             </div>
             {expanded ? <ChevronUp className="w-4 h-4 text-mist" /> : <ChevronDown className="w-4 h-4 text-mist" />}
           </div>

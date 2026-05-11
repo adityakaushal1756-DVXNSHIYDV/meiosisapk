@@ -1,4 +1,4 @@
-import { Home, Activity, Calendar, Pill, Files } from 'lucide-react';
+import { Home, Activity, Calendar, Pill, Files, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Section } from './RadialMenu';
 
@@ -13,6 +13,7 @@ const navItems: { id: Section; label: string; icon: any; color: string }[] = [
   { id: 'appointments', label: 'Visits', icon: Calendar, color: 'text-purple-400' },
   { id: 'medicines', label: 'Meds', icon: Pill, color: 'text-amber-400' },
   { id: 'prescriptions3', label: 'Clinical', icon: Files, color: 'text-neon' },
+  { id: 'settings', label: 'Settings', icon: Settings, color: 'text-slate-400' },
 ];
 
 export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {

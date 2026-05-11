@@ -34,7 +34,7 @@ export interface RegistrationPatient {
 export interface RegistrationActivity {
   name: string;
   meiosisId: string;
-  type: 'LOOKUP' | 'CHECK_IN';
+  type: 'LOOKUP' | 'CHECK_IN' | 'FOLLOW_UP' | 'EMR_BUILD';
   time: string;
 }
 

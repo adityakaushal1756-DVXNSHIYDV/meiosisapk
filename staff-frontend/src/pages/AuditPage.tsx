@@ -362,7 +362,7 @@ export function AuditPage() {
                   autoFocus
                 />
                 <div className="flex gap-3">
-                  <Button variant="gray" className="flex-1 h-12" onClick={() => setShowKeyModal(null)}>Cancel</Button>
+                  <Button variant="ghost" className="flex-1 h-12" onClick={() => setShowKeyModal(null)}>Cancel</Button>
                   <Button className="flex-1 h-12 bg-[#52ff9d] text-[#031525] hover:bg-[#42df8d]" onClick={handleUnlock}>Verify Key</Button>
                 </div>
               </div>

@@ -342,7 +342,7 @@ export function RegistrationPage() {
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge variant={item.type === 'CHECK_IN' ? 'green' : (item.type === 'EMR_BUILD' ? 'purple' : 'blue')}>{item.type}</Badge>
+                          <Badge variant={item.type === 'CHECK_IN' ? 'green' : (item.type === 'EMR_BUILD' ? 'purple' : (item.type === 'FOLLOW_UP' ? 'amber' : 'blue'))}>{item.type}</Badge>
                           <span className="text-[10px] font-mono text-muted">{item.time}</span>
                         </div>
                       </div>
@@ -385,7 +385,7 @@ export function RegistrationPage() {
                               autoFocus
                             />
                             <div className="flex gap-3">
-                              <Button variant="gray" className="flex-1 h-12" onClick={() => setShowKeyModal(null)}>Cancel</Button>
+                              <Button variant="ghost" className="flex-1 h-12" onClick={() => setShowKeyModal(null)}>Cancel</Button>
                               <Button className="flex-1 h-12 bg-[#52ff9d] text-[#031525] hover:bg-[#42df8d]" onClick={handleUnlock}>Verify Key</Button>
                             </div>
                           </div>
