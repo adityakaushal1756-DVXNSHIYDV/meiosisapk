@@ -69,7 +69,7 @@ router.get('/', authMiddleware, asyncHandler(async (req, res) => {
       summary: log.accessType === 'LOOKUP' 
         ? `Staff ${log.actorEmail || 'Unknown'} looked up patient ${log.patient.name} ${log.patient.phone} at ${new Date(log.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` 
         : log.accessType === 'EMR_CREATED'
-        ? `${log.doctorMeiosisId || log.doctorId} created emr for ${log.patient.name}, ${log.patient.phone} at ${new Date(log.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })} on ${new Date(log.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
+        ? `Doctor ${log.doctorMeiosisId || log.doctorId} built EMR for patient ${log.patient.meiosisId || log.patient.universalCode || log.patient.name} at ${new Date(log.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })} on ${new Date(log.createdAt).toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })}`
         : (log.accessType === 'CHECK_IN' ? `Patient checked in for appointment.` : `Patient record accessed via QR scan.`),
       category: 'ACCESS',
       severity: 'normal',

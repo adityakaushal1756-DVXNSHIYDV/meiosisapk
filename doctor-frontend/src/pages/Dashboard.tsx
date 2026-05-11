@@ -3185,14 +3185,15 @@ export default function Dashboard(props: DashboardProps) {
             onClick={() => setNotificationsOpen(false)}
           />
 
-          <div className="fixed inset-y-0 right-0 z-[55] flex w-full justify-end">
+          <div className="fixed inset-0 z-[55] flex justify-end pointer-events-none">
             <aside
-              className="doctor-notification-sheet relative flex h-full w-full max-w-[min(640px,48vw)] min-w-[380px] flex-col overflow-hidden border-l px-0 shadow-2xl transition-all duration-300 ease-out max-md:max-w-full max-md:min-w-0"
+              className="doctor-notification-sheet relative flex h-[calc(100vh-40px)] w-full max-w-[min(640px,48vw)] min-w-[380px] flex-col overflow-hidden rounded-[32px] border px-0 shadow-2xl transition-all duration-300 ease-out max-md:max-w-[calc(100%-40px)] max-md:min-w-0 pointer-events-auto m-5"
               style={{
-                borderColor: "rgba(255,255,255,0.06)",
+                borderWidth: '0.5px',
+                borderColor: "rgba(255,255,255,0.12)",
                 background: "linear-gradient(165deg, rgba(8, 24, 42, 0.94), rgba(5, 12, 22, 0.98))",
                 backdropFilter: "blur(32px)",
-                boxShadow: "-12px 0 60px rgba(0, 0, 0, 0.5), inset 1px 0 0 rgba(255,255,255,0.05)",
+                boxShadow: "0 20px 80px rgba(0, 0, 0, 0.6), inset 1px 1px 0 rgba(255,255,255,0.05)",
               }}
             >
               {/* Header */}

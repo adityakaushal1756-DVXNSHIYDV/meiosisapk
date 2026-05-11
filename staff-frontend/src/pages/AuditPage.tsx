@@ -6,6 +6,8 @@ import { api } from '../lib/api';
 import { useStore } from '../store/useStore';
 import { clsx } from 'clsx';
 
+import { motion, AnimatePresence } from 'framer-motion';
+
 type AuditCategory = 'ALL' | 'ACCESS' | 'TRANSCRIPT' | 'SYSTEM';
 
 interface AuditLog {
@@ -35,29 +37,44 @@ const ACTION_BADGES: Record<string, { variant: 'green' | 'blue' | 'amber' | 'red
   'EMR_SAVED': { variant: 'purple', label: 'EMR Created' },
 };
 
+const formatTime = (iso: string) => {
+  const d = new Date(iso);
+  return {
+    time: d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+    date: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  };
+};
+
 export function AuditPage() {
-  const { session } = useStore();
+  const { session, privacyMode, addToast } = useStore();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<AuditCategory>('ALL');
   const [search, setSearch] = useState('');
   const [totalEvents, setTotalEvents] = useState(0);
+  const [unlockedIds, setUnlockedIds] = useState<string[]>([]);
+  const [showKeyModal, setShowKeyModal] = useState<{ id: string; type: string } | null>(null);
+  const [providerKey, setProviderKey] = useState('');
 
-  const fetchLogs = async () => {
-    setLoading(true);
+  const fetchLogs = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.get(`/audit?limit=100`);
       const raw = res.data?.logs || res.data || [];
       setLogs(raw);
       setTotalEvents(res.data?.total || raw.length);
     } catch {
-      setLogs([]);
+      if (!silent) setLogs([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
-  useEffect(() => { fetchLogs(); }, [session]);
+  useEffect(() => {
+    fetchLogs();
+    const interval = setInterval(() => fetchLogs(true), 3000);
+    return () => clearInterval(interval);
+  }, [session]);
 
   const filtered = logs
     .filter(l => category === 'ALL' || l.category === category)
@@ -72,20 +89,41 @@ export function AuditPage() {
       );
     });
 
-  const formatTime = (ts: string) => {
-    try {
-      const date = new Date(ts);
-      return {
-        time: date.toLocaleTimeString('en-IN', { hour12: true, hour: '2-digit', minute: '2-digit' }),
-        date: date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-      };
-    } catch {
-      return { time: ts, date: '' };
+  const maskId = (id: string) => {
+    if (!privacyMode || !id) return id;
+    if (unlockedIds.includes(id)) return id;
+    return id.length > 8 ? `${id.slice(0, 8)}****` : '********';
+  };
+
+  const handleUnlock = async () => {
+    if (providerKey === '1003531935') {
+      if (showKeyModal) {
+        setUnlockedIds([...unlockedIds, showKeyModal.id]);
+        
+        // Log the security override
+        try {
+          await api.post('/audit', {
+            actionType: 'SECURITY_OVERRIDE',
+            resourceId: showKeyModal.id,
+            resourceType: showKeyModal.type,
+            summary: `Staff ${session?.email} performed a security override to view ${showKeyModal.type} ID ${showKeyModal.id} using Provider Key.`
+          });
+          addToast('success', 'Identity revealed. Access logged.');
+        } catch (err) {
+          console.error('Failed to log override:', err);
+        }
+      }
+      setShowKeyModal(null);
+      setProviderKey('');
+    } else {
+      addToast('error', 'Invalid Provider Key. Access denied.');
     }
   };
 
+  const categories: AuditCategory[] = ['ALL', 'ACCESS', 'TRANSCRIPT', 'SYSTEM'];
+
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-[#030B14]">
+    <div className="flex flex-col h-full overflow-y-auto bg-[var(--color-bg-base)] custom-scroll">
       <Header
         title="Security & Audit Ledger"
         subtitle="End-to-end DPDP compliance tracking"
@@ -97,7 +135,7 @@ export function AuditPage() {
                <span className="text-[10px] font-black text-[#52ff9d] uppercase tracking-widest">Live Sync</span>
              </div>
              <button 
-              onClick={fetchLogs}
+              onClick={() => fetchLogs()}
               className="p-2 rounded-xl bg-white/5 border border-white/10 text-secondary hover:text-primary hover:bg-white/10 transition-all"
              >
                <RefreshCw size={14} className={clsx(loading && "animate-spin")} />
@@ -106,7 +144,7 @@ export function AuditPage() {
         }
       />
 
-      <div className="flex-1 flex flex-col min-h-0 p-6 gap-6">
+      <div className="p-6 flex flex-col gap-8">
         {/* Statistics Row */}
         <div className="grid grid-cols-4 gap-4">
           {[
@@ -127,38 +165,46 @@ export function AuditPage() {
           ))}
         </div>
 
-        <GlassCard className="flex-1 flex flex-col min-h-0 overflow-hidden border-white/[0.05] shadow-2xl">
-          {/* Toolbar */}
-          <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between bg-white/[0.01]">
-            <div className="flex items-center gap-2">
-              {(['ALL', 'ACCESS', 'TRANSCRIPT', 'SYSTEM'] as AuditCategory[]).map(cat => (
+        <div className="relative flex flex-col gap-6">
+          {/* Persistent Sticky Controls */}
+          <div className="sticky top-4 z-30 flex items-center justify-between pointer-events-none">
+            {/* Filter Pill Bubble */}
+            <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-full bg-white/[0.04] backdrop-blur-3xl border border-white/[0.08] shadow-2xl overflow-hidden">
+              {categories.map(cat => (
                 <button
                   key={cat}
                   onClick={() => setCategory(cat)}
                   className={clsx(
-                    'px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border',
-                    category === cat 
-                      ? 'bg-[#52ff9d] text-[#031525] border-[#52ff9d] shadow-[0_0_20px_rgba(82,255,157,0.2)]' 
-                      : 'bg-white/5 border-white/5 text-muted hover:border-white/20 hover:text-secondary'
+                    'relative px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-colors duration-300 z-10',
+                    category === cat ? 'text-[#031525]' : 'text-muted hover:text-secondary'
                   )}
                 >
+                  {category === cat && (
+                    <motion.div
+                      layoutId="active-pill"
+                      className="absolute inset-0 bg-[#52ff9d] rounded-full -z-10 shadow-[0_0_20px_rgba(82,255,157,0.3)]"
+                      transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
+                    />
+                  )}
                   {cat}
                 </button>
               ))}
             </div>
-            <div className="relative w-72 group">
-              <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted group-focus-within:text-[#52ff9d] transition-colors" />
+
+            {/* Search Pill Bubble */}
+            <div className="pointer-events-auto relative w-80 group rounded-full bg-white/[0.04] backdrop-blur-3xl border border-white/[0.08] shadow-2xl p-1.5 flex items-center">
+              <Search size={14} className="ml-3 text-muted group-focus-within:text-[#52ff9d] transition-colors" />
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Filter by actor, patient, or summary..."
-                className="input-base w-full py-2.5 pl-11 pr-4 text-xs bg-black/40 border-white/[0.08]"
+                placeholder="Search ledger entries..."
+                className="flex-1 px-3 py-1.5 text-xs bg-transparent border-none outline-none text-primary placeholder:text-muted/40 font-medium"
               />
             </div>
           </div>
 
-          {/* Table */}
-          <div className="flex-1 overflow-y-auto custom-scroll">
+          {/* Table Container - scrolls away under the sticky controls */}
+          <div className="min-h-[400px]">
             {loading ? (
               <div className="h-full flex flex-col items-center justify-center gap-4 text-muted">
                 <div className="w-12 h-12 rounded-full border-2 border-t-[#52ff9d] border-white/5 animate-spin" />
@@ -172,7 +218,7 @@ export function AuditPage() {
               </div>
             ) : (
               <table className="w-full border-collapse">
-                <thead className="sticky top-0 bg-[#081A2B] z-10">
+                <thead className="bg-transparent border-b border-white/[0.06]">
                   <tr>
                     {['Timestamp', 'Authorized Actor', 'Event Type', 'Resource', 'Summary'].map(h => (
                       <th key={h} className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted border-b border-white/[0.06]">{h}</th>
@@ -215,20 +261,36 @@ export function AuditPage() {
                             {actionMeta.label}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4">
-                           <div className="space-y-1">
-                             <div className="flex items-center gap-2">
-                               <Badge variant="gray" className="scale-90 origin-left">Patient</Badge>
-                               <span className="text-[10px] font-mono font-bold text-primary">{log.resourceId}</span>
-                             </div>
-                             {log.doctorMeiosisId && (
-                               <div className="flex items-center gap-2">
-                                 <Badge variant="gray" className="scale-90 origin-left opacity-50">Doctor</Badge>
-                                 <span className="text-[10px] font-mono font-bold text-muted">{log.doctorMeiosisId}</span>
-                               </div>
-                             )}
-                           </div>
-                        </td>
+                         <td className="px-6 py-4">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="gray" className="scale-90 origin-left">Patient</Badge>
+                                <span 
+                                  onClick={() => privacyMode && !unlockedIds.includes(log.resourceId) && setShowKeyModal({ id: log.resourceId, type: 'PATIENT' })}
+                                  className={clsx(
+                                    "text-[10px] font-mono font-bold transition-all",
+                                    privacyMode && !unlockedIds.includes(log.resourceId) ? "text-blue-400 cursor-pointer hover:text-blue-300 underline decoration-dotted" : "text-primary"
+                                  )}
+                                >
+                                  {maskId(log.resourceId)}
+                                </span>
+                              </div>
+                              {log.doctorMeiosisId && (
+                                <div className="flex items-center gap-2">
+                                  <Badge variant="gray" className="scale-90 origin-left opacity-50">Doctor</Badge>
+                                  <span 
+                                    onClick={() => privacyMode && !unlockedIds.includes(log.doctorMeiosisId!) && setShowKeyModal({ id: log.doctorMeiosisId!, type: 'DOCTOR' })}
+                                    className={clsx(
+                                      "text-[10px] font-mono font-bold transition-all",
+                                      privacyMode && !unlockedIds.includes(log.doctorMeiosisId!) ? "text-blue-400 cursor-pointer hover:text-blue-300 underline decoration-dotted" : "text-muted"
+                                    )}
+                                  >
+                                    {maskId(log.doctorMeiosisId)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-start gap-2 max-w-md">
                             <FileText size={14} className="text-muted mt-0.5 flex-shrink-0" />
@@ -261,8 +323,53 @@ export function AuditPage() {
                End-of-Ledger <span className="text-primary font-mono ml-2">V2.4.0</span>
              </p>
           </div>
-        </GlassCard>
+        </div>
       </div>
+
+      {/* Provider Key Modal */}
+      <AnimatePresence>
+        {showKeyModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowKeyModal(null)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            />
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative w-full max-w-sm glass-card p-8 border-white/10 shadow-2xl"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6 mx-auto">
+                <ShieldCheck size={24} />
+              </div>
+              <h3 className="text-lg font-black text-center text-primary mb-2 uppercase tracking-tight">Security Verification</h3>
+              <p className="text-xs text-center text-muted mb-8 leading-relaxed">
+                You are attempting to reveal a protected Meiosis Identity. Please enter your Provider Key to proceed. This action will be audited.
+              </p>
+              
+              <div className="space-y-4">
+                <input
+                  type="password"
+                  placeholder="Enter Provider Key..."
+                  value={providerKey}
+                  onChange={(e) => setProviderKey(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
+                  className="w-full h-12 bg-black/40 border border-white/10 rounded-xl px-4 text-center text-sm font-bold tracking-[0.3em] outline-none focus:border-blue-500/50 transition-all text-[#52ff9d]"
+                  autoFocus
+                />
+                <div className="flex gap-3">
+                  <Button variant="gray" className="flex-1 h-12" onClick={() => setShowKeyModal(null)}>Cancel</Button>
+                  <Button className="flex-1 h-12 bg-[#52ff9d] text-[#031525] hover:bg-[#42df8d]" onClick={handleUnlock}>Verify Key</Button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

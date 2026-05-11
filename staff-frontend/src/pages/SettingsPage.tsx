@@ -41,7 +41,9 @@ export function SettingsPage() {
   const { session, privacyMode, togglePrivacyMode, isClinicOpen, toggleClinicStatus } = useStore();
   
   const [isVerifyModalOpen, setIsVerifyModalOpen] = React.useState(false);
+  const [isPrivacyKeyModalOpen, setIsPrivacyKeyModalOpen] = React.useState(false);
   const [emailInput, setEmailInput] = React.useState('');
+  const [keyInput, setKeyInput] = React.useState('');
 
   const handleClinicToggle = () => {
     if (isClinicOpen) {
@@ -58,6 +60,16 @@ export function SettingsPage() {
       setEmailInput('');
     } else {
       alert('Email verification failed. Clinic remains open.');
+    }
+  };
+
+  const handlePrivacyKeyVerify = () => {
+    if (keyInput === '1003531935') {
+      togglePrivacyMode();
+      setIsPrivacyKeyModalOpen(false);
+      setKeyInput('');
+    } else {
+      alert('Invalid Provider Key.');
     }
   };
 
@@ -98,7 +110,7 @@ export function SettingsPage() {
                 label="Privacy Mode"
                 description="Blur sensitive patient information in the UI"
                 active={privacyMode}
-                onToggle={togglePrivacyMode}
+                onToggle={() => setIsPrivacyKeyModalOpen(true)}
                 activeColor="text-amber-400"
               />
             </div>
@@ -134,6 +146,43 @@ export function SettingsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Provider Key Verification Modal */}
+      {isPrivacyKeyModalOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <GlassCard className="p-6 max-w-md w-full space-y-4">
+            <h3 className="text-lg font-bold text-primary flex items-center gap-2">
+              <Shield size={20} className="text-amber-400" />
+              Provider Key Required
+            </h3>
+            <p className="text-sm text-secondary">Please enter the Provider Key to {privacyMode ? 'disable' : 'enable'} Privacy Mode:</p>
+            <input
+              type="password"
+              value={keyInput}
+              onChange={(e) => setKeyInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handlePrivacyKeyVerify()}
+              className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-4 py-3 text-center text-lg font-bold tracking-[0.4em] text-[#52ff9d] focus:outline-none focus:border-[#52ff9d]/40"
+              placeholder="••••••••"
+              autoFocus
+            />
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => { setIsPrivacyKeyModalOpen(false); setKeyInput(''); }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handlePrivacyKeyVerify}
+                className="bg-[#52ff9d] text-[#031525] hover:bg-[#52ff9d]/90"
+              >
+                Verify & Continue
+              </Button>
+            </div>
+          </GlassCard>
+        </div>
+      )}
 
       {/* Custom Verification Modal */}
       {isVerifyModalOpen && (

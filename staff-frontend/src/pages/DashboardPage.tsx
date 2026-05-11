@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   LayoutGrid, Users, Clock, TrendingUp, TrendingDown,
   Heart, Activity, Thermometer, IndianRupee, UserCheck,
-  RefreshCw, AlertTriangle
+  RefreshCw, AlertTriangle, FileText
 } from 'lucide-react';
 import { StatCard, GlassCard, SectionHeader, Badge, StatusDot, Button, EmptyState } from '../components/ui';
 import { Header } from '../components/Header';
@@ -12,14 +12,11 @@ import { api } from '../lib/api';
 // ── Mock data for demo ─────────────────────────────────────────────────────
 export function DashboardPage() {
   const { isClinicOpen, openTriage, openBilling, session } = useStore();
-  const [time, setTime] = useState(new Date());
   const [queue, setQueue] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
 
-  useEffect(() => {
-    const t = setInterval(() => setTime(new Date()), 30000);
-    return () => clearInterval(t);
-  }, []);
+
 
   const fetchQueue = async () => {
     if (!session?.doctorId) return;
@@ -47,14 +44,36 @@ export function DashboardPage() {
     }
   };
 
+  const fetchRecentActivity = async () => {
+    try {
+      const res = await api.get('/audit?limit=10');
+      const logs = res.data?.logs || res.data || [];
+      const filtered = logs
+        .filter((l: any) => l.category === 'ACCESS' && (l.actionType === 'EMR_SAVED' || l.actionType === 'PATIENT_REGISTERED'))
+        .map((l: any) => ({
+          id: l.id,
+          summary: l.summary,
+          type: l.actionType,
+          time: new Date(l.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+          date: new Date(l.timestamp).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })
+        }));
+      setRecentActivity(filtered);
+    } catch (err) {
+      console.error('Failed to fetch recent activity:', err);
+    }
+  };
+
   useEffect(() => {
     fetchQueue();
-    const interval = setInterval(fetchQueue, 30000);
+    fetchRecentActivity();
+    const interval = setInterval(() => {
+      fetchQueue();
+      fetchRecentActivity();
+    }, 30000);
     return () => clearInterval(interval);
   }, [session?.doctorId]);
 
-  const timeStr = time.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-  const dateStr = time.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
 
   const waiting = queue.filter(p => p.status === 'waiting').length;
   const withDoc = queue.filter(p => p.status === 'with_doctor').length;
@@ -72,19 +91,7 @@ export function DashboardPage() {
 
       <div className="flex-1 overflow-y-auto custom-scroll p-6">
         {/* Date/Time Banner */}
-        <div className="flex items-center justify-between mb-6 p-4 rounded-2xl bg-gradient-to-r from-green-500/10 to-transparent border border-green-500/10">
-          <div>
-            <p className="text-xs text-green-400 font-bold uppercase tracking-widest">Today's Session</p>
-            <p className="text-2xl font-black text-primary font-mono">{timeStr}</p>
-            <p className="text-sm text-secondary">{dateStr}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <StatusDot color={isClinicOpen ? 'green' : 'red'} />
-            <span className={`text-sm font-bold ${isClinicOpen ? 'text-green-400' : 'text-red-400'}`}>
-              Clinic {isClinicOpen ? 'Open' : 'Closed'}
-            </span>
-          </div>
-        </div>
+
 
         {/* Stats Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -161,6 +168,31 @@ export function DashboardPage() {
                     <Badge variant="gray">Waiting</Badge>
                     <span className="text-[10px] font-mono text-muted">{apt.id.slice(-6)}</span>
                   </div>
+                </div>
+              ))
+            )}
+          </div>
+        </GlassCard>
+
+        {/* Recent Activity Ledger */}
+        <GlassCard className="p-5 mt-6">
+          <SectionHeader title="Recent Clinical Activity" subtitle="Real-time audit log" icon={<FileText size={16} />} />
+          <div className="space-y-3">
+            {recentActivity.length === 0 ? (
+              <div className="text-center text-muted text-sm py-4">No recent clinical activity.</div>
+            ) : (
+              recentActivity.map((activity) => (
+                <div key={activity.id} className="flex items-center justify-between p-3 rounded-xl bg-white/[0.01] border border-white/[0.04] hover:bg-white/[0.03] transition-all">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${activity.type === 'EMR_SAVED' ? 'bg-purple-500/10 text-purple-400' : 'bg-green-500/10 text-green-400'}`}>
+                      <Activity size={14} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-primary">{activity.summary}</p>
+                      <p className="text-[10px] text-muted uppercase tracking-widest">{activity.date}</p>
+                    </div>
+                  </div>
+                  <Badge variant="gray">{activity.time}</Badge>
                 </div>
               ))
             )}

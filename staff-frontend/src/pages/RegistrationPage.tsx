@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { UserPlus, User, Droplets, CheckCircle2, Activity } from 'lucide-react';
+import { UserPlus, User, Droplets, CheckCircle2, Activity, ShieldCheck } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { clsx } from 'clsx';
 import { Header } from '../components/Header';
 import { GlassCard, Input, Button, Badge } from '../components/ui';
 import { api } from '../lib/api';
@@ -17,8 +19,43 @@ export function RegistrationPage() {
     recentRegistrationActivity: recentLookups,
     setRecentRegistrationActivity: setRecentLookups,
     addRecentRegistrationActivity,
+    privacyMode,
   } = useStore();
   const [loading, setLoading] = useState(false);
+  const [unlockedIds, setUnlockedIds] = useState<string[]>([]);
+  const [showKeyModal, setShowKeyModal] = useState<{ id: string; type: string } | null>(null);
+  const [providerKey, setProviderKey] = useState('');
+
+  const maskId = (id: string) => {
+    if (!privacyMode || !id) return id;
+    if (unlockedIds.includes(id)) return id;
+    return id.length > 8 ? `${id.slice(0, 8)}****` : '********';
+  };
+
+  const handleUnlock = async () => {
+    if (providerKey === '1003531935') {
+      if (showKeyModal) {
+        setUnlockedIds([...unlockedIds, showKeyModal.id]);
+        
+        // Log the security override
+        try {
+          await api.post('/audit', {
+            actionType: 'SECURITY_OVERRIDE',
+            resourceId: showKeyModal.id,
+            resourceType: showKeyModal.type,
+            summary: `Staff ${session?.email} performed a security override to view ${showKeyModal.type} ID ${showKeyModal.id} using Provider Key on Registration Page.`
+          });
+          addToast('success', 'Identity revealed. Access logged.');
+        } catch (err) {
+          console.error('Failed to log override:', err);
+        }
+      }
+      setShowKeyModal(null);
+      setProviderKey('');
+    } else {
+      addToast('error', 'Invalid Provider Key. Access denied.');
+    }
+  };
 
   const getDisplayId = (p: Pick<RegistrationPatient, 'universalCode' | 'meiosisId'>) => p.universalCode || p.meiosisId;
 
@@ -27,11 +64,11 @@ export function RegistrationPage() {
       const res = await api.get('/audit?limit=20');
       const logs = res.data?.logs || res.data || [];
       const filtered = logs
-        .filter((l: any) => l.category === 'ACCESS' && (l.actionType === 'RECORD_ACCESS' || l.actionType === 'PATIENT_REGISTERED'))
+        .filter((l: any) => l.category === 'ACCESS' && (l.actionType === 'RECORD_ACCESS' || l.actionType === 'PATIENT_REGISTERED' || l.actionType === 'EMR_SAVED'))
         .map((l: any) => ({
           name: l.targetName || 'Patient',
           meiosisId: l.resourceId,
-          type: l.actionType === 'PATIENT_REGISTERED' ? 'CHECK_IN' : 'LOOKUP',
+          type: l.actionType === 'PATIENT_REGISTERED' ? 'CHECK_IN' : (l.actionType === 'EMR_SAVED' ? 'EMR_BUILD' : 'LOOKUP'),
           time: new Date(l.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
         }));
       setRecentLookups(filtered.slice(0, 15));
@@ -288,20 +325,75 @@ export function RegistrationPage() {
               {recentLookups.length === 0 ? (
                 <p className="text-xs text-muted">No recent lookups or check-ins.</p>
               ) : (
-                <div className="space-y-2 flex-1 overflow-y-auto custom-scroll pr-1">
-                  {recentLookups.map((item, index) => (
-                    <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
-                      <div>
-                        <p className="text-sm font-bold text-primary">{item.name}</p>
-                        <p className="text-[10px] font-mono text-muted">{item.meiosisId}</p>
+                <>
+                  <div className="space-y-2 flex-1 overflow-y-auto custom-scroll pr-1">
+                    {recentLookups.map((item, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
+                        <div className="flex-1">
+                          <p className="text-sm font-bold text-primary">{item.name}</p>
+                          <p 
+                            onClick={() => privacyMode && !unlockedIds.includes(item.meiosisId) && setShowKeyModal({ id: item.meiosisId, type: 'PATIENT' })}
+                            className={clsx(
+                              "text-[10px] font-mono font-bold transition-all",
+                              privacyMode && !unlockedIds.includes(item.meiosisId) ? "text-blue-400 cursor-pointer hover:text-blue-300 underline decoration-dotted" : "text-muted"
+                            )}
+                          >
+                            {maskId(item.meiosisId)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={item.type === 'CHECK_IN' ? 'green' : (item.type === 'EMR_BUILD' ? 'purple' : 'blue')}>{item.type}</Badge>
+                          <span className="text-[10px] font-mono text-muted">{item.time}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={item.type === 'CHECK_IN' ? 'green' : 'blue'}>{item.type}</Badge>
-                        <span className="text-[10px] font-mono text-muted">{item.time}</span>
+                    ))}
+                  </div>
+
+                  {/* Provider Key Modal */}
+                  <AnimatePresence>
+                    {showKeyModal && (
+                      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                        <motion.div 
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          onClick={() => setShowKeyModal(null)}
+                          className="absolute inset-0 bg-black/60 backdrop-blur-md"
+                        />
+                        <motion.div 
+                          initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                          animate={{ scale: 1, opacity: 1, y: 0 }}
+                          exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                          className="relative w-full max-w-sm glass-card p-8 border-white/10 shadow-2xl"
+                        >
+                          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6 mx-auto">
+                            <ShieldCheck size={24} />
+                          </div>
+                          <h3 className="text-lg font-black text-center text-primary mb-2 uppercase tracking-tight">Security Verification</h3>
+                          <p className="text-xs text-center text-muted mb-8 leading-relaxed">
+                            You are attempting to reveal a protected Meiosis Identity. Please enter your Provider Key to proceed. This action will be audited.
+                          </p>
+                          
+                          <div className="space-y-4">
+                            <input
+                              type="password"
+                              placeholder="Enter Provider Key..."
+                              value={providerKey}
+                              onChange={(e) => setProviderKey(e.target.value)}
+                              onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
+                              className="w-full h-12 bg-black/40 border border-white/10 rounded-xl px-4 text-center text-sm font-bold tracking-[0.3em] outline-none focus:border-blue-500/50 transition-all text-[#52ff9d]"
+                              autoFocus
+                            />
+                            <div className="flex gap-3">
+                              <Button variant="gray" className="flex-1 h-12" onClick={() => setShowKeyModal(null)}>Cancel</Button>
+                              <Button className="flex-1 h-12 bg-[#52ff9d] text-[#031525] hover:bg-[#42df8d]" onClick={handleUnlock}>Verify Key</Button>
+                            </div>
+                          </div>
+                        </motion.div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    )}
+                  </AnimatePresence>
+                </>
               )}
             </GlassCard>
           </div>
