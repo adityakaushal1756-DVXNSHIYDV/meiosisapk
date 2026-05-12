@@ -38,6 +38,7 @@ export function Sidebar({ currentSection, onSectionChange, patientName, onAddApp
     { id: 'network', label: 'Doctor Network', icon: Users },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
     { id: 'myqr', label: 'My QR', icon: QrCode },
+    { id: 'prescriptionPreview', label: 'Intel Preview', icon: Cpu },
     { id: 'settings', label: 'Patient Settings', icon: Settings },
   ];
 

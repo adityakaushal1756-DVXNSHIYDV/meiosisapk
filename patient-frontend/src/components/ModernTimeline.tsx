@@ -33,6 +33,7 @@ export interface MedicationEntry {
 
 export interface AppointmentEntry {
   id: string;
+  isPrescription?: boolean;
   rawDate: Date;
   date: string;
   type: string;
@@ -114,6 +115,7 @@ function mapToAppointmentEntries(data: PatientProfile): AppointmentEntry[] {
     const d = parseISO(rx.startDate);
     entries.push({
       id: rx.id,
+      isPrescription: true,
       rawDate: d,
       date: format(d, 'dd MMM yyyy'),
       type: rx.title || 'Prescription',
@@ -284,9 +286,10 @@ const TimelineNode = ({ entry, delay, onSelect }: TimelineNodeProps) => {
 export interface ModernTimelineProps {
   data: PatientProfile;
   isSmallDevice?: boolean;
+  onSelectPrescription: (prescription: any) => void;
 }
 
-export function ModernTimeline({ data, isSmallDevice = false }: ModernTimelineProps) {
+export function ModernTimeline({ data, isSmallDevice = false, onSelectPrescription }: ModernTimelineProps) {
   const [selectedEntry, setSelectedEntry] = useState<AppointmentEntry | null>(null);
   const entries = mapToAppointmentEntries(data);
   
@@ -332,7 +335,16 @@ export function ModernTimeline({ data, isSmallDevice = false }: ModernTimelinePr
                       key={entry.id} 
                       entry={entry} 
                       delay={(groupIdx * 100) + (idx * 50) + 150} 
-                      onSelect={setSelectedEntry}
+                      onSelect={(selected) => {
+                        if (selected.isPrescription) {
+                          const rx = data.prescriptions?.find(p => p.id === selected.id);
+                          if (rx) {
+                            onSelectPrescription(rx);
+                          }
+                        } else {
+                          setSelectedEntry(selected);
+                        }
+                      }}
                     />
                   ))}
                 </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { PatientProfile } from '../types';
+import type { PatientProfile, Prescription } from '../types';
 import { Prescription3Timeline } from '../components/Prescription3Timeline';
 import type { Section } from '../components/RadialMenu';
 import { ClipboardList } from 'lucide-react';
@@ -7,9 +7,10 @@ import { ClipboardList } from 'lucide-react';
 interface Prescriptions3PageProps {
   data: PatientProfile;
   onNavigate: (section: Section) => void;
+  onSelectPrescription: (prescription: Prescription) => void;
 }
 
-export function Prescriptions3Page({ data, onNavigate }: Prescriptions3PageProps) {
+export function Prescriptions3Page({ data, onNavigate, onSelectPrescription }: Prescriptions3PageProps) {
   return (
     <div className="patient-page patient-prescriptions-page animate-[page-enter_0.4s_ease-out_forwards] w-full relative bg-ink">
       <div className="w-full flex flex-col">
@@ -18,6 +19,7 @@ export function Prescriptions3Page({ data, onNavigate }: Prescriptions3PageProps
           <Prescription3Timeline 
             data={data}
             darkMode={true}
+            onSelectPrescription={onSelectPrescription}
           />
         </div>
       </div>

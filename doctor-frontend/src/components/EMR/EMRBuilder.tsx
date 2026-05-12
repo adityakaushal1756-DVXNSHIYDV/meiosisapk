@@ -405,7 +405,7 @@ export function EMRBuilder({
                       className="input-shell w-full min-h-[88px] resize-none"
                       value={emr.diagnosis}
                       onChange={(e) => onFieldChange('diagnosis', e.target.value)}
-                      placeholder="Hypertension management. Clinical impression and differential..."
+                      placeholder="Enter clinical impression and differential..."
                     />
                   </div>
                 </div>

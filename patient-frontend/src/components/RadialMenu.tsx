@@ -28,6 +28,7 @@ export type Section =
   | 'network' 
   | 'messages' 
   | 'myqr' 
+  | 'prescriptionPreview'
   | 'settings';
 
 interface RadialMenuProps {
@@ -46,6 +47,7 @@ const navItems: { id: Section; label: string; icon: React.ReactNode; color: stri
   { id: 'messages', label: 'Chat', icon: <MessageSquare className="w-5 h-5" />, color: 'text-blue-400' },
   { id: 'myqr', label: 'QR', icon: <QrCode className="w-5 h-5" />, color: 'text-neon' },
   { id: 'nfc', label: 'LifeLine', icon: <Plus className="w-5 h-5" />, color: 'text-rose-400' },
+  { id: 'prescriptionPreview', label: 'Preview', icon: <Cpu className="w-5 h-5" />, color: 'text-sky' },
   { id: 'settings', label: 'Settings', icon: <Settings className="w-5 h-5" />, color: 'text-mist' },
 ];
 

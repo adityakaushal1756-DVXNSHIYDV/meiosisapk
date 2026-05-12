@@ -15,11 +15,13 @@ import {
   Heart
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PrescriptionDetailDrawer } from './PrescriptionDetailDrawer';
 import type { PatientProfile } from '../types';
 
 interface Prescription3TimelineProps {
   data: PatientProfile;
   darkMode?: boolean;
+  onSelectPrescription: (prescription: Prescription) => void;
 }
 
 type ClinicalEvent = {
@@ -34,10 +36,12 @@ type ClinicalEvent = {
   rawNote?: string;
 };
 
-export function Prescription3Timeline({ data, darkMode = true }: Prescription3TimelineProps) {
+export function Prescription3Timeline({ data, darkMode = true, onSelectPrescription }: Prescription3TimelineProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'ALL' | 'EMR' | 'NOTE'>('ALL');
   const [visibleCount, setVisibleCount] = useState(20);
+  const [selectedPrescription, setSelectedPrescription] = useState<any>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const events = useMemo(() => {
     const results: ClinicalEvent[] = [];
@@ -157,7 +161,18 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
           
           {displayedEvents.length > 0 ? (
             displayedEvents.map((event, idx) => (
-              <TimelineItem key={event.id} event={event} index={idx} isLeft={idx % 2 === 0} />
+              <TimelineItem 
+                key={event.id} 
+                event={event} 
+                index={idx} 
+                isLeft={idx % 2 === 0} 
+                onOpenPrescription={(id) => {
+                  const rx = data.prescriptions?.find(p => p.id === id);
+                  if (rx) {
+                    onSelectPrescription(rx);
+                  }
+                }}
+              />
             ))
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center opacity-40">
@@ -182,7 +197,7 @@ export function Prescription3Timeline({ data, darkMode = true }: Prescription3Ti
 }
 
 // Memoized TimelineItem for performance
-const TimelineItem = memo(({ event, index, isLeft }: { event: ClinicalEvent; index: number; isLeft: boolean }) => {
+const TimelineItem = memo(({ event, index, isLeft, onOpenPrescription }: { event: ClinicalEvent; index: number; isLeft: boolean; onOpenPrescription: (id: string) => void }) => {
   const [expanded, setExpanded] = useState(false);
 
   const getIcon = () => {
@@ -241,7 +256,13 @@ const TimelineItem = memo(({ event, index, isLeft }: { event: ClinicalEvent; ind
           className={`glass-card p-5 md:p-6 border transition-all duration-300 hover:border-white/20 group cursor-pointer ${
             expanded ? 'border-white/20 ring-1 ring-white/10 shadow-2xl bg-white/[0.03]' : 'border-white/5 shadow-lg'
           }`}
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => {
+            if (event.type === 'EMR') {
+              onOpenPrescription(event.id);
+            } else {
+              setExpanded(!expanded);
+            }
+          }}
         >
           {/* Mobile Metadata */}
           <div className="flex lg:hidden justify-between items-start mb-4 border-b border-white/5 pb-3">

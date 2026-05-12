@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { FileSignature, FileText, Search, ChevronRight, Clock, Activity } from 'lucide-react';
 import { cn } from '../components/Sidebar';
 import type { PatientProfile, Prescription } from '../types';
-import { RecordDetailPanel } from '../components/RecordDetailPanel';
+import { PrescriptionDetailDrawer } from '../components/PrescriptionDetailDrawer';
 import { ModernTimeline } from '../components/ModernTimeline';
 import { AnimatePresence } from 'framer-motion';
 import { addDays, isAfter, parseISO, startOfDay, differenceInDays, format } from 'date-fns';
@@ -12,9 +12,10 @@ import { PageHeader } from '../components/PageHeader';
 interface PrescriptionsPageProps {
   data: PatientProfile;
   onNavigate: (section: Section) => void;
+  onSelectPrescription: (prescription: Prescription) => void;
 }
 
-export function PrescriptionsPage({ data, onNavigate }: PrescriptionsPageProps) {
+export function PrescriptionsPage({ data, onNavigate, onSelectPrescription }: PrescriptionsPageProps) {
   const [view, setView] = useState<'overview' | 'timeline'>('overview');
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -46,8 +47,7 @@ export function PrescriptionsPage({ data, onNavigate }: PrescriptionsPageProps) 
   });
 
   const openPanel = (p: Prescription) => {
-    // Prescription view disabled as per requirement
-    console.log("Prescription detail view is disabled:", p.id);
+    onSelectPrescription(p);
   };
 
   const prescriptions = data.prescriptions || [];
@@ -137,9 +137,9 @@ export function PrescriptionsPage({ data, onNavigate }: PrescriptionsPageProps) 
                 <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {[...prescriptions].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime()).map(p => {
                     const startDate = parseISO(p.startDate);
-                    const expiryDate = addDays(startDate, p.durationDays);
+                    const expiryDate = addDays(startDate, p.durationDays || 7);
                     const daysPassed = Math.max(0, differenceInDays(today, startDate));
-                    const totalDays = p.durationDays || 1;
+                    const totalDays = p.durationDays || 7;
                     const progress = Math.min(100, Math.max(0, (daysPassed / totalDays) * 100));
                     const daysLeft = Math.max(0, totalDays - daysPassed);
                     
@@ -266,12 +266,11 @@ export function PrescriptionsPage({ data, onNavigate }: PrescriptionsPageProps) 
           </div>
         ) : (
           <div className="h-full flex flex-col">
-            <ModernTimeline data={data} isSmallDevice={isSmallDevice} />
+            <ModernTimeline data={data} isSmallDevice={isSmallDevice} onSelectPrescription={onSelectPrescription} />
           </div>
         )}
       </div>
 
-      {/* Prescription detail view removed */}
     </div>
   );
 }

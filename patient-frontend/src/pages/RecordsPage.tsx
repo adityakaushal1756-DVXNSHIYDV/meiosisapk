@@ -18,16 +18,19 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../components/Sidebar';
 import type { PatientProfile, Prescription, Appointment } from '../types';
 import { useState, useEffect, useMemo } from 'react';
-import { RecordDetailPanel } from '../components/RecordDetailPanel';
+import { PrescriptionDetailDrawer } from '../components/PrescriptionDetailDrawer';
 import { apiUrl, getAuthHeader } from '../lib/api';
 import { PageHeader } from '../components/PageHeader';
 
 interface RecordsPageProps {
   data: PatientProfile;
+  onSelectPrescription: (prescription: Prescription) => void;
 }
 
-export function RecordsPage({ data }: RecordsPageProps) {
+export function RecordsPage({ data, onSelectPrescription }: RecordsPageProps) {
   const [isCompactDevice, setIsCompactDevice] = useState(() => window.innerWidth <= 1180);
+  const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // ── Health Sentiment Logic ──────────────────────────────────────────
   const extractSeverity = (note: string = "") => {
@@ -68,14 +71,14 @@ export function RecordsPage({ data }: RecordsPageProps) {
   const activePrescriptions = useMemo(() => (data.prescriptions || []).filter(p => {
     if (typeof p.isActive === 'boolean') return p.isActive;
     if (p.status !== 'ACTIVE') return false;
-    const expiryDate = addDays(parseISO(p.startDate), p.durationDays || 30);
+    const expiryDate = addDays(parseISO(p.startDate), p.durationDays || 7);
     return !isAfter(today, expiryDate);
   }), [data.prescriptions, today]);
 
   const pastPrescriptions = useMemo(() => (data.prescriptions || []).filter(p => {
     if (typeof p.isActive === 'boolean') return !p.isActive;
     if (p.status !== 'ACTIVE') return true;
-    const expiryDate = addDays(parseISO(p.startDate), p.durationDays || 30);
+    const expiryDate = addDays(parseISO(p.startDate), p.durationDays || 7);
     return isAfter(today, expiryDate);
   }), [data.prescriptions, today]);
 
@@ -235,9 +238,9 @@ export function RecordsPage({ data }: RecordsPageProps) {
               <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {[...prescriptions].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime()).slice(0, 6).map(p => {
                   const startDate = parseISO(p.startDate);
-                  const expiryDate = addDays(startDate, p.durationDays || 30);
+                  const expiryDate = addDays(startDate, p.durationDays || 7);
                   const daysPassed = Math.max(0, differenceInDays(today, startDate));
-                  const totalDays = p.durationDays || 30;
+                  const totalDays = p.durationDays || 7;
                   const progress = Math.min(100, Math.max(0, (daysPassed / totalDays) * 100));
                   const daysLeft = Math.max(0, totalDays - daysPassed);
                   
@@ -248,8 +251,11 @@ export function RecordsPage({ data }: RecordsPageProps) {
                   return (
                     <div 
                       key={p.id} 
+                      onClick={() => {
+                        onSelectPrescription(p);
+                      }}
                       className={cn(
-                        "glass-card p-6 border transition-all duration-300 relative overflow-hidden group flex flex-col h-full",
+                        "glass-card p-6 border transition-all duration-300 relative overflow-hidden group flex flex-col h-full cursor-pointer",
                         isActive 
                           ? "border-white/5 hover:border-neon/20 bg-white/[0.01] hover:bg-white/[0.03]" 
                           : "border-white/5 bg-white/[0.01] grayscale opacity-60"

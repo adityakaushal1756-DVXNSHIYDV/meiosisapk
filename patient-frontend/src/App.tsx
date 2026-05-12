@@ -17,8 +17,10 @@ const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ defa
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const NfcPage = lazy(() => import('./pages/NfcPage').then(m => ({ default: m.NfcPage })));
 const Medication2Page = lazy(() => import('./pages/Medication2Page').then(m => ({ default: m.Medication2Page })));
+const PrescriptionPreviewPage = lazy(() => import('./pages/PrescriptionPreviewPage').then(m => ({ default: m.PrescriptionPreviewPage })));
 
 import { ClipboardList, CheckCircle2 } from 'lucide-react';
+import type { Prescription } from './types';
 import { apiUrl, getAuthHeader } from './lib/api';
 import { useAuth } from './lib/auth';
 import { usePatientProfile } from './hooks/usePatientProfile';
@@ -26,6 +28,8 @@ import { Sidebar } from './components/Sidebar';
 
 export function App() {
   const [currentSection, setCurrentSection] = useState<Section>('home');
+  const [previousSection, setPreviousSection] = useState<Section>('home');
+  const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
   const [showBooking, setShowBooking] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -73,6 +77,7 @@ export function App() {
   const isSyncing = authLoading || (session && dataLoading && !data);
 
   const handleSectionChange = (section: Section) => {
+    setPreviousSection(currentSection);
     setCurrentSection(section);
   };
 
@@ -174,7 +179,7 @@ export function App() {
       if (!p) return false;
       const now = new Date();
       const start = new Date(p.startDate);
-      const days = item.durationDays || p.durationDays || 30;
+      const days = item.durationDays || p.durationDays || 7;
       const expiry = new Date(start.getTime() + days * 24 * 60 * 60 * 1000);
       return now <= expiry;
     });
@@ -184,7 +189,7 @@ export function App() {
         const p = data.prescriptions?.find(pr => pr.items?.some(i => i.id === item.id));
         if (!p) return acc;
         const start = new Date(p.startDate);
-        const days = item.durationDays || p.durationDays || 30;
+        const days = item.durationDays || p.durationDays || 7;
         const passed = Math.max(0, (new Date().getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
         return acc + Math.min(100, (passed / days) * 100);
       }, 0) / activeMeds.length
@@ -209,16 +214,48 @@ export function App() {
         >
           <Suspense fallback={<LoadingFallback />}>
             {currentSection === 'home' && <DashboardPage onNavigate={handleSectionChange} data={data} patientId={session.patientId} />}
-            {currentSection === 'records' && <RecordsPage data={data} />}
+            {currentSection === 'records' && (
+              <RecordsPage 
+                data={data} 
+                onSelectPrescription={(rx) => {
+                  setSelectedPrescription(rx);
+                  handleSectionChange('prescriptionPreview');
+                }}
+              />
+            )}
             {currentSection === 'appointments' && <AppointmentsPage data={data} refresh={refresh} showBooking={showBooking} setShowBooking={setShowBooking} />}
             {currentSection === 'medicines' && <MedicinesPage data={data} />}
             {currentSection === 'medication2' && <Medication2Page />}
-            {currentSection === 'prescriptions' && <PrescriptionsPage data={data} onNavigate={handleSectionChange} />}
-            {currentSection === 'prescriptions3' && <Prescriptions3Page data={data} onNavigate={handleSectionChange} />}
+            {currentSection === 'prescriptions' && (
+              <PrescriptionsPage 
+                data={data} 
+                onNavigate={handleSectionChange} 
+                onSelectPrescription={(rx) => {
+                  setSelectedPrescription(rx);
+                  handleSectionChange('prescriptionPreview');
+                }}
+              />
+            )}
+            {currentSection === 'prescriptions3' && (
+              <Prescriptions3Page 
+                data={data} 
+                onNavigate={handleSectionChange} 
+                onSelectPrescription={(rx) => {
+                  setSelectedPrescription(rx);
+                  handleSectionChange('prescriptionPreview');
+                }}
+              />
+            )}
             {currentSection === 'network' && <NetworkPage />}
             {currentSection === 'messages' && <MessagesPage />}
             {currentSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
             {currentSection === 'nfc' && <NfcPage />}
+            {currentSection === 'prescriptionPreview' && (
+              <PrescriptionPreviewPage 
+                prescription={selectedPrescription} 
+                onBack={() => setCurrentSection(previousSection)} 
+              />
+            )}
             {currentSection === 'settings' && <SettingsPage />}
           </Suspense>
         </main>
