@@ -39,6 +39,7 @@ export function App() {
   const [isNavVisible, setIsNavVisible] = useState(true);
   const lastScrollY = useRef(0);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+  const sectionScrollPositions = useRef<Record<string, number>>({});
 
   useEffect(() => {
     const mainElement = mainRef.current;
@@ -77,6 +78,9 @@ export function App() {
   const isSyncing = authLoading || (session && dataLoading && !data);
 
   const handleSectionChange = (section: Section) => {
+    if (mainRef.current) {
+      sectionScrollPositions.current[currentSection] = mainRef.current.scrollTop;
+    }
     setPreviousSection(currentSection);
     setCurrentSection(section);
   };
@@ -135,9 +139,12 @@ export function App() {
     }
   }, [theme, font]);
 
-  // Reset scroll on navigation
+  // Restore scroll on navigation
   useEffect(() => {
-    if (mainRef.current) mainRef.current.scrollTop = 0;
+    if (mainRef.current) {
+      const savedScroll = sectionScrollPositions.current[currentSection] || 0;
+      mainRef.current.scrollTop = savedScroll;
+    }
   }, [currentSection]);
 
   if (isSyncing) {
@@ -213,7 +220,17 @@ export function App() {
           className="patient-main-scroll flex-1 scroll-skin relative z-10 w-full queue-scroll"
         >
           <Suspense fallback={<LoadingFallback />}>
-            {currentSection === 'home' && <DashboardPage onNavigate={handleSectionChange} data={data} patientId={session.patientId} />}
+            {currentSection === 'home' && (
+              <DashboardPage 
+                onNavigate={handleSectionChange} 
+                data={data} 
+                patientId={session.patientId} 
+                onSelectPrescription={(rx) => {
+                  setSelectedPrescription(rx);
+                  handleSectionChange('prescriptionPreview');
+                }}
+              />
+            )}
             {currentSection === 'records' && (
               <RecordsPage 
                 data={data} 
@@ -261,28 +278,30 @@ export function App() {
         </main>
 
         {/* Mobile Bottom Navigation - Decoupled from flow to prevent scroll locking */}
-        <motion.div 
-          className="fixed bottom-0 left-0 right-0 md:hidden z-[200] pointer-events-none"
-          initial={false}
-          animate={{ 
-            y: isNavVisible ? 0 : 120,
-            opacity: isNavVisible ? 1 : 0,
-            scale: isNavVisible ? 1 : 0.95
-          }}
-          transition={{ 
-            type: "spring",
-            stiffness: 300,
-            damping: 30,
-            mass: 0.8
-          }}
-        >
-          <div className="pointer-events-auto">
-            <BottomNav 
-              currentSection={currentSection}
-              onSectionChange={handleSectionChange}
-            />
-          </div>
-        </motion.div>
+        {currentSection !== 'prescriptionPreview' && (
+          <motion.div 
+            className="fixed bottom-0 left-0 right-0 md:hidden z-[200] pointer-events-none"
+            initial={false}
+            animate={{ 
+              y: isNavVisible ? 0 : 120,
+              opacity: isNavVisible ? 1 : 0,
+              scale: isNavVisible ? 1 : 0.95
+            }}
+            transition={{ 
+              type: "spring",
+              stiffness: 300,
+              damping: 30,
+              mass: 0.8
+            }}
+          >
+            <div className="pointer-events-auto">
+              <BottomNav 
+                currentSection={currentSection}
+                onSectionChange={handleSectionChange}
+              />
+            </div>
+          </motion.div>
+        )}
 
       </div>
 

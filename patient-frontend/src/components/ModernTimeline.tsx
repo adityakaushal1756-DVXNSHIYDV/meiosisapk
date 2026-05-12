@@ -314,7 +314,7 @@ export function ModernTimeline({ data, isSmallDevice = false, onSelectPrescripti
            </div>
         ) : (
            Object.entries(groupedEntries).map(([monthYear, monthEntries], groupIdx) => (
-             <div key={monthYear} className="relative z-10 w-full animate-[sIn_0.6s_ease_forwards] opacity-0" style={{ animationDelay: `${groupIdx * 100}ms` }}>
+             <div key={monthYear} className="relative z-10 w-full animate-[sIn_0.6s_ease_forwards] opacity-0" style={{ animationDelay: `${groupIdx * 30}ms` }}>
                 
                 {/* Milestone Node */}
                 <div className="flex items-center gap-6 md:gap-10 mb-6 sticky top-[-48px] bg-[#0A1118]/80 backdrop-blur-2xl py-4 z-30 border-y border-white/5 shadow-[0_10px_30px_rgba(0,0,0,0.6)] rounded-2xl md:rounded-3xl px-4 md:px-6 transition-all duration-300 group/milestone hover:bg-[#0A1118]/90">
@@ -334,7 +334,7 @@ export function ModernTimeline({ data, isSmallDevice = false, onSelectPrescripti
                     <TimelineNode 
                       key={entry.id} 
                       entry={entry} 
-                      delay={(groupIdx * 100) + (idx * 50) + 150} 
+                      delay={(groupIdx * 30) + (idx * 15) + 50} 
                       onSelect={(selected) => {
                         if (selected.isPrescription) {
                           const rx = data.prescriptions?.find(p => p.id === selected.id);

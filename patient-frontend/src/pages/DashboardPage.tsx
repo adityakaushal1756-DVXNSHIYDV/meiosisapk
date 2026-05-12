@@ -1,6 +1,7 @@
-import { Search, Calendar, ShieldAlert, FileOutput, Upload, LayoutList, FileSignature, Clock } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Search, Calendar, ShieldAlert, FileOutput, Upload, LayoutList, FileSignature, Clock, Plus } from 'lucide-react';
 import { cn } from '../components/Sidebar';
-import type { PatientProfile } from '../types';
+import type { PatientProfile, Prescription } from '../types';
 import { addDays, isAfter, parseISO, startOfDay, differenceInDays } from 'date-fns';
 import { PageHeader } from '../components/PageHeader';
 
@@ -8,10 +9,60 @@ interface DashboardPageProps {
   onNavigate: (section: any) => void;
   data: PatientProfile;
   patientId: string;
+  onSelectPrescription?: (rx: Prescription) => void;
 }
 
-export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
+let globalShowAlert = true; // Persists across component mounts
+
+export function DashboardPage({ onNavigate, data, onSelectPrescription }: DashboardPageProps) {
+  const [showAlert, setShowAlert] = useState(globalShowAlert);
+  const [activeIndex, setActiveIndex] = useState(0);
   const now = new Date();
+  const carouselRef = useRef<HTMLDivElement>(null);
+  
+  const pendingLabs = data.labReports.filter(l => l.status === 'PENDING');
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+    const index = Math.round(container.scrollLeft / container.offsetWidth);
+    setActiveIndex(index);
+  };
+
+  useEffect(() => {
+    if (!showAlert || pendingLabs.length <= 1) return;
+    
+    const timer1 = setTimeout(() => {
+      if (carouselRef.current) {
+        // Scroll forward by one card width (approx 92% of container width)
+        const scrollAmount = carouselRef.current.offsetWidth * 0.92;
+        carouselRef.current.scrollTo({
+          left: scrollAmount,
+          behavior: 'smooth'
+        });
+      }
+    }, 3000);
+
+    const timer2 = setTimeout(() => {
+      if (carouselRef.current) {
+        // Scroll back to start
+        carouselRef.current.scrollTo({
+          left: 0,
+          behavior: 'smooth'
+        });
+      }
+    }, 5500); // 3000 + 2500
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+    };
+  }, [showAlert]);
+  
+  const handleDismiss = () => {
+    setShowAlert(false);
+    globalShowAlert = false;
+  };
+  
   const today = startOfDay(now);
   
   const upcomingAppointments = data.appointments.filter(a => new Date(a.scheduledDate) > now && a.status !== 'CANCELLED');
@@ -37,7 +88,7 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
         description="Your Health. Fully In Your Control."
       />
 
-      <div className="px-6 mb-10">
+      <div className="px-6 mt-6 mb-6">
         <div className="relative w-full">
           <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-neon" />
           <input 
@@ -48,6 +99,70 @@ export function DashboardPage({ onNavigate, data }: DashboardPageProps) {
         </div>
       </div>
 
+      {/* Alert Section */}
+      {showAlert && pendingLabs.length > 0 && (
+        <div className="px-6 mt-4 mb-2">
+          <div 
+            ref={carouselRef} 
+            onScroll={handleScroll}
+            className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent"
+          >
+            
+            {/* Actual Pending Labs */}
+            {pendingLabs.map(lab => (
+              <div key={lab.id} className="snap-start shrink-0 w-full glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all">
+                <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity">
+                  <ShieldAlert className="w-24 h-24 text-neon" />
+                </div>
+                
+                <h2 className="section-title mb-4 flex items-center gap-2 relative z-10">
+                  <ShieldAlert className="w-5 h-5 text-neon" /> Lab Report Requested
+                </h2>
+                
+                <div className="mb-4 relative z-10 flex-1">
+                  <p className="text-xl font-bold text-white mb-1">{lab.testName}</p>
+                  <p className="text-neon font-medium mb-1">Status: Pending</p>
+                  <p className="text-mist text-sm mb-1">Ref: {lab.title || 'Recent Consultation'}</p>
+                </div>
+                
+                <div className="flex items-center gap-3 relative z-10">
+                  <button 
+                    className="action-btn !py-2 !px-4"
+                    onClick={(e) => { 
+                      e.stopPropagation(); 
+                      const rx = data.prescriptions.find(p => p.title === lab.title);
+                      if (rx && onSelectPrescription) {
+                        onSelectPrescription(rx);
+                      } else {
+                        onNavigate('records'); 
+                      }
+                    }}
+                  >
+                    View Records
+                  </button>
+                  <button 
+                    className="ghost-btn !py-2 !px-4"
+                    onClick={(e) => { e.stopPropagation(); handleDismiss(); }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            ))}
+            
+          </div>
+
+          {/* Dot Indicator */}
+          <div className="flex justify-center gap-1.5 mt-2">
+            {Array.from({ length: pendingLabs.length }).map((_, idx) => (
+              <div 
+                key={idx} 
+                className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === activeIndex ? 'bg-[#00FF87]' : 'bg-white/20'}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
       <div className="patient-page-content">
         <div className="space-y-8 pb-32">
           {/* KPI Metrics */}

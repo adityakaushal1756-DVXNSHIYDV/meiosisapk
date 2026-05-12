@@ -4,7 +4,7 @@ import { Download, User, Stethoscope, Calendar, Pill, ArrowLeft } from 'lucide-r
 import type { Prescription } from '../types';
 import { PageHeader } from '../components/PageHeader';
 
-const TIMING_SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Night'] as const;
+const TIMING_SLOTS = ['Morning', 'Lunch', 'Evening', 'Night'] as const;
 
 function patternLabel(code: string | undefined): string {
   if (!code || !/^[01]{4}$/.test(code)) return code || '—';
@@ -19,13 +19,43 @@ function fmtDate(value?: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function parseDoctorNote(note: string): { label: string; value: string }[] {
+  const keys = ['Chief Complaint:', 'Assessment:', 'Added Note:', 'Severity:', 'Plan:'];
+  const regex = new RegExp(`(${keys.join('|')})`, 'g');
+  const parts = note.split(regex);
+  
+  const sections: { label: string; value: string }[] = [];
+  
+  let currentLabel = 'General Notes';
+  let currentValue = '';
+  
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (keys.includes(part)) {
+      if (currentValue.trim()) {
+        sections.push({ label: currentLabel, value: currentValue.trim() });
+      }
+      currentLabel = part.replace(':', '');
+      currentValue = '';
+    } else {
+      currentValue += part;
+    }
+  }
+  
+  if (currentValue.trim()) {
+    sections.push({ label: currentLabel, value: currentValue.trim() });
+  }
+  
+  return sections;
+}
+
 function MetaTile({
   label, value, icon: Icon,
 }: {
   label: string; value: string; icon?: any;
 }) {
   return (
-    <div className="flex flex-1 items-center gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-5 py-4 backdrop-blur-md transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:shadow-[0_8px_20px_rgba(0,0,0,0.2)] min-w-[200px]">
+    <div className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-5 py-4 backdrop-blur-md transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:shadow-[0_8px_20px_rgba(0,0,0,0.2)]">
       {Icon && (
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05] text-white/40">
           <Icon size={18} strokeWidth={1.5} />
@@ -52,7 +82,9 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
     if (prescription?.items) {
       const ids = new Set<string>();
       prescription.items.forEach(item => {
-        if (item.reason) ids.add(item.id);
+        if (item.reason && item.reason.toLowerCase().trim() !== 'as prescribed') {
+          ids.add(item.id);
+        }
       });
       setExpandedNotes(ids);
     }
@@ -86,19 +118,26 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
   };
 
   return (
-    <div className="patient-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col bg-ink">
-      <PageHeader 
-        title={prescription.title || 'Prescription Details'}
-        description={`Detailed Clinical Record • ${prescription.id}`}
-        actions={
-          <button onClick={onBack} className="ghost-btn py-2 px-4 flex items-center gap-2 text-white">
-            <ArrowLeft size={16} /> Back
-          </button>
-        }
-      />
+    <div className="patient-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col bg-ink relative">
+      {/* Fixed Back Button */}
+      <div className="absolute top-6 right-6 z-20">
+        <button onClick={onBack} className="ghost-btn py-2 px-4 flex items-center gap-2 text-white bg-[#0d1520]/80 backdrop-blur-md rounded-xl border border-white/10 shadow-lg">
+          <ArrowLeft size={16} /> Back
+        </button>
+      </div>
 
       <div className="flex-1 overflow-y-auto scroll-skin p-6 md:p-8">
         <div className="max-w-5xl mx-auto space-y-6">
+          
+          {/* Heading */}
+          <div className="max-w-[calc(100%-120px)] mb-2">
+            <h1 className="text-3xl lg:text-4xl font-black text-white tracking-tighter uppercase leading-none">
+              {prescription.title || 'Prescription Details'}
+            </h1>
+            <p className="text-mist text-xs lg:text-sm font-medium opacity-60 mt-2">
+              {`Detailed Clinical Record • ${prescription.id}`}
+            </p>
+          </div>
           
           {/* Header Card */}
           <div className="border border-white/[0.07] bg-white/[0.01] rounded-2xl p-6 md:p-8">
@@ -125,7 +164,7 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
           </div>
 
           {/* Meta tiles */}
-          <div className="flex flex-wrap gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <MetaTile label="Attending Physician" value={prescription.doctor?.name ?? '—'} icon={User} />
             <MetaTile label="Clinical Specialty"  value={prescription.doctor?.specialty ?? '—'} icon={Stethoscope} />
             <MetaTile label="Encounter Date"      value={fmtDate(prescription.startDate) ?? '—'} icon={Calendar} />
@@ -143,7 +182,7 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
                 <table className="w-full text-[12px]">
                   <thead>
                     <tr>
-                      {['MEDICINE', 'DOSE', 'TIMING CODE', 'DURATION', ''].map((h) => (
+                      {['MEDICINE', 'DOSE', 'TIMING', 'DURATION', ''].map((h) => (
                         <th
                           key={h}
                           className="pb-2 pr-3 text-left text-[9px] font-semibold uppercase tracking-[0.14em] text-mist/55 last:pr-0 last:w-7"
@@ -164,7 +203,6 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
                           <td className="py-3 pr-3 text-white/75">
                             {/^[01]{4}$/.test(item.frequency ?? '') ? (
                               <span>
-                                <span className="font-mono text-[10px] text-white/35 mr-1">{item.frequency}</span>
                                 {patternLabel(item.frequency)}
                               </span>
                             ) : (item.frequency || item.timing || '—')}
@@ -177,7 +215,7 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
                               <button
                                 type="button"
                                 onClick={() => toggleNote(item.id)}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/[0.15] text-[13px] font-bold leading-none text-mist/50 transition-colors hover:border-neon/40 hover:text-neon"
+                                className="inline-flex h-8 w-8 items-center justify-center text-xl font-bold leading-none text-white/70 transition-colors hover:text-neon"
                               >
                                 {expandedNotes.has(item.id) ? '−' : '+'}
                               </button>
@@ -210,8 +248,23 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
               <p className="mb-4 text-[13px] font-bold uppercase tracking-[0.14em] text-white/90">
                 📋 Clinical Notes
               </p>
-              <div className="text-sm text-white/80 leading-relaxed">
-                {prescription.doctorNote}
+              <div className="grid grid-cols-1 gap-4">
+                {parseDoctorNote(prescription.doctorNote).map((section, index) => (
+                  <div key={index} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-neon/70 mb-1">
+                      {section.label}
+                    </p>
+                    <p className={`text-[14px] leading-relaxed ${
+                      section.label.trim() === 'Severity' && section.value.toUpperCase() === 'SEVERE'
+                        ? 'text-red-400 font-bold'
+                        : section.label.trim() === 'Severity' && section.value.toUpperCase() === 'HIGH'
+                        ? 'text-orange-400 font-bold'
+                        : 'text-white/90'
+                    }`}>
+                      {section.value}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           )}

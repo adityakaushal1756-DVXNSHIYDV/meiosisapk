@@ -43,38 +43,37 @@ export function AppointmentsPage({ data, refresh, showBooking, setShowBooking }:
       <PageHeader 
         title="Appointments"
         description="Manage clinical visits & video consultations."
-        actions={
-          <button 
-            onClick={() => setShowBooking(true)}
-            className="action-btn gap-2 shadow-[0_8px_32px_rgba(82,255,157,0.2)] w-full sm:w-auto justify-center"
-          >
-            <PlusCircle size={18} strokeWidth={3} />
-            Book New Appointment
-          </button>
-        }
       />
 
-      <div className="px-8 mb-8">
-        <div className="filter-pill-group">
+      <div className="px-4 sm:px-8 mb-6 flex flex-row items-center justify-between gap-2">
+        <div className="filter-pill-group text-xs sm:text-sm">
           <button 
             onClick={() => setFilter('upcoming')}
-            className={`filter-pill-btn ${filter === 'upcoming' ? 'active' : ''}`}
+            className={`filter-pill-btn !py-1.5 !px-2.5 ${filter === 'upcoming' ? 'active' : ''}`}
           >
             Upcoming
           </button>
           <button 
             onClick={() => setFilter('past')}
-            className={`filter-pill-btn ${filter === 'past' ? 'active' : ''}`}
+            className={`filter-pill-btn !py-1.5 !px-2.5 ${filter === 'past' ? 'active' : ''}`}
           >
             Past
           </button>
           <button 
             onClick={() => setFilter('cancelled')}
-            className={`filter-pill-btn ${filter === 'cancelled' ? 'active' : ''}`}
+            className={`filter-pill-btn !py-1.5 !px-2.5 ${filter === 'cancelled' ? 'active' : ''}`}
           >
             Cancelled
           </button>
         </div>
+        
+        <button 
+          onClick={() => setShowBooking(true)}
+          className="action-btn !py-1.5 !px-3 gap-1.5 shadow-[0_8px_32px_rgba(82,255,157,0.2)] text-xs sm:text-sm whitespace-nowrap shrink-0"
+        >
+          <PlusCircle size={14} strokeWidth={3} />
+          <span>Book New</span>
+        </button>
       </div>
 
       <div className="patient-page-list grid md:grid-cols-2 gap-4 md:gap-6 pb-12 items-start">

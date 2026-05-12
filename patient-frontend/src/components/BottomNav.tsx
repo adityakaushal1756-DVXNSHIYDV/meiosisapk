@@ -16,18 +16,46 @@ const navItems: { id: Section; label: string; icon: any; color: string }[] = [
 ];
 
 export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
+  const activeIndex = navItems.findIndex(item => 
+    currentSection === item.id || 
+    (item.id === 'prescriptions3' && currentSection === 'prescriptions') ||
+    (item.id === 'medication2' && currentSection === 'medicines')
+  );
+
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] w-[90%] max-w-md">
-      <div className="bg-[#0A1118]/80 backdrop-blur-2xl border border-white/10 rounded-[32px] p-2 flex items-center justify-between shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-        {navItems.map((item) => {
-          const isActive = currentSection === item.id;
+      <div className="bg-[#0A1118]/80 backdrop-blur-2xl border border-white/10 rounded-[32px] p-2 flex items-center justify-between shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden">
+        
+        {/* Draggable Indicator */}
+        <motion.div
+          className="absolute top-2 bottom-2 bg-white/5 rounded-[24px] z-0 cursor-grab active:cursor-grabbing"
+          style={{ 
+            width: `calc(${100 / navItems.length}% - 3.2px)`, // accounting for parent padding
+            left: '8px' // parent p-2 is 8px
+          }}
+          animate={{ x: `${activeIndex * 100}%` }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }} // Tug effect
+          onDragEnd={(event, info) => {
+            const threshold = 40; // pixels
+            if (info.offset.x > threshold && activeIndex < navItems.length - 1) {
+              onSectionChange(navItems[activeIndex + 1].id);
+            } else if (info.offset.x < -threshold && activeIndex > 0) {
+              onSectionChange(navItems[activeIndex - 1].id);
+            }
+          }}
+          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        />
+        
+        {navItems.map((item, idx) => {
+          const isActive = idx === activeIndex;
           const Icon = item.icon;
 
           return (
             <button
               key={item.id}
               onClick={() => onSectionChange(item.id)}
-              className="relative flex-1 flex flex-col items-center justify-center py-2 group"
+              className="relative flex-1 flex flex-col items-center justify-center py-2 group z-10"
             >
               <div className={`relative z-10 transition-all duration-300 ${isActive ? 'scale-110' : 'scale-100 opacity-40 group-hover:opacity-100'}`}>
                 <Icon 
@@ -35,14 +63,6 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
                   strokeWidth={isActive ? 2.5 : 2}
                 />
               </div>
-              
-              {isActive && (
-                <motion.div
-                  layoutId="bottom-nav-indicator"
-                  className="absolute inset-0 bg-white/5 rounded-[24px] z-0"
-                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                />
-              )}
               
               {isActive && (
                 <motion.span 

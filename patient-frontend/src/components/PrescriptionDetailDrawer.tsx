@@ -24,7 +24,7 @@ function MetaTile({
   label: string; value: string; icon?: any;
 }) {
   return (
-    <div className="flex flex-1 items-center gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-5 py-4 backdrop-blur-md transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:shadow-[0_8px_20px_rgba(0,0,0,0.2)] min-w-[200px]">
+    <div className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-5 py-4 backdrop-blur-md transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:shadow-[0_8px_20px_rgba(0,0,0,0.2)]">
       {Icon && (
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05] text-white/40">
           <Icon size={18} strokeWidth={1.5} />
@@ -139,7 +139,7 @@ export function PrescriptionDetailDrawer({ prescription, isOpen, onClose }: Pres
             <div className="flex-1 overflow-y-auto scroll-skin p-6 md:p-8">
               <div className="space-y-6">
                 {/* Meta tiles */}
-                <div className="flex flex-wrap gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <MetaTile label="Attending Physician" value={prescription.doctor?.name ?? '—'} icon={User} />
                   <MetaTile label="Clinical Specialty"  value={prescription.doctor?.specialty ?? '—'} icon={Stethoscope} />
                   <MetaTile label="Encounter Date"      value={fmtDate(prescription.startDate) ?? '—'} icon={Calendar} />
