@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PrescriptionDetailDrawer } from './PrescriptionDetailDrawer';
-import type { PatientProfile } from '../types';
+import type { PatientProfile, Prescription } from '../types';
 
 interface Prescription3TimelineProps {
   data: PatientProfile;
