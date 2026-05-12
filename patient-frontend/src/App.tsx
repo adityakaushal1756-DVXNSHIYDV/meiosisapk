@@ -100,7 +100,7 @@ export function App() {
             localStorage.setItem('meiosis_timeline_v2', prefs.timelineEngine);
           }
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Failed to sync preferences:", err);
       }
     };

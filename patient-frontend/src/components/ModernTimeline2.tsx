@@ -160,7 +160,7 @@ function buildTimelineData(data: any): AppointmentEntry[] {
           displayDate = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
         }
       }
-    } catch (e) {
+    } catch (e: any) {
       console.warn("[Meiosis] Failed to parse date for prescription:", rx.id, e);
     }
 
@@ -3213,7 +3213,7 @@ export function ModernTimeline2({
           // removed loadData
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('[EMR] Error saving note:', err);
     } finally {
       setIsSubmittingNote(false);
@@ -3299,7 +3299,7 @@ export function ModernTimeline2({
     try {
       const formatted = buildTimelineData(patient);
       setAptData(formatted);
-    } catch (err) {
+    } catch (err: any) {
       console.error("[Meiosis] Failed to parse timeline records:", err);
       setAptData([]);
     } finally {

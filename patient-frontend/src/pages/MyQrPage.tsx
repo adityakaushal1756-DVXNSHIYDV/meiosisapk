@@ -163,7 +163,7 @@ export function MyQrPage({ data }: MyQrPageProps) {
             setActiveOtp(null);
           }
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('OTP Polling failed', err);
       }
     };

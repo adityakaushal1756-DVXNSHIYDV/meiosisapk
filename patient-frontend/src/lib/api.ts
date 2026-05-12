@@ -69,7 +69,7 @@ export function getAuthHeader(): Record<string, string> {
     if (!session || !session.token) return {};
     
     return { 'Authorization': `Bearer ${session.token}` };
-  } catch (err) {
+  } catch (err: any) {
     console.error("[Meiosis API] Failed to parse auth session for token:", err);
     return {};
   }
@@ -88,7 +88,7 @@ export function handleAuthError() {
       window.location.href = links.login;
       return;
     }
-  } catch (e) {
+  } catch (e: any) {
     // ignore
   }
 

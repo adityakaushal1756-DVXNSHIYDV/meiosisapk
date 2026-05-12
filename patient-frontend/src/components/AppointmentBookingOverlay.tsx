@@ -70,7 +70,7 @@ export function AppointmentBookingOverlay({ patient, onClose, onSuccess }: Appoi
       });
       
       setDoctors(sorted);
-    } catch (err) {
+    } catch (err: any) {
       setError('Failed to load doctors.');
     } finally {
       setLoading(false);
@@ -114,7 +114,7 @@ export function AppointmentBookingOverlay({ patient, onClose, onSuccess }: Appoi
       }
       
       setSlots(demoSlots);
-    } catch (err) {
+    } catch (err: any) {
       setError('Failed to load slots.');
     } finally {
       setLoading(false);
@@ -163,7 +163,7 @@ export function AppointmentBookingOverlay({ patient, onClose, onSuccess }: Appoi
         const data = await res.json();
         setError(data.error || 'Failed to book appointment.');
       }
-    } catch (err) {
+    } catch (err: any) {
       setError('An error occurred during booking.');
     } finally {
       setLoading(false);

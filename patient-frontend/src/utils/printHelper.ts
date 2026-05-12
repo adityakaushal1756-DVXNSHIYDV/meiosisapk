@@ -54,7 +54,7 @@ export const printDocument = async (path: string, existingIframe?: HTMLIFrameEle
         } else {
           iframe.contentWindow?.print();
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("[Meiosis] Print failed:", err);
         window.open(rawUrl, '_blank');
       }
@@ -73,7 +73,7 @@ export const printDocument = async (path: string, existingIframe?: HTMLIFrameEle
       iframe.onload = performPrint;
       setTimeout(performPrint, 4000);
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error("[Meiosis] Print setup failed:", err);
     window.open(rawUrl, '_blank');
   }

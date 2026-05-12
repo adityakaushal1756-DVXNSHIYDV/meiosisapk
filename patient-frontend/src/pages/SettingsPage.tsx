@@ -230,7 +230,7 @@ export function SettingsPage() {
       setTimeout(() => {
         window.location.reload();
       }, 500);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
       window.alert(`Save Error: ${err.message}`);
     } finally {
