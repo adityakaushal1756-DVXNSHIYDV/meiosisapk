@@ -11,7 +11,7 @@ import { useQueue } from './hooks/useQueue';
 import { EmrShareRequest, useEmrShareNotifications } from './hooks/useEmrShareNotifications';
 import { clearCache } from './utils/persistentCache';
 import { mockPrescriptionTemplates } from './mock/mockAppointments';
-import { EMRState, PrescriptionRow, PrescriptionTemplate } from './types/EMR';
+import { EMRState, PrescriptionRow, PrescriptionTemplate, ComplaintRow } from './types/EMR';
 import { Appointment } from './types/Appointment';
 import type { PatientMedicalReport, PatientPastAppointment } from './types/Patient';
 import type { HPNoteSnapshot } from './types/Patient';
@@ -68,6 +68,7 @@ const DOCTOR_QUEUE_BLOCK_DURATION_KEY = 'meiosis_doctor_queue_block_duration_v1'
 const DOCTOR_FOLLOWUP_GAP_KEY         = 'meiosis_doctor_followup_gap_v1';
 const DOCTOR_PRESCRIPTION_LAYOUT_MODE_KEY = 'meiosis_doctor_prescription_layout_mode_v1';
 const DOCTOR_AUTO_PRINT_KEY            = 'meiosis_doctor_auto_print_v1';
+const DOCTOR_DYNAMIC_EMR_EXPANSION_KEY = 'meiosis_doctor_dynamic_emr_expansion_v1';
 const TIMELINE_ZOOM_MIN = 0.8;
 const TIMELINE_ZOOM_MAX = 1.4;
 const TIMELINE_ZOOM_STEP = 0.05;
@@ -142,9 +143,19 @@ function createEmptyRow(seed: number): PrescriptionRow {
   };
 }
 
+function createEmptyComplaintRow(seed: number): ComplaintRow {
+  return {
+    id: `comp-${seed}-${Math.random().toString(16).slice(2, 8)}`,
+    complaint: '',
+    severity: 'LOW',
+    duration: ''
+  };
+}
+
 function createInitialEmr(patient?: { name: string; vitals: EMRState['vitals']; visitReason: string } | null): EMRState {
   return {
     patientInfo: patient ? `Name: ${patient.name}\nVisit Reason: ${patient.visitReason}` : '',
+    complaints: [createEmptyComplaintRow(Date.now())],
     vitals: patient?.vitals ? { ...patient.vitals } : {
       bloodPressure: '',
       pulse: '',
@@ -880,9 +891,18 @@ function DoctorWorkspace() {
     try { localStorage.setItem(DOCTOR_PRESCRIPTION_LAYOUT_MODE_KEY, mode); } catch {}
   }, []);
 
-  const [autoPrintEnabled, setAutoPrintEnabled] = useState(() => {
+  const [autoPrintEnabled, setAutoPrintEnabled] = useState<boolean>(() => {
     try { return localStorage.getItem(DOCTOR_AUTO_PRINT_KEY) === 'true'; } catch { return false; }
   });
+  const [dynamicEmrExpansion, setDynamicEmrExpansionState] = useState<boolean>(() => {
+    try { return (localStorage.getItem(DOCTOR_DYNAMIC_EMR_EXPANSION_KEY) ?? 'true') === 'true'; } catch { return true; }
+  });
+
+  const setDynamicEmrExpansion = useCallback((v: boolean) => {
+    setDynamicEmrExpansionState(v);
+    try { localStorage.setItem(DOCTOR_DYNAMIC_EMR_EXPANSION_KEY, String(v)); } catch {}
+    syncPrefs({ dynamicEmrExpansion: v });
+  }, []);
 
   const handleAutoPrintEnabledChange = useCallback((enabled: boolean) => {
     setAutoPrintEnabled(enabled);
@@ -1139,6 +1159,10 @@ function DoctorWorkspace() {
             setAutoPrintEnabled(prefs.autoPrintEnabled);
             try { localStorage.setItem(DOCTOR_AUTO_PRINT_KEY, String(prefs.autoPrintEnabled)); } catch {}
           }
+          if (typeof prefs.dynamicEmrExpansion === 'boolean') {
+            setDynamicEmrExpansionState(prefs.dynamicEmrExpansion);
+            try { localStorage.setItem(DOCTOR_DYNAMIC_EMR_EXPANSION_KEY, String(prefs.dynamicEmrExpansion)); } catch {}
+          }
         }
       })
       .catch(() => {})
@@ -1171,8 +1195,9 @@ function DoctorWorkspace() {
       singularityPages,
       prescriptionLayout,
       autoPrintEnabled,
+      dynamicEmrExpansion,
     });
-  }, [themeMode, customTheme, timelineTheme, emrBuilderV2Theme, emrBuilderLayout, timelineLayout, consoleCollapsible, consoleCollapsed, consoleWidth, slotDuration, queueBlockDuration, followUpGapDays, lang, timelineZoom, timelineWarp, singularityEnabled, singularityModern, singularitySpeed, singularityPages, prescriptionLayout, autoPrintEnabled]);
+  }, [themeMode, customTheme, timelineTheme, emrBuilderV2Theme, emrBuilderLayout, timelineLayout, consoleCollapsible, consoleCollapsed, consoleWidth, slotDuration, queueBlockDuration, followUpGapDays, lang, timelineZoom, timelineWarp, singularityEnabled, singularityModern, singularitySpeed, singularityPages, prescriptionLayout, autoPrintEnabled, dynamicEmrExpansion]);
 
   const selectedQueuePatient = useMemo(() => {
     if (!activeAppointment) return null;
@@ -1475,14 +1500,44 @@ function DoctorWorkspace() {
     }));
   };
 
-  const handleAddPrescriptionRow = () => {
-    setEmr((current) => ({ ...current, prescriptionRows: [...current.prescriptionRows, createEmptyRow(Date.now())] }));
+  const handleAddPrescriptionRow = (initialValue?: string) => {
+    setEmr((current) => ({ 
+      ...current, 
+      prescriptionRows: [
+        ...current.prescriptionRows, 
+        { ...createEmptyRow(Date.now()), medicineName: typeof initialValue === 'string' ? initialValue : '' }
+      ] 
+    }));
   };
 
   const handleRemovePrescriptionRow = (id: string) => {
     setEmr((current) => {
       const filtered = current.prescriptionRows.filter((row) => row.id !== id);
       return { ...current, prescriptionRows: filtered.length ? filtered : [createEmptyRow(Date.now())] };
+    });
+  };
+
+  const handleComplaintChange = (id: string, field: keyof ComplaintRow, value: string) => {
+    setEmr((current) => ({
+      ...current,
+      complaints: current.complaints.map((row) => (row.id === id ? { ...row, [field]: value } : row))
+    }));
+  };
+
+  const handleAddComplaintRow = (initialValue?: string) => {
+    setEmr((current) => ({ 
+      ...current, 
+      complaints: [
+        ...current.complaints, 
+        { ...createEmptyComplaintRow(Date.now()), complaint: typeof initialValue === 'string' ? initialValue : '' }
+      ] 
+    }));
+  };
+
+  const handleRemoveComplaintRow = (id: string) => {
+    setEmr((current) => {
+      const filtered = current.complaints.filter((row) => row.id !== id);
+      return { ...current, complaints: filtered.length ? filtered : [createEmptyComplaintRow(Date.now())] };
     });
   };
 
@@ -1577,8 +1632,11 @@ function DoctorWorkspace() {
       mode: 'In-person',
       status: 'Completed',
       severity: severity,
-      purpose: savedEmr.diagnosis || savedEmr.symptoms || savedPatient.visitReason || 'Consultation',
-      symptoms:    savedEmr.symptoms    || undefined,
+      purpose: savedEmr.diagnosis || (savedEmr.complaints[0]?.complaint) || savedPatient.visitReason || 'Consultation',
+      symptoms: savedEmr.complaints
+        .filter(c => c.complaint.trim())
+        .map(c => `${c.complaint}${c.duration ? ` (${c.duration})` : ''}`)
+        .join(', ') || savedEmr.symptoms || undefined,
       diagnosis:   savedEmr.diagnosis   || undefined,
       medications: savedEmr.prescriptionRows
         .filter(r => r.medicineName.trim())
@@ -1631,7 +1689,17 @@ function DoctorWorkspace() {
       // meiosisCode can be universalCode/meiosisId/id depending on patient setup and may not match.
       patientId: savedPatient.id,
       doctorId: CURRENT_DOCTOR.id,
-      patientInfo: savedEmr.patientInfo,
+      // Each complaint is a separate array entry → backend writes one 'Chief Complaint:' line per entry
+      patientInfo: savedEmr.complaints
+        .filter(c => c.complaint.trim())
+        .map(c => {
+          // Build a structured sub-string so parsing is lossless:
+          // "Fever | severity:MILD | duration:2 days"
+          const parts = [c.complaint.trim()];
+          if (c.severity && c.severity !== 'LOW') parts.push(`severity:${c.severity}`);
+          if (c.duration && c.duration.trim()) parts.push(`duration:${c.duration.trim()}`);
+          return parts.join(' | ');
+        }),
       vitals: savedEmr.vitals,
       symptoms: savedEmr.symptoms,
       diagnosis: savedEmr.diagnosis,
@@ -1886,6 +1954,9 @@ function DoctorWorkspace() {
                 emr={emr}
                 onEmrFieldChange={handleEmrFieldChange}
                 onVitalChange={handleVitalChange}
+                onComplaintChange={handleComplaintChange}
+                onAddComplaintRow={handleAddComplaintRow}
+                onRemoveComplaintRow={handleRemoveComplaintRow}
                 onPrescriptionChange={handlePrescriptionChange}
                 onAddPrescriptionRow={handleAddPrescriptionRow}
                 onRemovePrescriptionRow={handleRemovePrescriptionRow}
@@ -1933,6 +2004,8 @@ function DoctorWorkspace() {
                 onPrescriptionLayoutChange={setPrescriptionLayout}
                 autoPrintEnabled={autoPrintEnabled}
                 onAutoPrintEnabledChange={handleAutoPrintEnabledChange}
+                dynamicEmrExpansion={dynamicEmrExpansion}
+                onDynamicEmrExpansionChange={setDynamicEmrExpansion}
               />
 
 

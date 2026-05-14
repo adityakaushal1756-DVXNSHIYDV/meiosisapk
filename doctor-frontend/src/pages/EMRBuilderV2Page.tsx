@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EMRBuilder } from '../components/EMR/EMRBuilder';
-import { PrescriptionTemplate, EMRState, PrescriptionRow } from '../types/EMR';
+import { PrescriptionTemplate, EMRState, PrescriptionRow, ComplaintRow } from '../types/EMR';
 import { Patient } from '../types/Patient';
 
 export interface EMRBuilderV2PageProps {
@@ -35,9 +35,19 @@ function newPrescriptionRow(): PrescriptionRow {
   };
 }
 
+function newComplaintRow(): ComplaintRow {
+  return {
+    id: Math.random().toString(36).slice(2),
+    complaint: '',
+    severity: 'LOW',
+    duration: '',
+  };
+}
+
 function createInitialEmr(followUpGapDays: number, patient: Patient | null): EMRState {
   return {
     patientInfo: patient?.visitReason ?? '',
+    complaints: [newComplaintRow()],
     vitals: {
       bloodPressure: patient?.vitals.bloodPressure ?? '',
       pulse: patient?.vitals.pulse ?? '',
@@ -120,6 +130,31 @@ export function EMRBuilderV2Page({
     }));
   };
 
+  const updateComplaint = (id: string, field: keyof ComplaintRow, value: string) => {
+    setEmr((current) => ({
+      ...current,
+      complaints: current.complaints.map((row) =>
+        row.id === id ? { ...row, [field]: value } : row
+      ),
+    }));
+  };
+
+  const addComplaintRow = () => {
+    setEmr((current) => ({
+      ...current,
+      complaints: [...current.complaints, newComplaintRow()],
+    }));
+  };
+
+  const removeComplaintRow = (id: string) => {
+    setEmr((current) => ({
+      ...current,
+      complaints: current.complaints.length > 1
+        ? current.complaints.filter((row) => row.id !== id)
+        : current.complaints,
+    }));
+  };
+
   const applyTemplate = (templateId: string) => {
     const template = localTemplates.find((item) => item.id === templateId);
     if (!template) return;
@@ -174,6 +209,9 @@ export function EMRBuilderV2Page({
         activeTemplateId={activeTemplateId}
         onFieldChange={updateField}
         onVitalChange={updateVital}
+        onComplaintChange={updateComplaint}
+        onAddComplaintRow={addComplaintRow}
+        onRemoveComplaintRow={removeComplaintRow}
         onPrescriptionChange={updatePrescription}
         onAddPrescriptionRow={addPrescriptionRow}
         onRemovePrescriptionRow={removePrescriptionRow}

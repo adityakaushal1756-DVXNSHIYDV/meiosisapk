@@ -102,7 +102,13 @@ router.post('/', asyncHandler(async (req, res) => {
   }
 
   const doctorNote = [
-    patientInfo   && `Chief Complaint: ${patientInfo}`,
+    (() => {
+      if (!patientInfo) return null;
+      if (Array.isArray(patientInfo)) {
+        return patientInfo.map(c => `Chief Complaint: ${c}`).join('\n');
+      }
+      return `Chief Complaint: ${patientInfo}`;
+    })(),
     symptoms      && `Subjective: ${symptoms}`,
     diagnosis     && `Assessment: ${diagnosis}`,
     simpleNote    && `Added Note: ${simpleNote}`,

@@ -22,11 +22,26 @@ import {
 } from "lucide-react";
 import { Appointment } from "../../types/Appointment";
 import {
+  ComplaintRow,
   EMRState,
   PrescriptionRow,
   PrescriptionTemplate,
 } from "../../types/EMR";
 import { Patient } from "../../types/Patient";
+import { NavKey } from "../../components/Sidebar";
+
+const SYMPTOM_SUGGESTIONS = [
+  { name: "Fever", severity: "SEVERE" },
+  { name: "Persistent Cough", severity: "MILD" },
+  { name: "Tension Headache", severity: "LOW" },
+  { name: "Severe Fatigue", severity: "SEVERE" },
+  { name: "Morning Nausea", severity: "MILD" },
+  { name: "General Body Ache", severity: "MILD" },
+  { name: "Chills & Rigors", severity: "SEVERE" },
+  { name: "Mild Dizziness", severity: "LOW" },
+  { name: "Sore Throat", severity: "MILD" },
+  { name: "Loss of Appetite", severity: "LOW" },
+];
 
 import { MedicineAutocomplete } from "./MedicineAutocomplete";
 import { HoverRevealSidebar } from "../HoverRevealSidebar";
@@ -42,6 +57,7 @@ interface EMRBuilderModernProps {
   openedFromRecords?: boolean;
   emr: EMRState;
   templates: PrescriptionTemplate[];
+  complaintTemplates?: PrescriptionTemplate[];
   activeTemplateId: string | null;
   onStartConsultation?: () => void;
   onEndConsultation?: () => void;
@@ -49,18 +65,28 @@ interface EMRBuilderModernProps {
   onResumeConsultation?: () => void;
   onFieldChange: (field: keyof EMRState, value: string) => void;
   onVitalChange: (field: keyof EMRState["vitals"], value: string) => void;
+  onComplaintChange: (
+    id: string,
+    field: keyof ComplaintRow,
+    value: string,
+  ) => void;
+  onAddComplaintRow: (initialValue?: string) => void;
+  onRemoveComplaintRow: (id: string) => void;
   onPrescriptionChange: (
     id: string,
     field: keyof PrescriptionRow,
     value: string,
   ) => void;
-  onAddPrescriptionRow: () => void;
+  onAddPrescriptionRow: (initialValue?: string) => void;
   onRemovePrescriptionRow: (id: string) => void;
   onApplyTemplate: (templateId: string) => void;
+  onApplyComplaintTemplate?: (templateId: string) => void;
   onSaveTemplate: () => boolean;
+  onDeleteTemplates?: (ids: string[]) => void;
   isSaving?: boolean;
   onSaveEMR: (severity: Severity) => void;
   onNavigate?: (key: string) => void;
+  dynamicEmrExpansion?: boolean;
 }
 
 /* ── Keyframe animations (injected once) ──────────────────── */
@@ -105,6 +131,13 @@ const ANIMATIONS_CSS = `
   animation: emr-shrink-in 0.40s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   transform-origin: bottom center;
 }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 `;
 
 let _styleInjected = false;
@@ -134,10 +167,10 @@ function VitalPill({
 }) {
   return (
     <label
-      className="inline-flex cursor-text items-center gap-1.5 rounded-2xl border border-wire/10 bg-white/[0.05] px-3 py-2 transition focus-within:border-neon/40 focus-within:ring-2 focus-within:ring-neon/15"
+      className="inline-flex cursor-text items-center gap-1.5 rounded-2xl border border-wire/10 bg-white/[0.05] px-3 py-2 transition focus-within:border-sky-400/40 focus-within:ring-2 focus-within:ring-sky-400/15"
       style={{ flex: "1 1 0", minWidth: 0 }}
     >
-      <span className="text-xs font-semibold text-neon/80 shrink-0">
+      <span className="text-xs font-semibold text-sky-400/80 shrink-0">
         {label}
       </span>
       <input
@@ -294,6 +327,7 @@ function ModernPrescriptionRow({
       <div className="flex items-center gap-1.5 py-1.5">
         {/* Medicine name */}
         <MedicineAutocomplete
+          autoFocus
           className="flex-[1.0] min-w-0"
           value={row.medicineName}
           onChange={(val) => onChange(row.id, "medicineName", val)}
@@ -375,7 +409,7 @@ function ModernPrescriptionRow({
                   onClick={() => handleCountChange(n)}
                   className={`${labelIsLong ? "px-1" : "px-1.5"} py-1.5 text-xs font-semibold transition-colors ${
                     currentCount === n
-                      ? "bg-neon/20 text-neon"
+                      ? "bg-sky-400/20 text-sky-400"
                       : "bg-transparent text-mist hover:bg-white/5 hover:text-white"
                   }`}
                 >
@@ -411,7 +445,7 @@ function ModernPrescriptionRow({
                       onClick={() => handlePatternChange(p)}
                       className={`flex w-full items-center px-3 py-2.5 text-xs transition-colors ${
                         p === currentPattern
-                          ? "bg-neon/15 text-neon"
+                          ? "bg-sky-400/15 text-sky-400"
                           : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
                       }`}
                     >
@@ -435,8 +469,8 @@ function ModernPrescriptionRow({
           aria-expanded={noteOpen}
           className={`shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full border text-[14px] font-bold leading-none transition-all duration-150 ${
             noteOpen || row.notes
-              ? "border-neon/40 bg-neon/[0.07] text-neon"
-              : "border-wire/20 text-mist/50 hover:border-neon/30 hover:text-neon"
+              ? "border-sky-400/40 bg-sky-400/[0.07] text-sky-400"
+              : "border-wire/20 text-mist/50 hover:border-sky-400/30 hover:text-sky-400"
           }`}
         >
           {noteOpen ? "−" : "+"}
@@ -488,7 +522,7 @@ function ModernPrescriptionRow({
                       onClick={() => handleTagClick(tag)}
                       className={`rounded-md px-2 py-[3px] text-[10.5px] text-left font-medium leading-[1.35] transition-all duration-200 ease-out border ${
                         active
-                          ? "border-neon/50 bg-neon/[0.12] text-neon scale-[1.02] shadow-[0_0_10px_rgba(0,255,136,0.15)]"
+                          ? "border-sky-400/50 bg-sky-400/[0.12] text-sky-400 scale-[1.02] shadow-[0_0_10px_rgba(56,189,248,0.15)]"
                           : "border-white/10 bg-white/[0.04] text-white/55 hover:text-white/85 hover:border-white/20 hover:bg-white/[0.07]"
                       }`}
                     >
@@ -530,38 +564,138 @@ function ModernPrescriptionRow({
   );
 }
 
+function ModernComplaintRow({
+  row,
+  onChange,
+  onRemove,
+}: {
+  row: ComplaintRow;
+  onChange: (id: string, field: keyof ComplaintRow, value: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 border-b border-white/[0.04] last:border-0 py-2 group">
+      <div className="flex-1 min-w-0">
+        <input
+          autoFocus
+          className="input-shell w-full py-1.5 text-sm font-medium border-transparent focus:border-sky-400/30"
+          value={row.complaint}
+          onChange={(e) => onChange(row.id, "complaint", e.target.value)}
+          placeholder="Complaint (e.g. Fever, Headache...)"
+        />
+      </div>
+
+      <div className="w-24 shrink-0">
+        <input
+          className="input-shell w-full py-1.5 text-sm border-transparent focus:border-sky-400/30"
+          value={row.duration || ""}
+          onChange={(e) => onChange(row.id, "duration", e.target.value)}
+          placeholder="Duration"
+        />
+      </div>
+
+      <SeverityPicker
+        value={(row.severity as Severity) || "LOW"}
+        onChange={(s) => onChange(row.id, "severity", s)}
+        className="w-[180px] shrink-0"
+        layoutId={`severity-pill-${row.id}`}
+      />
+
+      <button
+        type="button"
+        onClick={() => onRemove(row.id)}
+        className="shrink-0 p-1.5 text-mist/20 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+      >
+        <Trash2 size={15} />
+      </button>
+    </div>
+  );
+}
+
 /* ── Section wrapper ─────────────────────────────────────── */
 /* NOTE: overflow-visible so prescription dropdowns can escape the panel boundary */
 function Panel({
   title,
   action,
   children,
+  panelId,
+  focusedPanel,
+  onFocus,
+  dynamicEmrExpansion,
+  assistingTags,
+  onTagSelect,
 }: {
   title: string;
   action?: ReactNode;
   children: ReactNode;
+  panelId?: string;
+  focusedPanel?: string | null;
+  onFocus?: (id: string) => void;
+  dynamicEmrExpansion?: boolean;
+  assistingTags?: Array<{ name: string; severity: string }>;
+  onTagSelect?: (name: string) => void;
 }) {
+  const isFocused = dynamicEmrExpansion && panelId !== undefined && focusedPanel === panelId;
+  const isOtherFocused = dynamicEmrExpansion && panelId !== undefined && focusedPanel !== null && focusedPanel !== panelId;
+
   return (
-    <div className="rounded-3xl border border-wire/8 bg-white/[0.025] transition-all duration-200">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <span className="text-[12px] font-semibold uppercase tracking-wider text-white/50">
-          {title}
-        </span>
-        {action}
+    <div
+      className={`relative flex flex-col min-h-0 transition-[flex-grow,opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[flex-grow,transform] ${
+        isFocused ? "z-40" : "z-10"
+      }`}
+      style={{
+        flexGrow: isFocused ? 6 : isOtherFocused ? 0.3 : 1,
+        flexShrink: isOtherFocused ? 1 : 0,
+        opacity: isOtherFocused ? 0.45 : 1,
+        transform: isFocused ? 'scale(1.002)' : 'scale(1)',
+      }}
+    >
+      <div
+        className={`flex flex-1 flex-col min-h-0 rounded-3xl border transition-all duration-200 ${
+          dynamicEmrExpansion ? "cursor-pointer" : ""
+        } ${
+          isFocused 
+            ? "border-transparent bg-white/[0.05] shadow-[0_25px_60px_rgba(0,0,0,0.6)] cursor-default" 
+            : "border-wire/10 bg-white/[0.02]"
+        } ${!isFocused && dynamicEmrExpansion ? "hover:border-wire/20" : ""}`}
+        style={{ overflow: 'hidden' }}
+        onClick={() => dynamicEmrExpansion && panelId && onFocus?.(panelId)}
+      >
+        <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0">
+          <span className="text-[12px] font-semibold uppercase tracking-wider text-white/50">
+            {title}
+          </span>
+          {action}
+        </div>
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          <div className="px-4 pb-4 overflow-y-auto scroll-skin flex-1 min-h-0 no-scrollbar">
+            {children}
+          </div>
+          {isFocused && assistingTags && assistingTags.length > 0 && (
+            <div className="w-52 shrink-0 border-l border-white/5 bg-white/[0.02] overflow-y-auto no-scrollbar animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="p-3">
+                <FloatingAssistingTags tags={assistingTags} onSelect={onTagSelect} />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="px-4 pb-4">{children}</div>
     </div>
   );
 }
 
-/* ── Severity picker with iOS pop + neon glow ────────────── */
+/* ── Severity picker with iOS pop + sky glow ────────────── */
 
 function SeverityPicker({
   value,
   onChange,
+  className = "w-[220px]",
+  layoutId = "severity-pill-bg"
 }: {
   value: Severity;
   onChange: (v: Severity) => void;
+  className?: string;
+  layoutId?: string;
 }) {
   const opts: Severity[] = ["LOW", "MILD", "SEVERE"];
   const colors = {
@@ -571,26 +705,27 @@ function SeverityPicker({
   };
 
   return (
-    <div className="flex p-1 rounded-full bg-white/[0.03] border border-white/10 h-9 relative w-[220px]">
+    <div className={`flex p-1 rounded-full bg-white/[0.03] border border-white/10 h-9 relative ${className}`}>
       {opts.map((o) => {
         const isActive = value === o;
         return (
           <div key={o} className="relative flex-1 flex">
             {isActive && (
               <motion.div
-                layoutId="severity-pill-bg"
+                layout
+                layoutId={layoutId}
                 className="absolute inset-0 rounded-full"
                 style={{
                   background: colors[o],
                   boxShadow: `0 0 15px ${colors[o]}44`,
                 }}
-                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.4 }}
               />
             )}
             <button
               type="button"
               onClick={() => onChange(o)}
-              className={`flex-1 z-10 relative border-none cursor-pointer text-[10px] font-bold transition-all duration-200 ${
+              className={`flex-1 z-10 relative border-none cursor-pointer text-[10px] font-bold ${
                 isActive ? "text-[#06111d]" : "text-mist/60 hover:text-white/80"
               }`}
             >
@@ -599,6 +734,49 @@ function SeverityPicker({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/* ── Floating Assisting Tags ────────────────────────────── */
+function FloatingAssistingTags({ 
+  tags, 
+  onSelect 
+}: { 
+  tags: Array<{ name: string; severity: string }>; 
+  onSelect?: (name: string) => void 
+}) {
+  const themes: Record<string, string> = {
+    LOW: "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-sky-400/40 hover:bg-sky-950/30 hover:text-sky-300 shadow-lg",
+    MILD: "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-sky-400/40 hover:bg-sky-950/30 hover:text-sky-300 shadow-lg",
+    SEVERE: "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-sky-400/40 hover:bg-sky-950/30 hover:text-sky-300 shadow-lg",
+  };
+
+  const dotColors: Record<string, string> = {
+    LOW: "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]",
+    MILD: "bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.6)]",
+    SEVERE: "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]",
+  };
+
+  return (
+    <div className="w-full flex flex-col gap-2">
+      {tags.map((tag, idx) => (
+        <button
+          key={idx}
+          type="button"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect?.(tag.name);
+          }}
+          className={`flex items-center gap-3 px-4 py-2 rounded-full border transition-all duration-300 group whitespace-nowrap active:scale-95 ${themes[tag.severity] || ""}`}
+        >
+          <div className={`h-1.5 w-1.5 rounded-full shrink-0 transition-transform group-hover:scale-125 ${dotColors[tag.severity] || "bg-mist"}`} />
+          <span className="text-[10px] font-bold tracking-[0.08em] uppercase transition-colors">
+            {tag.name}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -622,6 +800,9 @@ export function EMRBuilderModern({
   onResumeConsultation,
   onFieldChange,
   onVitalChange,
+  onComplaintChange,
+  onAddComplaintRow,
+  onRemoveComplaintRow,
   onPrescriptionChange,
   onAddPrescriptionRow,
   onRemovePrescriptionRow,
@@ -630,14 +811,46 @@ export function EMRBuilderModern({
   isSaving = false,
   onSaveEMR,
   onNavigate,
+  dynamicEmrExpansion = true,
 }: EMRBuilderModernProps) {
   injectStyles();
 
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [severity, setSeverity] = useState<Severity>("LOW");
   const [minimized, setMinimized] = useState(false);
+  const [focusedPanel, setFocusedPanel] = useState<string | null>(null);
+
+  const LEFT_PANELS = ["complaint", "assessment", "addednote"];
+  const RIGHT_PANELS = ["vitals", "prescription", "labreports"];
+
+  const isLeftFocused = dynamicEmrExpansion && focusedPanel && LEFT_PANELS.includes(focusedPanel);
+  const isRightFocused = dynamicEmrExpansion && focusedPanel && RIGHT_PANELS.includes(focusedPanel);
+
+  const gridCols = isLeftFocused 
+    ? "1.55fr 1.0fr" 
+    : isRightFocused 
+      ? "0.45fr 2.1fr" 
+      : "0.9fr 1.65fr";
   const [minimizing, setMinimizing] = useState(false); // genie-out playing
   const [restoring, setRestoring] = useState(false); // genie-in playing
+
+  /* ── Keyboard Shortcuts ── */
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Use ']' as a trigger for new rows
+      if (e.key === "]" && focusedPanel) {
+        if (focusedPanel === "complaint") {
+          e.preventDefault();
+          onAddComplaintRow();
+        } else if (focusedPanel === "prescription") {
+          e.preventDefault();
+          onAddPrescriptionRow();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [focusedPanel, onAddComplaintRow, onAddPrescriptionRow]);
 
   /* Quick follow-up date shortcuts */
   function setFollowUpOffset(days: number | null) {
@@ -698,12 +911,12 @@ export function EMRBuilderModern({
           {/* Status indicator — pulsing ring when in session */}
           <span className="relative flex shrink-0 items-center justify-center">
             {inSession && (
-              <span className="absolute inline-flex h-4 w-4 animate-ping rounded-full bg-neon/30" />
+              <span className="absolute inline-flex h-4 w-4 animate-ping rounded-full bg-sky-400/30" />
             )}
             <span
               className={`relative h-2.5 w-2.5 rounded-full ${
                 inSession
-                  ? "bg-neon shadow-[0_0_8px_rgba(82,255,157,0.8)]"
+                  ? "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
                   : "bg-white/40"
               }`}
             />
@@ -714,7 +927,7 @@ export function EMRBuilderModern({
             <span className="max-w-[160px] truncate text-[13px] font-semibold text-white">
               {patientName ?? "EMR Builder"}
             </span>
-            <span className="text-[10px] font-medium text-neon/60 tracking-wide">
+            <span className="text-[10px] font-medium text-sky-400/60 tracking-wide">
               {inSession ? "In session" : "EMR open"}
             </span>
           </div>
@@ -778,7 +991,10 @@ export function EMRBuilderModern({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Top action bar ── */}
-        <div className="flex items-center gap-1.5 flex-wrap px-4 py-2 border-b border-wire/8 shrink-0">
+        <div
+          className="flex items-center gap-1.5 flex-wrap px-4 py-2 border-b border-wire/8 shrink-0 cursor-pointer"
+          onClick={() => setFocusedPanel(null)}
+        >
           {/* Consultation controls — hidden when opened from records */}
           {!openedFromRecords &&
             !inSession &&
@@ -895,13 +1111,26 @@ export function EMRBuilderModern({
           </button>
         </div>
 
-        {/* ── Two-column body ── */}
         <div
-          className="grid flex-1 overflow-hidden"
-          style={{ gridTemplateColumns: "0.9fr 1.65fr", minHeight: 0 }}
+          className="grid flex-1 relative overflow-y-auto scroll-skin transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ gridTemplateColumns: gridCols, minHeight: 0 }}
+          onClick={(e) => {
+            // Reset focus only if click lands directly on the grid background (not inside a panel)
+            if (e.target === e.currentTarget) setFocusedPanel(null);
+          }}
         >
           {/* ── Left panel ── */}
-          <div className="scroll-skin overflow-y-auto border-r border-wire/8 px-4 py-4 space-y-4">
+          <div 
+            className={`flex flex-col border-r border-wire/8 px-4 py-4 gap-4 overflow-y-auto overflow-x-visible scroll-skin transition-[opacity,transform,flex] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] relative min-h-0 ${isLeftFocused ? 'z-30' : 'z-10'}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFocusedPanel(null);
+            }}
+            style={{ 
+              opacity: isRightFocused ? 0.7 : 1,
+              transform: isRightFocused ? 'scale(0.995)' : 'scale(1)',
+              filter: isRightFocused ? 'brightness(0.8)' : 'none'
+            }}
+          >
             {/* Patient name strip */}
             {patientName && (
               <div className="flex items-center gap-2.5 rounded-2xl border border-wire/8 bg-white/[0.03] px-4 py-2.5">
@@ -915,18 +1144,71 @@ export function EMRBuilderModern({
             )}
 
             {/* Chief Complaint */}
-            <Panel title="Chief Complaint">
-              <textarea
-                className="input-shell min-h-[80px] w-full resize-none text-sm"
-                value={emr.patientInfo}
-                onChange={(e) => onFieldChange("patientInfo", e.target.value)}
-                placeholder="High blood pressure over past week..."
-              />
+            <Panel
+              title={`Chief Complaint · ${emr.complaints.length} entry${emr.complaints.length !== 1 ? "ies" : ""}`}
+              panelId="complaint"
+              focusedPanel={focusedPanel}
+              onFocus={setFocusedPanel}
+              dynamicEmrExpansion={dynamicEmrExpansion}
+              assistingTags={SYMPTOM_SUGGESTIONS}
+              onTagSelect={(name) => {
+                // If the last row is empty, use it. Otherwise add new.
+                const lastRow = emr.complaints[emr.complaints.length - 1];
+                if (lastRow && !lastRow.complaint) {
+                  onComplaintChange(lastRow.id, "complaint", name);
+                } else {
+                  onAddComplaintRow(name);
+                }
+              }}
+            >
+              <div className="space-y-1">
+                {/* Headers */}
+                {emr.complaints.length > 0 && (
+                  <div className="hidden lg:flex items-center gap-2 text-[10px] uppercase tracking-[0.15em] text-mist/45 px-0.5 pb-1 border-b border-wire/8">
+                    <span className="flex-1">Complaint</span>
+                    <span className="w-24 shrink-0">Duration</span>
+                    <span className="w-[180px] shrink-0">Severity</span>
+                    <span className="w-8 shrink-0" />
+                  </div>
+                )}
+                {/* List */}
+                <div className="max-h-[300px] overflow-y-auto scroll-skin">
+                  {emr.complaints.map((row) => (
+                    <ModernComplaintRow
+                      key={row.id}
+                      row={row}
+                      onChange={onComplaintChange}
+                      onRemove={onRemoveComplaintRow}
+                    />
+                  ))}
+                </div>
+                {/* Actions */}
+                <div className="flex gap-2 pt-2 border-t border-wire/8 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => onAddComplaintRow()}
+                    className="ghost-btn gap-2 text-xs py-1.5 h-8"
+                  >
+                    + Add complaint
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {}} // Placeholder for complaint templates
+                    className="ghost-btn gap-2 text-xs py-1.5 h-8"
+                  >
+                    <LayoutTemplate size={13} /> Templates
+                  </button>
+                </div>
+              </div>
             </Panel>
 
             {/* Assessment */}
             <Panel
               title="Assessment"
+              panelId="assessment"
+              focusedPanel={focusedPanel}
+              onFocus={setFocusedPanel}
+              dynamicEmrExpansion={dynamicEmrExpansion}
               action={
                 <SeverityPicker value={severity} onChange={setSeverity} />
               }
@@ -944,7 +1226,13 @@ export function EMRBuilderModern({
             </Panel>
 
             {/* Added Note / Simple Note */}
-            <Panel title="Added Note">
+            <Panel
+              title="Added Note"
+              panelId="addednote"
+              focusedPanel={focusedPanel}
+              onFocus={setFocusedPanel}
+              dynamicEmrExpansion={dynamicEmrExpansion}
+            >
               <textarea
                 className="input-shell min-h-[72px] w-full resize-none text-sm"
                 value={emr.simpleNote || ""}
@@ -956,9 +1244,25 @@ export function EMRBuilderModern({
           </div>
 
           {/* ── Right panel ── */}
-          <div className="scroll-skin overflow-y-auto px-4 py-4 space-y-4">
+          <div 
+            className={`flex flex-col px-4 py-4 gap-4 overflow-y-auto overflow-x-visible scroll-skin transition-[opacity,transform,flex] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] relative min-h-0 ${isRightFocused ? 'z-30' : 'z-10'}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFocusedPanel(null);
+            }}
+            style={{ 
+              opacity: isLeftFocused ? 0.7 : 1,
+              transform: isLeftFocused ? 'scale(0.995)' : 'scale(1)',
+              filter: isLeftFocused ? 'brightness(0.8)' : 'none'
+            }}
+          >
             {/* Vitals */}
-            <Panel title="Vitals">
+            <Panel
+              title="Vitals"
+              panelId="vitals"
+              focusedPanel={focusedPanel}
+              onFocus={setFocusedPanel}
+              dynamicEmrExpansion={dynamicEmrExpansion}
+            >
               <div className="flex flex-wrap gap-2">
                 <VitalPill
                   label="BP"
@@ -1008,6 +1312,10 @@ export function EMRBuilderModern({
             {/* Prescription */}
             <Panel
               title={`Prescription · ${emr.prescriptionRows.length} medicine${emr.prescriptionRows.length !== 1 ? "s" : ""}`}
+              panelId="prescription"
+              focusedPanel={focusedPanel}
+              onFocus={setFocusedPanel}
+              dynamicEmrExpansion={dynamicEmrExpansion}
             >
               <div>
                 {/* Column headers — mirrors flex layout of each row */}
@@ -1037,7 +1345,7 @@ export function EMRBuilderModern({
                 <div className="flex gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={onAddPrescriptionRow}
+                    onClick={() => onAddPrescriptionRow()}
                     className="ghost-btn gap-2 text-xs py-1.5"
                   >
                     + Add medicine
@@ -1056,6 +1364,10 @@ export function EMRBuilderModern({
             {/* Lab Reports */}
             <Panel
               title="Lab Reports"
+              panelId="labreports"
+              focusedPanel={focusedPanel}
+              onFocus={setFocusedPanel}
+              dynamicEmrExpansion={dynamicEmrExpansion}
               action={
                 <button
                   type="button"
@@ -1105,7 +1417,7 @@ export function EMRBuilderModern({
         {/* ── Template picker overlay ── */}
         {templatePickerOpen && (
           <div
-            className="template-picker-overlay absolute inset-0 z-10 flex items-end justify-center"
+            className="template-picker-overlay absolute inset-0 z-[500] flex items-end justify-center"
             onClick={() => setTemplatePickerOpen(false)}
           >
             <div
@@ -1124,7 +1436,7 @@ export function EMRBuilderModern({
                   <X size={14} /> Close
                 </button>
                 <div className="flex items-center gap-2">
-                  <LayoutTemplate size={14} className="text-neon/70" />
+                  <LayoutTemplate size={14} className="text-sky-400/70" />
                   <h3 className="text-[15px] font-semibold text-white/90">
                     Prescription Templates
                   </h3>
@@ -1135,7 +1447,7 @@ export function EMRBuilderModern({
                     const saved = onSaveTemplate();
                     if (saved) setTemplatePickerOpen(false);
                   }}
-                  className="flex items-center gap-1.5 rounded-2xl border border-wire/10 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/70 transition hover:border-neon/20 hover:bg-neon/[0.06] hover:text-neon"
+                  className="flex items-center gap-1.5 rounded-2xl border border-wire/10 bg-white/[0.04] px-3 py-2 text-sm font-medium text-white/70 transition hover:border-sky-400/20 hover:bg-sky-400/[0.06] hover:text-sky-400"
                 >
                   <BookmarkPlus size={14} /> Create template
                 </button>
@@ -1166,13 +1478,13 @@ export function EMRBuilderModern({
                           className={[
                             "group rounded-2xl border p-4 text-left transition-all duration-200 hover:scale-[1.015]",
                             isActive
-                              ? "border-neon/35 bg-[linear-gradient(135deg,rgba(82,255,157,0.10),rgba(82,255,157,0.03))] shadow-[0_4px_20px_rgba(82,255,157,0.10)]"
-                              : "border-wire/8 bg-white/[0.02] hover:border-neon/25 hover:bg-neon/[0.04]",
+                              ? "border-sky-400/35 bg-[linear-gradient(135deg,rgba(56,189,248,0.10),rgba(56,189,248,0.03))] shadow-[0_4px_20px_rgba(56,189,248,0.10)]"
+                              : "border-wire/8 bg-white/[0.02] hover:border-sky-400/25 hover:bg-sky-400/[0.04]",
                           ].join(" ")}
                         >
                           <div className="mb-1.5 flex items-start justify-between gap-2">
                             <span
-                              className={`text-sm font-semibold ${isActive ? "text-neon" : "text-white"}`}
+                              className={`text-sm font-semibold ${isActive ? "text-sky-400" : "text-white"}`}
                             >
                               {tpl.name}
                             </span>
@@ -1190,7 +1502,7 @@ export function EMRBuilderModern({
                                 key={row.id}
                                 className="flex items-center gap-2"
                               >
-                                <span className="h-1 w-1 flex-shrink-0 rounded-full bg-neon/40" />
+                                <span className="h-1 w-1 flex-shrink-0 rounded-full bg-sky-400/40" />
                                 <span className="min-w-0 flex-1 truncate text-xs text-white/80">
                                   {row.medicineName}
                                 </span>

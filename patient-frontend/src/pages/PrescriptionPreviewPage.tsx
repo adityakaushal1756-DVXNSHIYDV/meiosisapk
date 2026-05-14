@@ -19,34 +19,68 @@ function fmtDate(value?: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function parseDoctorNote(note: string): { label: string; value: string }[] {
-  const keys = ['Chief Complaint:', 'Assessment:', 'Added Note:', 'Severity:', 'Plan:'];
-  const regex = new RegExp(`(${keys.join('|')})`, 'g');
-  const parts = note.split(regex);
-  
-  const sections: { label: string; value: string }[] = [];
-  
-  let currentLabel = 'General Notes';
-  let currentValue = '';
-  
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    if (keys.includes(part)) {
-      if (currentValue.trim()) {
-        sections.push({ label: currentLabel, value: currentValue.trim() });
+interface NoteSection {
+  label: string;
+  value: string;
+  isComplaint?: boolean;
+  severity?: string;
+  duration?: string;
+}
+
+/** Parse a doctor note line by line — each Chief Complaint: line becomes its own entry */
+function parseDoctorNote(note: string): NoteSection[] {
+  if (!note?.trim()) return [];
+
+  const PREFIXES: { prefix: string; label: string }[] = [
+    { prefix: 'Chief Complaint: ', label: 'Chief Complaint' },
+    { prefix: 'Subjective: ',      label: 'Subjective'      },
+    { prefix: 'Assessment: ',      label: 'Assessment'      },
+    { prefix: 'Added Note: ',      label: 'Added Note'      },
+    { prefix: 'Severity: ',        label: 'Severity'        },
+    { prefix: 'Plan: ',            label: 'Plan'            },
+    { prefix: 'Vitals \u2014 ',    label: 'Vitals'          },
+  ];
+
+  const sections: NoteSection[] = [];
+
+  note.split('\n').forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+
+    for (const { prefix, label } of PREFIXES) {
+      if (trimmed.startsWith(prefix)) {
+        const raw = trimmed.slice(prefix.length).trim();
+
+        if (label === 'Chief Complaint') {
+          // Structured: "Fever | severity:MILD | duration:2 days"
+          const parts = raw.split(' | ');
+          const text = parts[0] || raw;
+          let severity: string | undefined;
+          let duration: string | undefined;
+          parts.slice(1).forEach(p => {
+            if (p.startsWith('severity:')) severity = p.slice(9);
+            if (p.startsWith('duration:')) duration = p.slice(9);
+          });
+          sections.push({ label, value: text, isComplaint: true, severity, duration });
+        } else {
+          const existing = sections.find(s => s.label === label && !s.isComplaint);
+          if (existing) {
+            existing.value += ' ' + raw;
+          } else {
+            sections.push({ label, value: raw });
+          }
+        }
+        return;
       }
-      currentLabel = part.replace(':', '');
-      currentValue = '';
-    } else {
-      currentValue += part;
     }
-  }
-  
-  if (currentValue.trim()) {
-    sections.push({ label: currentLabel, value: currentValue.trim() });
-  }
-  
-  return sections;
+
+    // Append unrecognised lines to last section
+    if (sections.length > 0) {
+      sections[sections.length - 1].value += ' ' + trimmed;
+    }
+  });
+
+  return sections.filter(s => s.value.trim());
 }
 
 function MetaTile({
@@ -249,25 +283,52 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
                 📋 Clinical Notes
               </p>
               <div className="grid grid-cols-1 gap-4">
-                {parseDoctorNote(prescription.doctorNote).map((section, index) => (
-                  <div key={index} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-neon/70 mb-1">
-                      {section.label}
-                    </p>
-                    <p className={`text-[14px] leading-relaxed ${
-                      section.label.trim() === 'Severity' && section.value.toUpperCase() === 'SEVERE'
-                        ? 'text-red-400 font-bold'
-                        : section.label.trim() === 'Severity' && section.value.toUpperCase() === 'HIGH'
-                        ? 'text-orange-400 font-bold'
-                        : 'text-white/90'
-                    }`}>
-                      {section.value}
-                    </p>
-                  </div>
-                ))}
+                {parseDoctorNote(prescription.doctorNote).map((section, index) => {
+                  if (section.isComplaint) {
+                    // Render complaint with its own colored indicator
+                    const sevColor = section.severity === 'SEVERE' ? '#EF4444' : section.severity === 'MILD' ? '#F97316' : '#22C55E';
+                    return (
+                      <div key={index} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                        {index === 0 && (
+                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-neon/70 mb-2">Chief Complaint</p>
+                        )}
+                        <div className="flex items-center gap-3">
+                          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: sevColor, boxShadow: `0 0 6px ${sevColor}66` }} />
+                          <span className="text-[14px] leading-relaxed text-white/90 flex-1 font-medium">{section.value}</span>
+                          {section.severity && section.severity !== 'LOW' && (
+                            <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg flex-shrink-0"
+                              style={{ background: section.severity === 'SEVERE' ? 'rgba(239,68,68,0.12)' : 'rgba(249,115,22,0.12)', color: sevColor }}>
+                              {section.severity}
+                            </span>
+                          )}
+                          {section.duration && (
+                            <span className="text-[11px] text-white/40 italic flex-shrink-0">{section.duration}</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={index} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-neon/70 mb-1">
+                        {section.label}
+                      </p>
+                      <p className={`text-[14px] leading-relaxed ${
+                        section.label.trim() === 'Severity' && section.value.toUpperCase() === 'SEVERE'
+                          ? 'text-red-400 font-bold'
+                          : section.label.trim() === 'Severity' && section.value.toUpperCase() === 'HIGH'
+                          ? 'text-orange-400 font-bold'
+                          : 'text-white/90'
+                      }`}>
+                        {section.value}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
+
 
           {/* Actions */}
           <div className="flex gap-4">

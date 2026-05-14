@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { Appointment } from '../../types/Appointment';
-import { EMRState, PrescriptionRow, PrescriptionTemplate } from '../../types/EMR';
+import { EMRState, PrescriptionRow, PrescriptionTemplate, ComplaintRow } from '../../types/EMR';
 import { Patient } from '../../types/Patient';
 import { PrescriptionTable } from './PrescriptionTable';
 
@@ -71,6 +71,9 @@ interface EMRBuilderProps {
   onPrescriptionChange: (id: string, field: keyof PrescriptionRow, value: string) => void;
   onAddPrescriptionRow: () => void;
   onRemovePrescriptionRow: (id: string) => void;
+  onComplaintChange: (id: string, field: keyof ComplaintRow, value: string) => void;
+  onAddComplaintRow: () => void;
+  onRemoveComplaintRow: (id: string) => void;
   onApplyTemplate: (templateId: string) => void;
   onSaveTemplate: () => boolean;
   isSaving?: boolean;

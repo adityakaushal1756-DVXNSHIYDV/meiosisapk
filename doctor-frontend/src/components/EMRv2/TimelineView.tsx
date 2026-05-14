@@ -105,8 +105,28 @@ const BG_PARTICLES = [
 
 // -- Data helpers -------------------------------------------------
 function extractFromNote(note: string, prefix: string): string | undefined {
-  const line = (note || '').split('\n').find(l => l.startsWith(prefix));
-  return line ? line.slice(prefix.length).trim() || undefined : undefined;
+  const lines = (note || '').split('\n').filter(l => l.startsWith(prefix));
+  if (lines.length === 0) return undefined;
+  return lines.map(l => l.slice(prefix.length).trim()).join(', ');
+}
+
+/** Parse all 'Chief Complaint:' lines into structured objects */
+function extractComplaintsFromNote(note: string): Array<{ text: string; severity?: string; duration?: string }> {
+  const lines = (note || '').split('\n').filter(l => l.startsWith('Chief Complaint: '));
+  if (lines.length === 0) return [];
+  return lines.map(l => {
+    const raw = l.slice('Chief Complaint: '.length).trim();
+    // Format: "Fever | severity:MILD | duration:2 days"
+    const parts = raw.split(' | ');
+    const text = parts[0] || raw;
+    let severity: string | undefined;
+    let duration: string | undefined;
+    parts.slice(1).forEach(p => {
+      if (p.startsWith('severity:')) severity = p.slice(9);
+      if (p.startsWith('duration:')) duration = p.slice(9);
+    });
+    return { text, severity, duration };
+  });
 }
 
 function extractMetrics(note: string): string {
@@ -189,7 +209,8 @@ function buildTimelineData(data: any): AppointmentEntry[] {
       endDate:    rx.endDate,
       durationDays: rx.durationDays,
       adherenceScore: rx.adherenceScore,
-      chiefComplaint: extractFromNote(rx.doctorNote || '', 'Chief Complaint: '),
+      chiefComplaints: extractComplaintsFromNote(rx.doctorNote || ''),
+      chiefComplaint:  extractFromNote(rx.doctorNote || '', 'Chief Complaint: '), // legacy fallback
       severity:   rx.severity || extractFromNote(rx.doctorNote || '', 'Severity: '),
       plan:       extractFromNote(rx.doctorNote || '', 'Plan: '),
       notes:      extractFromNote(rx.doctorNote || '', 'Plan: ')
@@ -2804,7 +2825,26 @@ function SimpleListView({
                                 Clinical Narrative
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                {apt.chiefComplaint && (
+                                {(apt.chiefComplaints && apt.chiefComplaints.length > 0) && (
+                                  <div style={{ padding: '12px 16px', borderRadius: 14, background: rowBg, border: `1px solid ${rowBdr}` }}>
+                                    <div style={{ fontSize: 9, fontWeight: 800, color: muted, textTransform: 'uppercase', marginBottom: 8 }}>Chief Complaint{apt.chiefComplaints.length > 1 ? 's' : ''}</div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                      {apt.chiefComplaints.map((c, idx) => (
+                                        <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.severity === 'SEVERE' ? '#EF4444' : c.severity === 'MILD' ? '#F97316' : '#22C55E', flexShrink: 0 }} />
+                                          <span style={{ fontSize: 14, color: text, fontWeight: 500, flex: 1 }}>{c.text}</span>
+                                          {c.severity && c.severity !== 'LOW' && (
+                                            <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: c.severity === 'SEVERE' ? 'rgba(239,68,68,0.12)' : 'rgba(249,115,22,0.12)', color: c.severity === 'SEVERE' ? '#EF4444' : '#F97316' }}>{c.severity}</span>
+                                          )}
+                                          {c.duration && (
+                                            <span style={{ fontSize: 11, color: muted, fontStyle: 'italic' }}>{c.duration}</span>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                {!(apt.chiefComplaints?.length) && apt.chiefComplaint && (
                                   <div style={{ padding: '12px 16px', borderRadius: 14, background: rowBg, border: `1px solid ${rowBdr}` }}>
                                     <div style={{ fontSize: 9, fontWeight: 800, color: muted, textTransform: 'uppercase', marginBottom: 6 }}>Chief Complaint</div>
                                     <div style={{ fontSize: 14, color: text, lineHeight: 1.6, fontWeight: 500 }}>{apt.chiefComplaint}</div>
@@ -3130,14 +3170,6 @@ export function TimelineView({
       } else if (e.key.toLowerCase() === 'i') {
         setIsAiExpanded(true);
         setIsOverviewExpanded(false);
-        e.preventDefault();
-      } else if (e.key === 'ArrowDown' && !isAiExpanded && !isOverviewExpanded) {
-        setIsAiExpanded(true);
-        setIsOverviewExpanded(false);
-        e.preventDefault();
-      } else if (e.key === 'ArrowUp' && !isAiExpanded && !isOverviewExpanded) {
-        setIsOverviewExpanded(true);
-        setIsAiExpanded(false);
         e.preventDefault();
       }
     };

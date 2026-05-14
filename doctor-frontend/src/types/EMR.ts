@@ -1,3 +1,10 @@
+export interface ComplaintRow {
+  id: string;
+  complaint: string;
+  severity?: string;
+  duration?: string;
+}
+
 export interface PrescriptionRow {
   id: string;
   medicineId?: string;
@@ -27,6 +34,7 @@ export interface PrescriptionTemplate {
 export interface EMRState {
   abdmCareContextId?: string;
   patientInfo: string;
+  complaints: ComplaintRow[];
   vitals: {
     bloodPressure: string;
     pulse: string;

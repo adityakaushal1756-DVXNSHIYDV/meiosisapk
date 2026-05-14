@@ -118,7 +118,8 @@ export function SidePanel({ appointment, onClose, accessLevel = 'full' }: SidePa
   const statusLabel = isActive ? 'Active' : (appointment.status ?? 'Completed');
   const dateRange   = `${fmtDate(appointment.startDate)}${appointment.endDate ? ` → ${fmtDate(appointment.endDate)}` : ''}`;
 
-  const hasNotes = canSeeNotes && !!(appointment.chiefComplaint || appointment.notes || appointment.plan);
+  const apt = appointment; // alias for brevity
+  const hasNotes = canSeeNotes && !!(apt.chiefComplaints?.length || apt.chiefComplaint || apt.notes || apt.plan);
 
   return (
     <div
@@ -275,8 +276,29 @@ export function SidePanel({ appointment, onClose, accessLevel = 'full' }: SidePa
               📋 Clinical Notes
             </p>
             <div className="space-y-3">
-              {appointment.chiefComplaint && (
-                <NoteRow label="CHIEF COMPLAINT"        value={appointment.chiefComplaint} />
+              {/* ── Chief Complaints (structured, one per line) ── */}
+              {appointment.chiefComplaints && appointment.chiefComplaints.length > 0 ? (
+                <div className="flex gap-3 py-4 border-t border-white/5">
+                  <span className="w-[160px] flex-shrink-0 pt-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-mist/55">
+                    Chief Complaint{appointment.chiefComplaints.length > 1 ? 's' : ''}
+                  </span>
+                  <div className="flex-1 flex flex-col gap-2">
+                    {appointment.chiefComplaints.map((c, idx) => (
+                      <div key={idx} className="flex items-center gap-2.5">
+                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c.severity === 'SEVERE' ? '#EF4444' : c.severity === 'MILD' ? '#F97316' : '#22C55E' }} />
+                        <span className="text-[13px] leading-6 text-white/80 flex-1">{c.text}</span>
+                        {c.severity && c.severity !== 'LOW' && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md" style={{ background: c.severity === 'SEVERE' ? 'rgba(239,68,68,0.12)' : 'rgba(249,115,22,0.12)', color: c.severity === 'SEVERE' ? '#EF4444' : '#F97316' }}>{c.severity}</span>
+                        )}
+                        {c.duration && (
+                          <span className="text-[11px] text-mist/55 italic">{c.duration}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : appointment.chiefComplaint && (
+                <NoteRow label="CHIEF COMPLAINT" value={appointment.chiefComplaint} />
               )}
               {appointment.notes && (
                 <NoteRow label="DIAGNOSIS / ASSESSMENT" value={appointment.notes} />

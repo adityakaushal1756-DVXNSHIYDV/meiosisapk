@@ -25,6 +25,12 @@ export interface MedicationEntry {
   ongoing?: boolean;
 }
 
+export interface ComplaintEntry {
+  text: string;
+  severity?: string;
+  duration?: string;
+}
+
 export interface AppointmentEntry {
   id: string;
   date: string;
@@ -39,6 +45,9 @@ export interface AppointmentEntry {
   endDate?: string;
   durationDays?: number;
   adherenceScore?: number;
+  /** Structured array — one entry per chief complaint */
+  chiefComplaints?: ComplaintEntry[];
+  /** Legacy: single flat string (backward-compat) */
   chiefComplaint?: string;
   plan?: string;
   vitals?: {
@@ -58,4 +67,5 @@ export interface AppointmentEntry {
   isNote?: boolean;
   noteText?: string;
 }
+
 

@@ -76,7 +76,7 @@ const MedicalCalendar = lazy(() =>
 import type { DoctorCompletedAppointment } from "../hooks/useDoctorAnalytics";
 import { Appointment } from "../types/Appointment";
 import { Patient } from "../types/Patient";
-import { EMRState, PrescriptionTemplate } from "../types/EMR";
+import { EMRState, PrescriptionTemplate, ComplaintRow } from "../types/EMR";
 import { DailySchedule } from "../components/Schedule/ScheduleDayEditor";
 import type { EmrShareRequest } from "../hooks/useEmrShareNotifications";
 
@@ -200,6 +200,9 @@ interface DashboardProps {
   ) => void;
   onAddPrescriptionRow: () => void;
   onRemovePrescriptionRow: (id: string) => void;
+  onComplaintChange: (id: string, field: keyof ComplaintRow, value: string) => void;
+  onAddComplaintRow: () => void;
+  onRemoveComplaintRow: (id: string) => void;
   onApplyTemplate: (templateId: string) => void;
   onSaveTemplate: () => boolean;
   onDeleteTemplates: (templateIds: string[]) => void;
@@ -231,6 +234,8 @@ interface DashboardProps {
   onPrescriptionLayoutChange: (mode: 'classic' | 'wide') => void;
   autoPrintEnabled: boolean;
   onAutoPrintEnabledChange: (enabled: boolean) => void;
+  dynamicEmrExpansion: boolean;
+  onDynamicEmrExpansionChange: (enabled: boolean) => void;
   followUpStack: Array<{ patientId: string; name: string; meiosisId: string; timestamp: number }>;
   onClearFollowUp: (patientId: string) => void;
 }
@@ -790,6 +795,9 @@ export default function Dashboard(props: DashboardProps) {
     onPrescriptionChange,
     onAddPrescriptionRow,
     onRemovePrescriptionRow,
+    onComplaintChange,
+    onAddComplaintRow,
+    onRemoveComplaintRow,
     onApplyTemplate,
     onSaveTemplate,
     onDeleteTemplates,
@@ -822,6 +830,8 @@ export default function Dashboard(props: DashboardProps) {
     onPrescriptionLayoutChange,
     autoPrintEnabled,
     onAutoPrintEnabledChange,
+    dynamicEmrExpansion,
+    onDynamicEmrExpansionChange,
   } = props;
 
   const isSyncingAny = isSyncingQueue || isSyncingPatients || isSyncingAnalytics;
@@ -1680,6 +1690,34 @@ export default function Dashboard(props: DashboardProps) {
                     <div className="mt-4 p-3 rounded-xl bg-sky-400/5 border border-sky-400/10 text-[10px] text-sky-300 leading-relaxed">
                       * Highlighted pages show the Singular Singularity. Unchecked pages will default to the Space Warp engine for visual continuity.
                     </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-wire/8 bg-slate-950/20 p-4 mt-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="text-sm font-semibold text-white">
+                        Dynamic EMR Expansion
+                      </div>
+                      <div className="mt-1 text-xs text-mist">
+                        Sections expand inwards for better focus when clicked.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onDynamicEmrExpansionChange(!dynamicEmrExpansion)}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full border-2 transition-all duration-300 ${
+                        dynamicEmrExpansion 
+                          ? "bg-neon/20 border-neon shadow-[0_0_12px_rgba(82,255,157,0.3)]" 
+                          : "bg-slate-900 border-white/10"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-gradient-to-b from-white to-slate-200 shadow-lg transition-transform duration-300 ${
+                          dynamicEmrExpansion ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
                   </div>
                 </div>
 
@@ -3406,7 +3444,10 @@ export default function Dashboard(props: DashboardProps) {
             onFieldChange={onEmrFieldChange}
             onVitalChange={onVitalChange}
             onPrescriptionChange={onPrescriptionChange}
+            onComplaintChange={onComplaintChange}
             onAddPrescriptionRow={onAddPrescriptionRow}
+            onAddComplaintRow={onAddComplaintRow}
+            onRemoveComplaintRow={onRemoveComplaintRow}
             onRemovePrescriptionRow={onRemovePrescriptionRow}
             onApplyTemplate={onApplyTemplate}
             onSaveTemplate={onSaveTemplate}
@@ -3415,6 +3456,7 @@ export default function Dashboard(props: DashboardProps) {
               onNavChange(key as NavKey);
               onCloseEmrComposer();
             }}
+            dynamicEmrExpansion={dynamicEmrExpansion}
           />
         ) : (
           <EMRBuilder
@@ -3436,6 +3478,9 @@ export default function Dashboard(props: DashboardProps) {
             onPrescriptionChange={onPrescriptionChange}
             onAddPrescriptionRow={onAddPrescriptionRow}
             onRemovePrescriptionRow={onRemovePrescriptionRow}
+            onComplaintChange={onComplaintChange}
+            onAddComplaintRow={onAddComplaintRow}
+            onRemoveComplaintRow={onRemoveComplaintRow}
             onApplyTemplate={onApplyTemplate}
             onSaveTemplate={onSaveTemplate}
             onSaveEMR={onSaveEMR}

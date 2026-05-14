@@ -10,6 +10,7 @@ interface MedicineAutocompleteProps {
   placeholder?: string;
   className?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  autoFocus?: boolean;
 }
 
 export function MedicineAutocomplete({
@@ -18,7 +19,8 @@ export function MedicineAutocomplete({
   onSelect,
   placeholder = "Medicine name",
   className = "",
-  onKeyDown
+  onKeyDown,
+  autoFocus
 }: MedicineAutocompleteProps) {
   const [query, setQuery]     = useState(value);
   const [results, setResults] = useState<MedicineDBRecord[]>([]);
@@ -203,6 +205,7 @@ export function MedicineAutocomplete({
           computePos();
         }}
         onKeyDown={onKeyDown}
+        autoFocus={autoFocus}
         placeholder={placeholder}
       />
       {loading && (
