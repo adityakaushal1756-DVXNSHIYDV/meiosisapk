@@ -119,7 +119,7 @@ export function SidePanel({ appointment, onClose, accessLevel = 'full' }: SidePa
   const dateRange   = `${fmtDate(appointment.startDate)}${appointment.endDate ? ` → ${fmtDate(appointment.endDate)}` : ''}`;
 
   const apt = appointment; // alias for brevity
-  const hasNotes = canSeeNotes && !!(apt.chiefComplaints?.length || apt.chiefComplaint || apt.notes || apt.plan);
+  const hasNotes = canSeeNotes && !!(apt.chiefComplaints?.length || apt.chiefComplaint || apt.symptoms || apt.notes || apt.plan);
 
   return (
     <div
@@ -243,31 +243,6 @@ export function SidePanel({ appointment, onClose, accessLevel = 'full' }: SidePa
             <p className="mt-3.5 text-center text-[10px] italic text-mist/40">Note: Brand names are provided for representation/understanding only and do not act as a formal prescription or recommendation.</p>
           </div>
         )}
-        {/* ── Vitals ── */}
-        {canSeeVitals && (
-          <div className="border-b border-white/[0.07] px-8 py-6">
-            <p className="mb-4 text-[13px] font-bold uppercase tracking-[0.14em] text-white/90">
-              🩺 Vitals
-            </p>
-            <div className="grid grid-cols-3 gap-2.5">
-              {([
-                { label: 'BLOOD PRESSURE', value: vitals.bloodPressure },
-                { label: 'HEART RATE',     value: vitals.pulse         },
-                { label: 'TEMPERATURE',    value: vitals.temperature   },
-                { label: 'SPO2',           value: vitals.spo2          },
-                { label: 'HEIGHT',         value: vitals.height        },
-                { label: 'WEIGHT',         value: vitals.weight        },
-              ] as const).map(({ label, value }) => (
-                <div key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4 py-3">
-                  <p className="text-[9px] font-medium uppercase tracking-[0.16em] text-mist/55">{label}</p>
-                  <p className={`mt-1 text-[13px] font-semibold ${value ? 'text-white' : 'text-mist/35'}`}>
-                    {value || 'N/A'}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* ── Clinical Notes ── */}
         {hasNotes && (
@@ -275,36 +250,81 @@ export function SidePanel({ appointment, onClose, accessLevel = 'full' }: SidePa
             <p className="mb-4 text-[13px] font-bold uppercase tracking-[0.14em] text-white/90">
               📋 Clinical Notes
             </p>
-            <div className="space-y-3">
-              {/* ── Chief Complaints (structured, one per line) ── */}
-              {appointment.chiefComplaints && appointment.chiefComplaints.length > 0 ? (
-                <div className="flex gap-3 py-4 border-t border-white/5">
-                  <span className="w-[160px] flex-shrink-0 pt-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-mist/55">
-                    Chief Complaint{appointment.chiefComplaints.length > 1 ? 's' : ''}
-                  </span>
-                  <div className="flex-1 flex flex-col gap-2">
-                    {appointment.chiefComplaints.map((c, idx) => (
-                      <div key={idx} className="flex items-center gap-2.5">
-                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c.severity === 'SEVERE' ? '#EF4444' : c.severity === 'MILD' ? '#F97316' : '#22C55E' }} />
-                        <span className="text-[13px] leading-6 text-white/80 flex-1">{c.text}</span>
-                        {c.severity && c.severity !== 'LOW' && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md" style={{ background: c.severity === 'SEVERE' ? 'rgba(239,68,68,0.12)' : 'rgba(249,115,22,0.12)', color: c.severity === 'SEVERE' ? '#EF4444' : '#F97316' }}>{c.severity}</span>
-                        )}
-                        {c.duration && (
-                          <span className="text-[11px] text-mist/55 italic">{c.duration}</span>
-                        )}
+            <div className="space-y-10">
+              {/* ── Symptoms Section ── */}
+              {(appointment.chiefComplaints && appointment.chiefComplaints.length > 0) || (appointment.chiefComplaint || appointment.symptoms) ? (
+                <div className="relative">
+                  <div className="mb-6">
+                    <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-neon/60 pl-1">Symptom Profile</h4>
+                  </div>
+                  
+                  {/* Flow Line */}
+                  <div className="absolute left-[23px] top-[48px] bottom-0 w-[2px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent z-0" />
+
+                  <div className="space-y-5 relative z-10">
+                    {appointment.chiefComplaints && appointment.chiefComplaints.length > 0 ? (
+                      appointment.chiefComplaints.map((c, idx) => (
+                        <div key={idx} className="flex items-center gap-5 group transition-all">
+                          <div className="w-5 h-5 rounded-full border-2 border-[#0d1520] flex items-center justify-center relative flex-shrink-0" 
+                            style={{ background: c.severity === 'SEVERE' ? '#EF4444' : c.severity === 'MILD' ? '#F97316' : '#22C55E' }}>
+                            <div className="absolute inset-0 rounded-full animate-ping opacity-20" 
+                              style={{ background: c.severity === 'SEVERE' ? '#EF4444' : c.severity === 'MILD' ? '#F97316' : '#22C55E' }} />
+                          </div>
+                          <div className="flex-1 flex items-center justify-between bg-white/[0.03] border border-white/[0.06] rounded-2xl px-6 py-4 transition-all group-hover:bg-white/[0.05] group-hover:border-white/[0.1]">
+                            <span className="text-[16px] font-bold text-white/90">{c.text}</span>
+                            <div className="flex items-center gap-3">
+                              {c.severity && c.severity !== 'LOW' && (
+                                <span className="text-[10px] font-black px-2.5 py-1 rounded-md uppercase tracking-wider" 
+                                  style={{ background: c.severity === 'SEVERE' ? '#EF4444' : '#F97316', color: '#000' }}>
+                                  {c.severity}
+                                </span>
+                              )}
+                              {c.duration && (
+                                <span className="text-[12px] text-mist/40 italic font-medium">{c.duration}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex items-center gap-5">
+                         <div className="w-5 h-5 rounded-full border-2 border-[#0d1520] bg-neon flex items-center justify-center flex-shrink-0" />
+                         <div className="flex-1 bg-white/[0.03] border border-white/[0.06] rounded-2xl px-6 py-4">
+                           <span className="text-[16px] font-bold text-white/90">{appointment.chiefComplaint || appointment.symptoms}</span>
+                         </div>
                       </div>
-                    ))}
+                    )}
                   </div>
                 </div>
-              ) : appointment.chiefComplaint && (
-                <NoteRow label="CHIEF COMPLAINT" value={appointment.chiefComplaint} />
-              )}
-              {appointment.notes && (
-                <NoteRow label="DIAGNOSIS / ASSESSMENT" value={appointment.notes} />
-              )}
-              {appointment.plan && appointment.plan !== appointment.notes && (
-                <NoteRow label="TREATMENT PLAN"         value={appointment.plan} />
+              ) : null}
+
+              {/* ── Conclusion Section ── */}
+              {(appointment.diagnosis || appointment.notes || appointment.plan) && (
+                <div className="space-y-6">
+                  <div className="pl-1">
+                    <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-neon/60">Clinical Conclusion</h4>
+                  </div>
+                  <div className="grid grid-cols-1 gap-5">
+                    {appointment.diagnosis && (
+                      <div className="rounded-2xl border border-neon/20 bg-neon/[0.06] p-8 shadow-[0_0_40px_rgba(0,255,163,0.06)]">
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-neon mb-4">Assessment / Diagnosis</p>
+                        <p className="text-[20px] font-bold text-white leading-snug tracking-tight">{appointment.diagnosis}</p>
+                      </div>
+                    )}
+                    {appointment.notes && (
+                      <div className="rounded-2xl border border-sky/20 bg-sky/[0.06] p-7">
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-sky mb-4">Notes / Advice</p>
+                        <p className="text-[16px] font-medium text-white/90 leading-relaxed whitespace-pre-wrap">{appointment.notes}</p>
+                      </div>
+                    )}
+                    {appointment.plan && (
+                      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-7">
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-mist/60 mb-4">Treatment Plan</p>
+                        <p className="text-[16px] font-medium text-white/90 leading-relaxed">{appointment.plan}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -337,20 +357,28 @@ export function SidePanel({ appointment, onClose, accessLevel = 'full' }: SidePa
           </div>
         )}
 
-        {/* ── Adherence ── */}
-        {accessLevel === 'full' && appointment.adherenceScore !== undefined && (
-          <div className="border-b border-white/[0.07] px-5 py-4">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/80">
-              📊 Adherence
+        {/* ── Vitals (Moved to Bottom) ── */}
+        {canSeeVitals && (
+          <div className="border-t border-white/[0.07] px-8 py-8">
+            <p className="mb-6 text-[11px] font-black uppercase tracking-[0.25em] text-neon/60 pl-1">
+              Vital Metrics
             </p>
-            <p className="mb-2 text-[12px] text-mist/65">
-              {appointment.adherenceScore}% compliance over last 30 days
-            </p>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-              <div
-                className="h-full rounded-full bg-neon/70 transition-all"
-                style={{ width: `${Math.min(appointment.adherenceScore, 100)}%` }}
-              />
+            <div className="grid grid-cols-3 gap-3">
+              {([
+                { label: 'BLOOD PRESSURE', value: vitals.bloodPressure },
+                { label: 'HEART RATE',     value: vitals.pulse         },
+                { label: 'TEMPERATURE',    value: vitals.temperature   },
+                { label: 'SPO2',           value: vitals.spo2          },
+                { label: 'HEIGHT',         value: vitals.height        },
+                { label: 'WEIGHT',         value: vitals.weight        },
+              ] as const).map(({ label, value }) => (
+                <div key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] px-5 py-4">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-mist/40">{label}</p>
+                  <p className={`mt-1 text-[15px] font-bold ${value ? 'text-white/90' : 'text-white/20'}`}>
+                    {value || 'N/A'}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         )}

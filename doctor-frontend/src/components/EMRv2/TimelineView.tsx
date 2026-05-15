@@ -122,8 +122,9 @@ function extractComplaintsFromNote(note: string): Array<{ text: string; severity
     let severity: string | undefined;
     let duration: string | undefined;
     parts.slice(1).forEach(p => {
-      if (p.startsWith('severity:')) severity = p.slice(9);
-      if (p.startsWith('duration:')) duration = p.slice(9);
+      const part = p.trim();
+      if (part.startsWith('severity:')) severity = part.slice(9).trim();
+      if (part.startsWith('duration:')) duration = part.slice(9).trim();
     });
     return { text, severity, duration };
   });
@@ -137,6 +138,8 @@ function extractMetrics(note: string): string {
   }
   const assessment = extractFromNote(note, 'Assessment: ');
   if (assessment) return assessment.slice(0, 24);
+  const complaints = extractFromNote(note, 'Chief Complaint: ');
+  if (complaints) return complaints.slice(0, 24);
   return 'Consultation';
 }
 
@@ -212,9 +215,10 @@ function buildTimelineData(data: any): AppointmentEntry[] {
       chiefComplaints: extractComplaintsFromNote(rx.doctorNote || ''),
       chiefComplaint:  extractFromNote(rx.doctorNote || '', 'Chief Complaint: '), // legacy fallback
       severity:   rx.severity || extractFromNote(rx.doctorNote || '', 'Severity: '),
+      diagnosis:  extractFromNote(rx.doctorNote || '', 'Assessment: '),
       plan:       extractFromNote(rx.doctorNote || '', 'Plan: '),
-      notes:      extractFromNote(rx.doctorNote || '', 'Plan: ')
-                    ?? extractFromNote(rx.doctorNote || '', 'Assessment: '),
+      notes:      extractFromNote(rx.doctorNote || '', 'Added Note: ') 
+                    ?? extractFromNote(rx.doctorNote || '', 'Subjective: '),
       vitals:     extractVitals(rx.doctorNote || ''),
       labs: (rxLabs || []).map((lr: any) => ({
         id:     lr.id,

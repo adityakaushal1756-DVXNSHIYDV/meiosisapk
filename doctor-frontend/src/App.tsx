@@ -384,9 +384,16 @@ function DoctorWorkspace() {
         setAccessLevel(lvl);
       }
 
+      const extractAll = (note: string, prefix: string): string[] => {
+        return (note || '').split('\n')
+          .filter((l: string) => l.startsWith(prefix))
+          .map((l: string) => l.slice(prefix.length).trim())
+          .filter(Boolean);
+      };
+
       const extract = (note: string, prefix: string): string | undefined => {
-        const line = (note || '').split('\n').find((l: string) => l.startsWith(prefix));
-        return line ? line.slice(prefix.length).trim() || undefined : undefined;
+        const found = extractAll(note, prefix);
+        return found.length ? found.join('\n') : undefined;
       };
 
       const prescriptions = Array.isArray(data.prescriptions) ? data.prescriptions : [];
@@ -405,7 +412,10 @@ function DoctorWorkspace() {
         mode: 'In-person' as const,
         status: (rx.status === 'ACTIVE' || rx.status === 'COMPLETED') ? 'Completed' as const : 'Cancelled' as const,
         purpose: rx.title || 'Consultation',
-        symptoms:  extract(rx.doctorNote || '', 'Subjective: '),
+        symptoms:  [
+          ...extractAll(rx.doctorNote || '', 'Chief Complaint: '),
+          extract(rx.doctorNote || '', 'Subjective: ')
+        ].filter(Boolean).join(', ') || undefined,
         diagnosis: extract(rx.doctorNote || '', 'Assessment: '),
         medications: (rx.items || []).map((item: any) => ({
           medicineId: item.medicineId,
@@ -1637,6 +1647,10 @@ function DoctorWorkspace() {
         .filter(c => c.complaint.trim())
         .map(c => `${c.complaint}${c.duration ? ` (${c.duration})` : ''}`)
         .join(', ') || savedEmr.symptoms || undefined,
+      chiefComplaints: savedEmr.complaints
+        .filter(c => c.complaint.trim())
+        .map(c => ({ text: c.complaint.trim(), severity: c.severity, duration: c.duration })),
+      chiefComplaint: savedEmr.complaints[0]?.complaint || undefined,
       diagnosis:   savedEmr.diagnosis   || undefined,
       medications: savedEmr.prescriptionRows
         .filter(r => r.medicineName.trim())

@@ -38,6 +38,56 @@ function MetaTile({
   );
 }
 
+interface NoteSection {
+  label: string;
+  value: string;
+  isComplaint?: boolean;
+  severity?: string;
+  duration?: string;
+}
+
+function parseDoctorNote(note: string): NoteSection[] {
+  if (!note?.trim()) return [];
+  const PREFIXES = [
+    { prefix: 'Chief Complaint: ', label: 'Chief Complaint' },
+    { prefix: 'Subjective: ',      label: 'Subjective'      },
+    { prefix: 'Assessment: ',      label: 'Assessment'      },
+    { prefix: 'Added Note: ',      label: 'Added Note'      },
+    { prefix: 'Severity: ',        label: 'Severity'        },
+    { prefix: 'Plan: ',            label: 'Plan'            },
+    { prefix: 'Vitals \u2014 ',    label: 'Vitals'          },
+  ];
+  const sections: NoteSection[] = [];
+  note.split('\n').forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    for (const { prefix, label } of PREFIXES) {
+      if (trimmed.startsWith(prefix)) {
+        const raw = trimmed.slice(prefix.length).trim();
+        if (label === 'Chief Complaint') {
+          const parts = raw.split(' | ');
+          const text = parts[0] || raw;
+          let severity: string | undefined;
+          let duration: string | undefined;
+          parts.slice(1).forEach(p => {
+            const part = p.trim();
+            if (part.startsWith('severity:')) severity = part.slice(9).trim();
+            if (part.startsWith('duration:')) duration = part.slice(9).trim();
+          });
+          sections.push({ label, value: text.trim(), isComplaint: true, severity, duration });
+        } else {
+          const existing = sections.find(s => s.label === label && !s.isComplaint);
+          if (existing) existing.value += ' ' + raw;
+          else sections.push({ label, value: raw });
+        }
+        return;
+      }
+    }
+    if (sections.length > 0) sections[sections.length - 1].value += ' ' + trimmed;
+  });
+  return sections.filter(s => s.value.trim());
+}
+
 interface PrescriptionDetailDrawerProps {
   prescription: Prescription | null;
   isOpen: boolean;
@@ -224,8 +274,95 @@ export function PrescriptionDetailDrawer({ prescription, isOpen, onClose }: Pres
                     <p className="mb-4 text-[13px] font-bold uppercase tracking-[0.14em] text-white/90">
                       📋 Clinical Notes
                     </p>
-                    <div className="text-sm text-white/80 leading-relaxed">
-                      {prescription.doctorNote}
+                    <div className="space-y-8">
+                      {(() => {
+                        const sections = parseDoctorNote(prescription.doctorNote);
+                        const complaints = sections.filter(s => s.isComplaint);
+                        const others = sections.filter(s => !s.isComplaint);
+
+                        return (
+                          <>
+                            {/* ── Symptoms Section ── */}
+                            {complaints.length > 0 && (
+                              <div className="relative">
+                                <div className="mb-4 pl-1">
+                                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-neon/40">Symptom Profile</h4>
+                                </div>
+                                
+                                {/* Flow Line */}
+                                <div className="absolute left-[13px] top-[32px] bottom-0 w-[1.5px] bg-gradient-to-b from-neon/40 via-neon/10 to-transparent z-0" />
+
+                                <div className="space-y-4 relative z-10">
+                                  {complaints.map((section, idx) => {
+                                    const isSevere = section.severity === 'SEVERE';
+                                    const isMild = section.severity === 'MILD';
+                                    const sevColor = isSevere ? '#EF4444' : isMild ? '#F97316' : '#22C55E';
+                                    const sevBg = isSevere ? 'rgba(239,68,68,0.06)' : isMild ? 'rgba(249,115,22,0.06)' : 'rgba(255,255,255,0.02)';
+                                    const sevBorder = isSevere ? 'rgba(239,68,68,0.15)' : isMild ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.05)';
+
+                                    return (
+                                      <div key={idx} className="rounded-xl border p-3.5 transition-all" 
+                                        style={{ background: sevBg, borderColor: sevBorder }}>
+                                        <div className="flex items-center gap-3">
+                                          <div className="w-3.5 h-3.5 rounded-full border-2 border-ink flex items-center justify-center relative flex-shrink-0" style={{ background: sevColor }}>
+                                            <div className="absolute inset-0 rounded-full animate-ping opacity-20" style={{ background: sevColor }} />
+                                          </div>
+                                          <span className="text-[13.5px] leading-relaxed text-white/90 flex-1 font-bold">{section.value}</span>
+                                          {section.severity && (
+                                            <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
+                                              style={{ background: sevColor, color: '#000' }}>
+                                              {section.severity}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* ── Conclusion Section ── */}
+                            {others.length > 0 && (
+                              <div className="space-y-6">
+                                <div className="pt-4 pl-1">
+                                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-neon/40">Clinical Conclusion</h4>
+                                </div>
+                                <div className="grid grid-cols-1 gap-3">
+                                  {others.map((section, idx) => {
+                                    const isAssessment = section.label === 'Assessment';
+                                    const isAddedNote = section.label === 'Added Note';
+                                    
+                                    let cardStyle = "bg-white/[0.02] border-white/[0.06]";
+                                    let labelStyle = "text-neon/70";
+                                    let valueStyle = "text-white/90";
+
+                                    if (isAssessment) {
+                                      cardStyle = "bg-neon/[0.05] border-neon/20 shadow-[0_0_20px_rgba(0,255,163,0.03)]";
+                                      labelStyle = "text-neon font-black";
+                                      valueStyle = "text-white font-bold text-[15px]";
+                                    } else if (isAddedNote) {
+                                      cardStyle = "bg-sky/[0.05] border-sky/20";
+                                      labelStyle = "text-sky font-black";
+                                    }
+
+                                    return (
+                                      <div key={idx} className={`rounded-2xl border p-5 transition-all ${cardStyle}`}>
+                                        <p className={`text-[9px] font-bold uppercase tracking-[0.2em] mb-2 ${labelStyle}`}>
+                                          {section.label}
+                                        </p>
+                                        <p className={`leading-relaxed text-[13.5px] ${valueStyle}`}>
+                                          {section.value}
+                                        </p>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}

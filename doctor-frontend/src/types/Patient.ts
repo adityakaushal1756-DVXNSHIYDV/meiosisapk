@@ -85,6 +85,7 @@ export interface PatientPastAppointment {
   severity?: string;
   purpose: string;
   chiefComplaint?: string;
+  chiefComplaints?: Array<{ text: string; severity?: string; duration?: string }>;
   // Rich EMR fields — populated when saved from the EMR builder
   symptoms?: string;
   diagnosis?: string;

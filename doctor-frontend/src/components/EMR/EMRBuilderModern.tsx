@@ -33,6 +33,8 @@ import { NavKey } from "../../components/Sidebar";
 const SYMPTOM_SUGGESTIONS = [
   { name: "Fever", severity: "SEVERE" },
   { name: "Persistent Cough", severity: "MILD" },
+  { name: "Chest Pain", severity: "SEVERE" },
+  { name: "Shortness of Breath", severity: "SEVERE" },
   { name: "Tension Headache", severity: "LOW" },
   { name: "Severe Fatigue", severity: "SEVERE" },
   { name: "Morning Nausea", severity: "MILD" },
@@ -40,7 +42,15 @@ const SYMPTOM_SUGGESTIONS = [
   { name: "Chills & Rigors", severity: "SEVERE" },
   { name: "Mild Dizziness", severity: "LOW" },
   { name: "Sore Throat", severity: "MILD" },
+  { name: "Joint Pain", severity: "MILD" },
+  { name: "Abdominal Cramps", severity: "MILD" },
+  { name: "Skin Rash", severity: "LOW" },
   { name: "Loss of Appetite", severity: "LOW" },
+  { name: "Blurred Vision", severity: "SEVERE" },
+  { name: "Muscle Weakness", severity: "MILD" },
+  { name: "Night Sweats", severity: "SEVERE" },
+  { name: "Runny Nose", severity: "LOW" },
+  { name: "Dry Mouth", severity: "LOW" },
 ];
 
 import { MedicineAutocomplete } from "./MedicineAutocomplete";
@@ -640,8 +650,8 @@ function Panel({
 
   return (
     <div
-      className={`relative flex flex-col min-h-0 transition-[flex-grow,opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[flex-grow,transform] ${
-        isFocused ? "z-40" : "z-10"
+      className={`relative flex flex-row items-start gap-6 min-h-0 transition-[flex-grow,opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[flex-grow,transform] ${
+        isFocused ? "z-[60]" : "z-10"
       }`}
       style={{
         flexGrow: isFocused ? 6 : isOtherFocused ? 0.3 : 1,
@@ -671,15 +681,20 @@ function Panel({
           <div className="px-4 pb-4 overflow-y-auto scroll-skin flex-1 min-h-0 no-scrollbar">
             {children}
           </div>
-          {isFocused && assistingTags && assistingTags.length > 0 && (
-            <div className="w-52 shrink-0 border-l border-white/5 bg-white/[0.02] overflow-y-auto no-scrollbar animate-in fade-in slide-in-from-right-4 duration-300">
-              <div className="p-3">
-                <FloatingAssistingTags tags={assistingTags} onSelect={onTagSelect} />
-              </div>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Detached Assisting Tags */}
+      {isFocused && assistingTags && assistingTags.length > 0 && (
+        <div className="w-64 shrink-0 max-h-[420px] overflow-y-auto no-scrollbar py-2 px-3">
+          <div className="flex flex-col gap-3">
+            <div className="px-1 py-1">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/35">Suggestions</span>
+            </div>
+            <FloatingAssistingTags tags={assistingTags} onSelect={onTagSelect} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -712,14 +727,13 @@ function SeverityPicker({
           <div key={o} className="relative flex-1 flex">
             {isActive && (
               <motion.div
-                layout
                 layoutId={layoutId}
                 className="absolute inset-0 rounded-full"
                 style={{
                   background: colors[o],
                   boxShadow: `0 0 15px ${colors[o]}44`,
                 }}
-                transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.25 }}
               />
             )}
             <button
@@ -747,9 +761,9 @@ function FloatingAssistingTags({
   onSelect?: (name: string) => void 
 }) {
   const themes: Record<string, string> = {
-    LOW: "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-sky-400/40 hover:bg-sky-950/30 hover:text-sky-300 shadow-lg",
-    MILD: "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-sky-400/40 hover:bg-sky-950/30 hover:text-sky-300 shadow-lg",
-    SEVERE: "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-sky-400/40 hover:bg-sky-950/30 hover:text-sky-300 shadow-lg",
+    LOW: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-green-500/30 hover:bg-green-500/5 hover:text-green-400 shadow-sm",
+    MILD: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-orange-500/30 hover:bg-orange-500/5 hover:text-orange-400 shadow-sm",
+    SEVERE: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-red-500/30 hover:bg-red-500/5 hover:text-red-400 shadow-sm",
   };
 
   const dotColors: Record<string, string> = {
@@ -761,9 +775,16 @@ function FloatingAssistingTags({
   return (
     <div className="w-full flex flex-col gap-2">
       {tags.map((tag, idx) => (
-        <button
-          key={idx}
+        <motion.button
+          key={tag.name}
           type="button"
+          initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={{ 
+            duration: 0.4, 
+            delay: idx * 0.04,
+            ease: [0.16, 1, 0.3, 1] 
+          }}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
@@ -775,7 +796,7 @@ function FloatingAssistingTags({
           <span className="text-[10px] font-bold tracking-[0.08em] uppercase transition-colors">
             {tag.name}
           </span>
-        </button>
+        </motion.button>
       ))}
     </div>
   );
@@ -1210,7 +1231,7 @@ export function EMRBuilderModern({
               onFocus={setFocusedPanel}
               dynamicEmrExpansion={dynamicEmrExpansion}
               action={
-                <SeverityPicker value={severity} onChange={setSeverity} />
+                <SeverityPicker value={severity} onChange={setSeverity} layoutId="assessment-severity" />
               }
             >
               <div className="space-y-3">

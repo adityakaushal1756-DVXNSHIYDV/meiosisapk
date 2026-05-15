@@ -173,29 +173,6 @@ export function TimelineSidePanel({ entry, isOpen, onClose }: TimelineSidePanelP
               </section>
             )}
 
-            {/* Vitals Grid */}
-            {!entry.isNote && (
-              <section>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-white mb-6 flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-sky" /> Consultation Vitals
-                  </h3>
-                  <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-                      {[
-                          { label: 'BP', value: entry.vitals?.bloodPressure, icon: 'Pulse' },
-                          { label: 'HR', value: entry.vitals?.pulse, icon: 'Beats' },
-                          { label: 'TMP', value: entry.vitals?.temperature, icon: 'Thermo' },
-                          { label: 'O2', value: entry.vitals?.spo2, icon: 'Oxy' },
-                          { label: 'HT', value: entry.vitals?.height, icon: 'Cm' },
-                          { label: 'WT', value: entry.vitals?.weight, icon: 'Kg' },
-                      ].map(v => (
-                          <div key={v.label} className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center">
-                              <p className="text-[9px] font-semibold text-mist/40 uppercase mb-2">{v.label}</p>
-                              <p className="text-sm font-bold text-white">{v.value || 'NIL'}</p>
-                          </div>
-                      ))}
-                  </div>
-              </section>
-            )}
 
             {/* Deep Clinical Analysis */}
             {!entry.isNote && (entry.chiefComplaint || entry.notes || entry.plan) && (
@@ -208,6 +185,30 @@ export function TimelineSidePanel({ entry, isOpen, onClose }: TimelineSidePanelP
                   {entry.notes && <ClinicalNoteRow label="Assessment / Diagnosis" value={entry.notes} />}
                   {entry.plan && <ClinicalNoteRow label="Treatment Plan" value={entry.plan} />}
                 </div>
+              </section>
+            )}
+
+            {/* Vitals Grid (Moved to Bottom) */}
+            {!entry.isNote && (
+              <section className="pt-4 border-t border-white/5">
+                  <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-neon/60 mb-6 flex items-center gap-2">
+                      <Activity className="w-4 h-4 text-neon" /> Consultation Vitals
+                  </h3>
+                  <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                      {[
+                          { label: 'BP', value: entry.vitals?.bloodPressure, icon: 'Pulse' },
+                          { label: 'HR', value: entry.vitals?.pulse, icon: 'Beats' },
+                          { label: 'TMP', value: entry.vitals?.temperature, icon: 'Thermo' },
+                          { label: 'O2', value: entry.vitals?.spo2, icon: 'Oxy' },
+                          { label: 'HT', value: entry.vitals?.height, icon: 'Cm' },
+                          { label: 'WT', value: entry.vitals?.weight, icon: 'Kg' },
+                      ].map(v => (
+                          <div key={v.label} className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] flex flex-col items-center transition-all hover:bg-white/[0.05]">
+                              <p className="text-[9px] font-black text-mist/40 uppercase mb-2 tracking-widest">{v.label}</p>
+                              <p className="text-sm font-bold text-white/90">{v.value || '—'}</p>
+                          </div>
+                      ))}
+                  </div>
               </section>
             )}
 

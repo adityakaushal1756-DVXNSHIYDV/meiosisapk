@@ -39,6 +39,7 @@ export interface AppointmentEntry {
   doctor: string;
   metrics: string;
   severity?: 'critical' | 'high' | 'mild' | 'low';
+  diagnosis?: string;
   notes?: string;
   status?: string;
   startDate?: string;
