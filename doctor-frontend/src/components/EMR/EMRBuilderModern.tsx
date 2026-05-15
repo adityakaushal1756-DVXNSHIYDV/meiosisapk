@@ -30,31 +30,63 @@ import {
 import { Patient } from "../../types/Patient";
 import { NavKey } from "../../components/Sidebar";
 
-const SYMPTOM_SUGGESTIONS = [
-  { name: "Fever", severity: "SEVERE" },
-  { name: "Persistent Cough", severity: "MILD" },
-  { name: "Chest Pain", severity: "SEVERE" },
-  { name: "Shortness of Breath", severity: "SEVERE" },
-  { name: "Tension Headache", severity: "LOW" },
-  { name: "Severe Fatigue", severity: "SEVERE" },
-  { name: "Morning Nausea", severity: "MILD" },
-  { name: "General Body Ache", severity: "MILD" },
-  { name: "Chills & Rigors", severity: "SEVERE" },
-  { name: "Mild Dizziness", severity: "LOW" },
-  { name: "Sore Throat", severity: "MILD" },
-  { name: "Joint Pain", severity: "MILD" },
-  { name: "Abdominal Cramps", severity: "MILD" },
-  { name: "Skin Rash", severity: "LOW" },
-  { name: "Loss of Appetite", severity: "LOW" },
-  { name: "Blurred Vision", severity: "SEVERE" },
-  { name: "Muscle Weakness", severity: "MILD" },
-  { name: "Night Sweats", severity: "SEVERE" },
-  { name: "Runny Nose", severity: "LOW" },
-  { name: "Dry Mouth", severity: "LOW" },
-];
-
 import { MedicineAutocomplete } from "./MedicineAutocomplete";
+import { SymptomAutocomplete } from "./SymptomAutocomplete";
 import { HoverRevealSidebar } from "../HoverRevealSidebar";
+import { apiUrl, getAuthHeader } from "../../lib/api";
+
+const ASSESSMENT_TAGS = [
+  { name: "Diabetes Mellitus", severity: "MILD" },
+  { name: "Hypertension", severity: "MILD" },
+  { name: "Tuberculosis", severity: "SEVERE" },
+  { name: "Dengue Fever", severity: "SEVERE" },
+  { name: "Typhoid", severity: "SEVERE" },
+  { name: "Malaria", severity: "SEVERE" },
+  { name: "Bronchial Asthma", severity: "MILD" },
+  { name: "COPD", severity: "SEVERE" },
+  { name: "Viral Gastroenteritis", severity: "MILD" },
+  { name: "Urinary Tract Infection", severity: "LOW" },
+  { name: "Iron Deficiency Anaemia", severity: "LOW" },
+  { name: "Hypothyroidism", severity: "LOW" },
+  { name: "Hyperthyroidism", severity: "MILD" },
+  { name: "Rheumatoid Arthritis", severity: "MILD" },
+  { name: "Osteoarthritis", severity: "LOW" },
+  { name: "Coronary Artery Disease", severity: "SEVERE" },
+  { name: "Migraine", severity: "MILD" },
+  { name: "GERD / Gastritis", severity: "LOW" },
+  { name: "PCOS", severity: "LOW" },
+  { name: "Chronic Kidney Disease", severity: "SEVERE" },
+  { name: "Fatty Liver (NAFLD)", severity: "LOW" },
+  { name: "Allergic Rhinitis", severity: "LOW" },
+  { name: "Sciatica", severity: "MILD" },
+  { name: "Cervical Spondylosis", severity: "LOW" },
+  { name: "Psoriasis", severity: "MILD" },
+  { name: "Atopic Dermatitis", severity: "LOW" },
+  { name: "Major Depression", severity: "SEVERE" },
+  { name: "Generalized Anxiety", severity: "MILD" },
+  { name: "Chikungunya", severity: "MILD" },
+  { name: "Amoebiasis", severity: "MILD" },
+  { name: "Bacterial Pneumonia", severity: "SEVERE" },
+  { name: "Jaundice (Hepatitis)", severity: "SEVERE" },
+  { name: "Peptic Ulcer", severity: "MILD" },
+  { name: "Haemorrhoids", severity: "LOW" },
+  { name: "Varicose Veins", severity: "LOW" },
+  { name: "Appendicitis", severity: "SEVERE" },
+  { name: "Cataract", severity: "LOW" },
+  { name: "Stroke (CVA)", severity: "SEVERE" },
+  { name: "Leptospirosis", severity: "SEVERE" },
+  { name: "Scrub Typhus", severity: "SEVERE" },
+  { name: "Leprosy", severity: "MILD" },
+  { name: "Cholera", severity: "SEVERE" },
+  { name: "Filariasis", severity: "MILD" },
+  { name: "Gout", severity: "MILD" },
+  { name: "Diverticulitis", severity: "MILD" },
+  { name: "BPH", severity: "LOW" },
+  { name: "Anorectal Abscess", severity: "SEVERE" },
+  { name: "Epilepsy", severity: "SEVERE" },
+  { name: "Parkinson's Disease", severity: "MILD" },
+  { name: "Glaucoma", severity: "MILD" },
+];
 
 export type Severity = "LOW" | "MILD" | "SEVERE";
 
@@ -87,7 +119,7 @@ interface EMRBuilderModernProps {
     field: keyof PrescriptionRow,
     value: string,
   ) => void;
-  onAddPrescriptionRow: (initialValue?: string) => void;
+  onAddPrescriptionRow: (initialValue?: string, pattern?: any) => void;
   onRemovePrescriptionRow: (id: string) => void;
   onApplyTemplate: (templateId: string) => void;
   onApplyComplaintTemplate?: (templateId: string) => void;
@@ -162,6 +194,49 @@ function injectStyles() {
 
 
 /* ── Vital pill ──────────────────────────────────────────── */
+function SuggestionTag({
+  name,
+  reason,
+  severity = "LOW",
+  onClick,
+}: {
+  name: string;
+  reason?: string;
+  severity?: "LOW" | "MILD" | "SEVERE";
+  onClick: (name: string) => void;
+}) {
+  return (
+    <motion.button
+      whileHover={{ scale: 1.02, y: -1 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={() => onClick(name)}
+      className="group relative flex items-center gap-2 rounded-xl border border-wire/10 bg-white/[0.03] px-3 py-2 transition-all hover:border-sky-400/30 hover:bg-sky-400/[0.05]"
+    >
+      <div className="flex flex-col items-start gap-0.5">
+        <div className="flex items-center gap-2">
+          <div
+            className={`h-1.5 w-1.5 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.5)] ${
+              severity === "SEVERE"
+                ? "bg-red-400 shadow-red-400/40"
+                : severity === "MILD"
+                  ? "bg-amber-400 shadow-amber-400/40"
+                  : "bg-sky-400 shadow-sky-400/40"
+            }`}
+          />
+          <span className="text-[10px] font-bold tracking-[0.08em] uppercase text-white/90">
+            {name}
+          </span>
+        </div>
+        {reason && (
+          <span className="pl-3.5 text-[9px] font-medium text-mist/60 group-hover:text-sky-400/70 transition-colors">
+            {reason}
+          </span>
+        )}
+      </div>
+    </motion.button>
+  );
+}
+
 function VitalPill({
   label,
   value,
@@ -241,10 +316,12 @@ function ModernPrescriptionRow({
   row,
   onChange,
   onRemove,
+  context = "",
 }: {
   row: PrescriptionRow;
   onChange: (id: string, field: keyof PrescriptionRow, value: string) => void;
   onRemove: (id: string) => void;
+  context?: string;
 }) {
   const currentPattern = isValidPattern(row.frequency) ? row.frequency : "1000";
   const currentCount = currentPattern.split("").filter((b) => b === "1").length;
@@ -342,35 +419,18 @@ function ModernPrescriptionRow({
           value={row.medicineName}
           onChange={(val) => onChange(row.id, "medicineName", val)}
           onSelect={(med) => {
-            onChange(row.id, "medicineId", String(med.id));
-            onChange(row.id, "identifier_brand", med.identifier_brand);
-            onChange(row.id, "generic_name", med.generic_name);
-            if (med.substance_identifier)
-              onChange(
-                row.id,
-                "substance_identifier",
-                med.substance_identifier,
-              );
-            if (med.route_of_administration)
-              onChange(
-                row.id,
-                "route_of_administration",
-                med.route_of_administration,
-              );
-            if (med.dose_form) onChange(row.id, "dose_form", med.dose_form);
-            if (med.therapeutic_role)
-              onChange(row.id, "therapeutic_role", med.therapeutic_role);
+            onChange(row.id, "medicineName", `${med.generic_name.toUpperCase()} (${med.brand_name})`);
+            onChange(row.id, "medicineId", med.id);
+            if (med.generic_name) onChange(row.id, "generic_name", med.generic_name);
+            if (med.identifier_brand) onChange(row.id, "identifier_brand", med.identifier_brand);
+            if (med.substance_identifier) onChange(row.id, "substance_identifier", med.substance_identifier);
+            if (med.route_of_administration) onChange(row.id, "route_of_administration", med.route_of_administration);
+            if (med.dose_form_label || med.dose_form) onChange(row.id, "dose_form", med.dose_form_label || med.dose_form || "");
+            if (med.therapeutic_role) onChange(row.id, "therapeutic_role", med.therapeutic_role);
             if (med.iupac_name) onChange(row.id, "iupac_name", med.iupac_name);
-            if (med.molecular_formula)
-              onChange(row.id, "molecular_formula", med.molecular_formula);
+            if (med.molecular_formula) onChange(row.id, "molecular_formula", med.molecular_formula);
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Tab") {
-              e.preventDefault();
-              setFusedMode(true);
-              setTimeout(() => fusedInputRef.current?.focus(), 0);
-            }
-          }}
+          context={context}
           placeholder="Medicine name"
         />
         {fusedMode ? (
@@ -578,20 +638,26 @@ function ModernComplaintRow({
   row,
   onChange,
   onRemove,
+  suggestions = [],
 }: {
   row: ComplaintRow;
-  onChange: (id: string, field: keyof ComplaintRow, value: string) => void;
+  onChange: (id: string, field: keyof ComplaintRow, value: any) => void;
   onRemove: (id: string) => void;
+  suggestions?: any[];
 }) {
+  const [showAutocomplete, setShowAutocomplete] = useState(false);
+  
   return (
-    <div className="flex items-center gap-2 border-b border-white/[0.04] last:border-0 py-2 group">
-      <div className="flex-1 min-w-0">
-        <input
-          autoFocus
-          className="input-shell w-full py-1.5 text-sm font-medium border-transparent focus:border-sky-400/30"
-          value={row.complaint}
-          onChange={(e) => onChange(row.id, "complaint", e.target.value)}
-          placeholder="Complaint (e.g. Fever, Headache...)"
+    <div className="group flex items-center gap-4 py-2 border-b border-white/[0.03] last:border-0">
+      <div className="flex-1 min-w-0 relative">
+        <SymptomAutocomplete
+          value={String(row.complaint || '')}
+          onChange={(val) => onChange(row.id, "complaint", String(val || ''))}
+          onSelect={(val) => onChange(row.id, "complaint", String(val || ''))}
+          suggestions={suggestions}
+          placeholder="Complaint"
+          full={true}
+          className="bg-transparent border-none p-0 focus:ring-0 text-white placeholder:text-white/20 text-sm w-full"
         />
       </div>
 
@@ -634,6 +700,7 @@ function Panel({
   dynamicEmrExpansion,
   assistingTags,
   onTagSelect,
+  noGrow = false,
 }: {
   title: string;
   action?: ReactNode;
@@ -642,20 +709,22 @@ function Panel({
   focusedPanel?: string | null;
   onFocus?: (id: string) => void;
   dynamicEmrExpansion?: boolean;
-  assistingTags?: Array<{ name: string; severity: string }>;
+  assistingTags?: Array<{ name: string; severity?: string; reason?: string; pattern?: any }>;
   onTagSelect?: (name: string) => void;
+  noGrow?: boolean;
 }) {
   const isFocused = dynamicEmrExpansion && panelId !== undefined && focusedPanel === panelId;
   const isOtherFocused = dynamicEmrExpansion && panelId !== undefined && focusedPanel !== null && focusedPanel !== panelId;
 
   return (
     <div
-      className={`relative flex flex-row items-start gap-6 min-h-0 transition-[flex-grow,opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[flex-grow,transform] ${
+      className={`relative flex flex-row items-start gap-6 min-h-0 transition-[max-height,opacity,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[max-height,transform] ${
         isFocused ? "z-[60]" : "z-10"
       }`}
       style={{
-        flexGrow: isFocused ? 6 : isOtherFocused ? 0.3 : 1,
-        flexShrink: isOtherFocused ? 1 : 0,
+        flexGrow: 0,
+        flexShrink: 0,
+        maxHeight: isFocused ? '70vh' : '40vh',
         opacity: isOtherFocused ? 0.45 : 1,
         transform: isFocused ? 'scale(1.002)' : 'scale(1)',
       }}
@@ -671,14 +740,14 @@ function Panel({
         style={{ overflow: 'hidden' }}
         onClick={() => dynamicEmrExpansion && panelId && onFocus?.(panelId)}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-3 py-2.5 shrink-0">
           <span className="text-[12px] font-semibold uppercase tracking-wider text-white/50">
             {title}
           </span>
           {action}
         </div>
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          <div className="px-4 pb-4 overflow-y-auto scroll-skin flex-1 min-h-0 no-scrollbar">
+          <div className="px-3 pb-3 overflow-y-auto scroll-skin flex-1 min-h-0 no-scrollbar">
             {children}
           </div>
         </div>
@@ -757,13 +826,13 @@ function FloatingAssistingTags({
   tags, 
   onSelect 
 }: { 
-  tags: Array<{ name: string; severity: string }>; 
+  tags: Array<{ name: string; severity?: string; reason?: string; pattern?: any }>; 
   onSelect?: (name: string) => void 
 }) {
   const themes: Record<string, string> = {
-    LOW: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-green-500/30 hover:bg-green-500/5 hover:text-green-400 shadow-sm",
-    MILD: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-orange-500/30 hover:bg-orange-500/5 hover:text-orange-400 shadow-sm",
-    SEVERE: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-red-500/30 hover:bg-red-500/5 hover:text-red-400 shadow-sm",
+    LOW: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-green-500/30 hover:bg-green-500/5 hover:text-green-400",
+    MILD: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-orange-500/30 hover:bg-orange-500/5 hover:text-orange-400",
+    SEVERE: "border-white/5 bg-white/[0.03] text-mist/60 hover:border-red-500/30 hover:bg-red-500/5 hover:text-red-400",
   };
 
   const dotColors: Record<string, string> = {
@@ -773,31 +842,48 @@ function FloatingAssistingTags({
   };
 
   return (
-    <div className="w-full flex flex-col gap-2">
-      {tags.map((tag, idx) => (
-        <motion.button
-          key={tag.name}
-          type="button"
-          initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ 
-            duration: 0.4, 
-            delay: idx * 0.04,
-            ease: [0.16, 1, 0.3, 1] 
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect?.(tag.name);
-          }}
-          className={`flex items-center gap-3 px-4 py-2 rounded-full border transition-all duration-300 group whitespace-nowrap active:scale-95 ${themes[tag.severity] || ""}`}
-        >
-          <div className={`h-1.5 w-1.5 rounded-full shrink-0 transition-transform group-hover:scale-125 ${dotColors[tag.severity] || "bg-mist"}`} />
-          <span className="text-[10px] font-bold tracking-[0.08em] uppercase transition-colors">
-            {tag.name}
-          </span>
-        </motion.button>
-      ))}
+    <div className="w-full flex flex-col gap-2.5">
+      {tags.map((tagData, idx) => {
+        const isObj = typeof tagData === 'object' && tagData !== null;
+        const name = isObj ? tagData.name : String(tagData);
+        const severity = isObj ? (tagData.severity || 'LOW') : 'LOW';
+        const reason = isObj ? tagData.reason : undefined;
+
+        return (
+          <motion.button
+            key={name + idx}
+            type="button"
+            initial={{ opacity: 0, x: -32, filter: "blur(6px)" }}
+            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            transition={{ 
+              duration: 0.5, 
+              delay: idx * 0.06,
+              ease: [0.16, 1, 0.3, 1] 
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect?.(name);
+            }}
+            className={`relative flex flex-col items-start gap-1 px-5 py-3 rounded-2xl border transition-all duration-300 group active:scale-95 shadow-[0_4px_15px_rgba(0,0,0,0.3)] ${themes[severity] || ""}`}
+          >
+            <div className="flex items-center gap-3">
+              <div className={`h-1.5 w-1.5 rounded-full shrink-0 transition-transform group-hover:scale-125 ${dotColors[severity] || "bg-mist"}`} />
+              <span className="text-[11px] font-bold tracking-[0.08em] uppercase transition-colors text-white/80 group-hover:text-inherit">
+                {name}
+              </span>
+            </div>
+            
+            {reason && (
+              <span className="pl-4.5 text-[9px] font-medium uppercase tracking-[0.15em] text-white/15 transition-colors group-hover:text-inherit/30">
+                {reason}
+              </span>
+            )}
+            
+            <div className="absolute inset-0 rounded-2xl bg-white/[0.01] group-hover:bg-transparent transition-colors" />
+          </motion.button>
+        );
+      })}
     </div>
   );
 }
@@ -840,6 +926,170 @@ export function EMRBuilderModern({
   const [severity, setSeverity] = useState<Severity>("LOW");
   const [minimized, setMinimized] = useState(false);
   const [focusedPanel, setFocusedPanel] = useState<string | null>(null);
+  const [symptomSuggestions, setSymptomSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
+  const [assessmentSuggestions, setAssessmentSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
+  const [medicineSuggestions, setMedicineSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
+  const [labSuggestions, setLabSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
+
+  // 1. Initial Load of Global/Doctor Stats
+  useEffect(() => {
+    const fetchInitial = async (type: string, setter: any, defaults: any[] = []) => {
+      try {
+        const r = await fetch(apiUrl(`/intel/suggestions?type=${type}`), { headers: getAuthHeader() });
+        const data = await r.json();
+        if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+          if (data.allEqual && defaults.length > 0) {
+            setter(defaults);
+          } else {
+            setter(data.suggestions.map((s: any) => {
+              if (typeof s === 'string') return { name: s, severity: 'LOW' };
+              return { 
+                name: s.name, 
+                reason: s.reason, 
+                pattern: s.pattern, // Preserve pattern
+                severity: 'LOW' 
+              };
+            }));
+          }
+        } else if (defaults.length > 0) {
+          setter(defaults);
+        }
+      } catch (err) {
+        console.warn(`[EMR] Initial ${type} suggestions failed:`, err);
+        if (defaults.length > 0) setter(defaults);
+      }
+    };
+
+    fetchInitial('symptom', setSymptomSuggestions);
+    fetchInitial('lab', setLabSuggestions);
+    fetchInitial('assessment', setAssessmentSuggestions, ASSESSMENT_TAGS);
+    fetchInitial('medicine', setMedicineSuggestions);
+  }, []);
+
+  // 2. AI Differential & Personalized Assessment Effect
+  useEffect(() => {
+    const symptomList = emr.complaints.map(c => c.complaint.trim()).filter(Boolean);
+    if (symptomList.length === 0) return;
+
+    const timer = setTimeout(async () => {
+      let aiSugs: string[] = [];
+      let personalSugs: string[] = [];
+
+      // A. Fetch AI Differential with Patient Context
+      try {
+        const r = await fetch(apiUrl('/intel/differential'), {
+          method: 'POST',
+          headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            symptoms: symptomList,
+            patientContext: {
+              age: patient.age,
+              gender: patient.gender,
+              vitals: emr.vitals // Current vitals from the form
+            }
+          })
+        });
+        const data = await r.json();
+        if (Array.isArray(data.suggestions)) aiSugs = data.suggestions;
+      } catch (err) {
+        console.error('[EMR] AI Differential failed:', err);
+      }
+
+      // B. Fetch Personalized Assessments (Historical Edges: Symptoms -> Assessment)
+      try {
+        const context = symptomList.join(',');
+        const r = await fetch(apiUrl(`/intel/suggestions?type=assessment&context=${encodeURIComponent(context)}`), { 
+          headers: getAuthHeader() 
+        });
+        const data = await r.json();
+        // Only use if scores are not all equal (meaning we have actual relation data)
+        if (Array.isArray(data.suggestions) && !data.allEqual) {
+          personalSugs = data.suggestions;
+        }
+      } catch (err) {
+        console.warn('[EMR] Personalized assessment fetch failed:', err);
+      }
+
+      // C. Merge results (Historical first for personalization)
+      if (personalSugs.length > 0 || aiSugs.length > 0) {
+        const uniqueNames = new Set();
+        const combined = [];
+
+        // Add personal suggestions first
+        for (const s of personalSugs) {
+          const name = typeof s === 'object' ? s.name : s;
+          if (!uniqueNames.has(name)) {
+            uniqueNames.add(name);
+            combined.push(typeof s === 'object' ? { ...s, severity: 'MILD' } : { name: s, severity: 'MILD' });
+          }
+        }
+
+        // Add AI suggestions next
+        for (const s of aiSugs) {
+          const name = typeof s === 'object' ? s.name : s;
+          if (!uniqueNames.has(name)) {
+            uniqueNames.add(name);
+            combined.push(typeof s === 'object' ? { ...s, severity: 'MILD' } : { name: s, severity: 'MILD' });
+          }
+        }
+
+        if (combined.length > 0) {
+          setAssessmentSuggestions(combined as any);
+        }
+      }
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [emr.complaints]);
+
+  // 3. Contextual Medicine & Lab suggestions
+  useEffect(() => {
+    const context = [
+      ...emr.complaints.map(c => c.complaint),
+      emr.diagnosis
+    ].filter(Boolean).join(',');
+
+    if (!context) return;
+
+    const timer = setTimeout(async () => {
+      // Refresh medicine suggestions
+      fetch(apiUrl(`/intel/suggestions?type=medicine&context=${encodeURIComponent(context)}`), { headers: getAuthHeader() })
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+            // Only update if not all equal (to prefer existing or default)
+            if (!data.allEqual) {
+              setMedicineSuggestions(data.suggestions.map((s: any) => {
+                const isObj = typeof s === 'object' && s !== null;
+                return { 
+                  name: isObj ? s.name : String(s), 
+                  reason: isObj ? s.reason : undefined, 
+                  pattern: isObj ? s.pattern : undefined,
+                  severity: 'LOW' 
+                };
+              }));
+            }
+          }
+        });
+
+      // Refresh lab suggestions
+      fetch(apiUrl(`/intel/suggestions?type=lab&context=${encodeURIComponent(context)}`), { headers: getAuthHeader() })
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+            if (!data.allEqual) {
+              setLabSuggestions(data.suggestions.map((s: any) => ({ 
+                name: s.name, 
+                reason: s.reason, 
+                severity: 'LOW' 
+              })));
+            }
+          }
+        });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [emr.complaints, emr.diagnosis]);
 
   const LEFT_PANELS = ["complaint", "assessment", "addednote"];
   const RIGHT_PANELS = ["vitals", "prescription", "labreports"];
@@ -857,7 +1107,56 @@ export function EMRBuilderModern({
 
   /* ── Keyboard Shortcuts ── */
   useEffect(() => {
+    const PANEL_ORDER = ["complaint", "assessment", "addednote", "vitals", "prescription", "labreports"];
+
+    const focusInputInPanel = (panelId: string) => {
+      setTimeout(() => {
+        let selector = "";
+        switch (panelId) {
+          case "complaint": selector = 'input[placeholder*="Complaint"]'; break;
+          case "assessment": selector = 'textarea[placeholder*="assessment"]'; break;
+          case "addednote": selector = 'textarea[placeholder*="Additional clinical note"]'; break;
+          case "vitals": selector = 'input[placeholder="BP"]'; break;
+          case "prescription": selector = 'input[placeholder*="Medicine name"]'; break;
+          case "labreports": selector = 'textarea[placeholder*="lab reports"]'; break;
+        }
+        if (selector) {
+          const el = document.querySelectorAll(selector);
+          if (el.length > 0) (el[0] as HTMLElement).focus();
+        }
+      }, 60);
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // Section Navigation
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const activeEl = document.activeElement as HTMLTextAreaElement | HTMLInputElement;
+        const isInput = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA");
+
+        // If in textarea, only navigate if at the edge
+        if (isInput && activeEl.tagName === "TEXTAREA") {
+          if (e.key === "ArrowDown" && activeEl.selectionEnd < activeEl.value.length) return;
+          if (e.key === "ArrowUp" && activeEl.selectionStart > 0) return;
+        }
+
+        e.preventDefault();
+        const currentIndex = focusedPanel ? PANEL_ORDER.indexOf(focusedPanel) : -1;
+        let nextIndex = currentIndex;
+
+        if (e.key === "ArrowDown") {
+          nextIndex = (currentIndex + 1) % PANEL_ORDER.length;
+        } else {
+          nextIndex = currentIndex <= 0 ? PANEL_ORDER.length - 1 : currentIndex - 1;
+        }
+
+        const nextPanel = PANEL_ORDER[nextIndex];
+        setFocusedPanel(nextPanel);
+        focusInputInPanel(nextPanel);
+        return;
+      }
+
       // Use ']' as a trigger for new rows
       if (e.key === "]" && focusedPanel) {
         if (focusedPanel === "complaint") {
@@ -1013,7 +1312,7 @@ export function EMRBuilderModern({
       >
         {/* ── Top action bar ── */}
         <div
-          className="flex items-center gap-1.5 flex-wrap px-4 py-2 border-b border-wire/8 shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 flex-wrap px-3 py-1.5 border-b border-wire/8 shrink-0 cursor-pointer"
           onClick={() => setFocusedPanel(null)}
         >
           {/* Consultation controls — hidden when opened from records */}
@@ -1142,7 +1441,7 @@ export function EMRBuilderModern({
         >
           {/* ── Left panel ── */}
           <div 
-            className={`flex flex-col border-r border-wire/8 px-4 py-4 gap-4 overflow-y-auto overflow-x-visible scroll-skin transition-[opacity,transform,flex] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] relative min-h-0 ${isLeftFocused ? 'z-30' : 'z-10'}`}
+            className={`flex flex-col border-r border-wire/8 px-3 py-3 gap-3 overflow-y-auto overflow-x-visible scroll-skin transition-[opacity,transform,flex] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] relative min-h-0 ${isLeftFocused ? 'z-30' : 'z-10'}`}
             onClick={(e) => {
               if (e.target === e.currentTarget) setFocusedPanel(null);
             }}
@@ -1154,7 +1453,7 @@ export function EMRBuilderModern({
           >
             {/* Patient name strip */}
             {patientName && (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-wire/8 bg-white/[0.03] px-4 py-2.5">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-wire/8 bg-white/[0.03] px-3 py-2">
                 <span className="text-sm font-semibold text-white">
                   {patientName}
                 </span>
@@ -1171,14 +1470,15 @@ export function EMRBuilderModern({
               focusedPanel={focusedPanel}
               onFocus={setFocusedPanel}
               dynamicEmrExpansion={dynamicEmrExpansion}
-              assistingTags={SYMPTOM_SUGGESTIONS}
+              assistingTags={Array.isArray(symptomSuggestions) ? symptomSuggestions : []}
               onTagSelect={(name) => {
                 // If the last row is empty, use it. Otherwise add new.
-                const lastRow = emr.complaints[emr.complaints.length - 1];
+                const complaints = Array.isArray(emr.complaints) ? emr.complaints : [];
+                const lastRow = complaints.length > 0 ? complaints[complaints.length - 1] : null;
                 if (lastRow && !lastRow.complaint) {
-                  onComplaintChange(lastRow.id, "complaint", name);
+                  onComplaintChange(lastRow.id, "complaint", String(name));
                 } else {
-                  onAddComplaintRow(name);
+                  onAddComplaintRow(String(name));
                 }
               }}
             >
@@ -1200,6 +1500,7 @@ export function EMRBuilderModern({
                       row={row}
                       onChange={onComplaintChange}
                       onRemove={onRemoveComplaintRow}
+                      suggestions={symptomSuggestions}
                     />
                   ))}
                 </div>
@@ -1230,6 +1531,12 @@ export function EMRBuilderModern({
               focusedPanel={focusedPanel}
               onFocus={setFocusedPanel}
               dynamicEmrExpansion={dynamicEmrExpansion}
+              assistingTags={Array.isArray(assessmentSuggestions) ? assessmentSuggestions : []}
+              onTagSelect={(name) => {
+                const current = String(emr.diagnosis || "");
+                const separator = current.trim() ? ", " : "";
+                onFieldChange("diagnosis", current.trim() + separator + String(name));
+              }}
               action={
                 <SeverityPicker value={severity} onChange={setSeverity} layoutId="assessment-severity" />
               }
@@ -1266,7 +1573,7 @@ export function EMRBuilderModern({
 
           {/* ── Right panel ── */}
           <div 
-            className={`flex flex-col px-4 py-4 gap-4 overflow-y-auto overflow-x-visible scroll-skin transition-[opacity,transform,flex] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] relative min-h-0 ${isRightFocused ? 'z-30' : 'z-10'}`}
+            className={`flex flex-col px-3 py-3 gap-3 overflow-y-auto overflow-x-visible scroll-skin transition-[opacity,transform,flex] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] relative min-h-0 ${isRightFocused ? 'z-30' : 'z-10'}`}
             onClick={(e) => {
               if (e.target === e.currentTarget) setFocusedPanel(null);
             }}
@@ -1283,6 +1590,7 @@ export function EMRBuilderModern({
               focusedPanel={focusedPanel}
               onFocus={setFocusedPanel}
               dynamicEmrExpansion={dynamicEmrExpansion}
+              noGrow={true}
             >
               <div className="flex flex-wrap gap-2">
                 <VitalPill
@@ -1337,6 +1645,13 @@ export function EMRBuilderModern({
               focusedPanel={focusedPanel}
               onFocus={setFocusedPanel}
               dynamicEmrExpansion={dynamicEmrExpansion}
+              assistingTags={Array.isArray(medicineSuggestions) ? medicineSuggestions : []}
+              onTagSelect={(name) => {
+                const suggestions = Array.isArray(medicineSuggestions) ? medicineSuggestions : [];
+                const sug = suggestions.find((s: any) => (typeof s === 'object' ? s.name : s) === name);
+                const pattern = typeof sug === 'object' ? sug?.pattern : undefined;
+                onAddPrescriptionRow(String(name), pattern);
+              }}
             >
               <div>
                 {/* Column headers — mirrors flex layout of each row */}
@@ -1353,13 +1668,17 @@ export function EMRBuilderModern({
                   </div>
                 )}
                 {/* Rows */}
-                <div>
+                <div className="max-h-[320px] overflow-y-auto scroll-skin pr-1">
                   {emr.prescriptionRows.map((row) => (
                     <ModernPrescriptionRow
                       key={row.id}
                       row={row}
                       onChange={onPrescriptionChange}
                       onRemove={onRemovePrescriptionRow}
+                      context={[
+                        ...(Array.isArray(emr.complaints) ? emr.complaints.map(c => String(c.complaint || '')) : []),
+                        String(emr.diagnosis || '')
+                      ].filter(Boolean).join(',')}
                     />
                   ))}
                 </div>
@@ -1389,6 +1708,12 @@ export function EMRBuilderModern({
               focusedPanel={focusedPanel}
               onFocus={setFocusedPanel}
               dynamicEmrExpansion={dynamicEmrExpansion}
+              assistingTags={labSuggestions}
+              onTagSelect={(name) => {
+                const current = emr.labTests || "";
+                const separator = current.trim() ? ", " : "";
+                onFieldChange("labTests", current.trim() + separator + name);
+              }}
               action={
                 <button
                   type="button"

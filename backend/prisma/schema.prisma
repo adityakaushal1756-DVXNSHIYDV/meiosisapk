@@ -102,6 +102,9 @@ model Doctor {
   remoteCommands     RemoteCommand[]
   hpNotes            HPNote[]
   staff              Staff[]
+  clinicalIntelStats ClinicalIntelStat[]
+  clinicalIntelEdges ClinicalIntelEdge[]
+  aiSuggestionCaches ClinicalAiSuggestionCache[]
 }
 
 model RemoteCommand {
@@ -547,4 +550,60 @@ model PatientAccessLog {
 
   @@index([patientId])
   @@index([doctorId])
+}
+
+model ClinicalIntelStat {
+  id        String   @id @default(cuid())
+  doctorId  String
+  itemType  String   // 'symptom', 'medicine', 'assessment', 'diagnosis', 'lab'
+  itemName  String   // normalized free-text name
+  itemId    String?  // entityId if available
+  score     Int      @default(0)
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, itemType, itemName])
+  @@index([doctorId, itemType])
+}
+
+model ClinicalIntelEdge {
+  id        String   @id @default(cuid())
+  doctorId  String
+  fromType  String
+  fromName  String
+  toType    String
+  toName    String
+  weight    Int      @default(0)
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, fromType, fromName, toType, toName])
+  @@index([doctorId, fromType, fromName])
+}
+
+model ClinicalAiSuggestionCache {
+  id           String   @id @default(cuid())
+  doctorId     String
+  symptomsHash String   // hash of normalized symptoms
+  suggestions  Json     // AI generated differential tags
+  createdAt    DateTime @default(now())
+  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, symptomsHash])
+}
+
+model ClinicalSymptom {
+  id           String   @id @default(cuid())
+  symptom_name String   @unique
+  category     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("clinical_symptoms")
+}
+
+model ExistingSymptom {
+  hpo_id       String @id
+  symptom_name String
+  synonyms     String?
+
+  @@map("Symptoms")
 }

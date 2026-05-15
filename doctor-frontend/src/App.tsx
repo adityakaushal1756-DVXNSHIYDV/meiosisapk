@@ -1510,12 +1510,18 @@ function DoctorWorkspace() {
     }));
   };
 
-  const handleAddPrescriptionRow = (initialValue?: string) => {
+  const handleAddPrescriptionRow = (initialValue?: string, pattern?: any) => {
     setEmr((current) => ({ 
       ...current, 
       prescriptionRows: [
         ...current.prescriptionRows, 
-        { ...createEmptyRow(Date.now()), medicineName: typeof initialValue === 'string' ? initialValue : '' }
+        { 
+          ...createEmptyRow(Date.now()), 
+          medicineName: typeof initialValue === 'string' ? initialValue : '',
+          dose: pattern?.dose || '',
+          frequency: pattern?.frequency || '',
+          duration: pattern?.duration || '',
+        }
       ] 
     }));
   };

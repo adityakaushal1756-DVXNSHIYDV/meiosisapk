@@ -2,6 +2,8 @@ const express = require('express');
 const { randomUUID } = require('crypto');
 const prisma = require('../lib/prisma');
 const asyncHandler = require('../lib/async-handler');
+const { authMiddleware } = require('../middleware/auth-middleware');
+const intelService = require('../services/intel-service');
 
 const { parseDurationToDays } = require('../lib/parse-duration');
 const {
@@ -257,6 +259,73 @@ router.post('/', asyncHandler(async (req, res) => {
   }
 
   res.status(201).json({ ok: true, patientId: patient.id, doctorId: doctor.id, ...saved });
+
+  // ── 5. Background Intelligence Updates ──
+  // Do NOT await these so we don't block the response
+  (async () => {
+    try {
+      const doctorId = doctor.id;
+      
+      // Track Symptoms
+      const symptomList = (symptoms || '').split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+      for (const s of symptomList) {
+        await intelService.incrementStat(doctorId, 'symptom', s);
+      }
+      await intelService.trackCoOccurrences(doctorId, 'symptom', symptomList);
+
+      // Track Diagnosis (Assessment)
+      const diagnosisName = diagnosis?.trim();
+      if (diagnosisName) {
+        await intelService.incrementStat(doctorId, 'assessment', diagnosisName);
+        
+        // Symptom -> Diagnosis edges
+        for (const s of symptomList) {
+          await intelService.incrementEdge(doctorId, 'symptom', s, 'assessment', diagnosisName);
+        }
+      }
+
+      // Track Medicines
+      const medicineNames = medicines.map(m => m.medicineName).filter(Boolean);
+      for (const m of medicines) {
+        const mName = m.medicineName;
+        if (mName) {
+          await intelService.incrementStat(doctorId, 'medicine', mName, m.medicineId);
+          await intelService.incrementMedicationPattern(doctorId, mName, m.dose, m.frequency, m.duration);
+          
+          // Symptom -> Medicine edges
+          for (const s of symptomList) {
+            await intelService.incrementEdge(doctorId, 'symptom', s, 'medicine', mName);
+          }
+          
+          // Diagnosis -> Medicine edges
+          if (diagnosisName) {
+            await intelService.incrementEdge(doctorId, 'assessment', diagnosisName, 'medicine', mName);
+          }
+        }
+      }
+      await intelService.trackCoOccurrences(doctorId, 'medicine', medicineNames);
+
+      // Track Labs
+      const labList = (labTests || '').split(/[,\n]/).map(t => t.trim()).filter(Boolean);
+      for (const l of labList) {
+        await intelService.incrementStat(doctorId, 'lab', l);
+        
+        // Symptom -> Lab edges
+        for (const s of symptomList) {
+          await intelService.incrementEdge(doctorId, 'symptom', s, 'lab', l);
+        }
+        
+        // Diagnosis -> Lab edges
+        if (diagnosisName) {
+          await intelService.incrementEdge(doctorId, 'assessment', diagnosisName, 'lab', l);
+        }
+      }
+      await intelService.trackCoOccurrences(doctorId, 'lab', labList);
+
+    } catch (intelErr) {
+      console.error('[EMR] Intelligence update failed:', intelErr);
+    }
+  })();
 }));
 
 /* ─────────────────────────────────────────────────────────────

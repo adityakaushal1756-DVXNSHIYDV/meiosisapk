@@ -21,6 +21,8 @@ const gatewayRoutes = require('./routes/gateway');
 const staffRoutes = require('./routes/staff');
 const hpNotesRoutes = require('./routes/hp-notes');
 const auditRoutes = require('./routes/audit');
+const symptomsRoutes = require('./routes/symptoms');
+const intelRoutes = require('./routes/intel');
 const { getDatabaseErrorPayload, isDatabaseUnavailableError } = require('./lib/database-errors');
 const { authMiddleware } = require('./middleware/auth-middleware');
 
@@ -155,6 +157,8 @@ apiRouter.use('/queue', authMiddleware, queueRoutes);
 apiRouter.use('/staff', authMiddleware, staffRoutes);
 apiRouter.use('/hp-notes', authMiddleware, hpNotesRoutes);
 apiRouter.use('/audit', authMiddleware, auditRoutes);
+apiRouter.use('/symptoms', authMiddleware, symptomsRoutes);
+apiRouter.use('/intel', authMiddleware, intelRoutes);
 
 // Helper for root path behavior on serverless functions.
 // If someone hits /api/ directly (common in tests/health checks), return a status.
@@ -162,7 +166,6 @@ apiRouter.get('/', (req, res) => {
   res.json({ status: "API is active", path: req.baseUrl });
 });
 
-// Mount the router at BOTH /api and / to be absolutely safe on Vercel
 app.use('/api', apiRouter);
 app.use('/', apiRouter);
 

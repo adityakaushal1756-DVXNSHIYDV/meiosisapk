@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { MedicineDBRecord, searchMedicines } from '../../lib/medicineSearch';
 import { Loader } from 'lucide-react';
+import { apiUrl, getAuthHeader } from '../../lib/api';
 
 interface MedicineAutocompleteProps {
   value: string;
@@ -11,6 +12,7 @@ interface MedicineAutocompleteProps {
   className?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   autoFocus?: boolean;
+  context?: string;
 }
 
 export function MedicineAutocomplete({
@@ -20,7 +22,8 @@ export function MedicineAutocomplete({
   placeholder = "Medicine name",
   className = "",
   onKeyDown,
-  autoFocus
+  autoFocus,
+  context = ""
 }: MedicineAutocompleteProps) {
   const [query, setQuery]     = useState(value);
   const [results, setResults] = useState<MedicineDBRecord[]>([]);
@@ -95,14 +98,41 @@ export function MedicineAutocomplete({
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
+        // Fetch from master DB
         const matches = await searchMedicines(query);
-        setResults(matches);
+        
+        // Fetch from Intel engine (personalized/contextual)
+        try {
+          const intelRes = await fetch(
+            apiUrl(`/intel/suggestions?type=medicine&query=${encodeURIComponent(query)}&context=${encodeURIComponent(context)}`),
+            { headers: getAuthHeader() }
+          );
+          const intelData = await intelRes.json();
+          const intelNames = (intelData.suggestions || []).map((n: string) => n.toLowerCase());
+
+          if (intelNames.length > 0) {
+            // Boost matches that are in intel suggestions
+            const boosted = [...matches].sort((a, b) => {
+              const aInIntel = intelNames.includes(a.brand_name.toLowerCase()) || intelNames.includes(a.generic_name.toLowerCase());
+              const bInIntel = intelNames.includes(b.brand_name.toLowerCase()) || intelNames.includes(b.generic_name.toLowerCase());
+              if (aInIntel && !bInIntel) return -1;
+              if (!aInIntel && bInIntel) return 1;
+              return 0;
+            });
+            setResults(boosted);
+          } else {
+            setResults(matches);
+          }
+        } catch (intelErr) {
+          console.warn('[MedicineAutocomplete] Intel boost failed:', intelErr);
+          setResults(matches);
+        }
       } finally {
         setLoading(false);
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [query, isOpen]);
+  }, [query, isOpen, context]);
 
   const dropdown = isOpen && query.trim().length > 0 ? createPortal(
     <div

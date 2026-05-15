@@ -198,7 +198,7 @@ interface DashboardProps {
     field: keyof EMRState["prescriptionRows"][number],
     value: string,
   ) => void;
-  onAddPrescriptionRow: () => void;
+  onAddPrescriptionRow: (initialValue?: string, pattern?: any) => void;
   onRemovePrescriptionRow: (id: string) => void;
   onComplaintChange: (id: string, field: keyof ComplaintRow, value: string) => void;
   onAddComplaintRow: () => void;
@@ -3521,7 +3521,7 @@ export default function Dashboard(props: DashboardProps) {
           <StaffConsoleOverlay 
             isOpen={staffV2Open} 
             onClose={() => setStaffV2Open(false)} 
-            doctorId={CURRENT_DOCTOR.meiosisId}
+            doctorId={CURRENT_DOCTOR.id}
             showToast={showToast}
           />
         )}

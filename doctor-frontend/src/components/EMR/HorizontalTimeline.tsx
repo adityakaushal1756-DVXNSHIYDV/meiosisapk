@@ -24,20 +24,33 @@ const CARD_W = 158;
 const CARD_H_COLLAPSED = 96;
 const CARD_H_EXPANDED = 210;
 
+const SEVERITY_COLORS: Record<string, string> = {
+  LOW: '#34d399',    // Green
+  MILD: '#fbbf24',   // Amber
+  SEVERE: '#f87171', // Red
+};
+
+function getEventColor(event: TimelineEvent): string {
+  if (event.kind === 'appointment') {
+    const a = event.data as PatientPastAppointment;
+    const sev = (a.severity || 'LOW').toUpperCase();
+    return SEVERITY_COLORS[sev] || SEVERITY_COLORS.LOW;
+  }
+  return '#a78bfa'; // Default purple for labs
+}
+
 /* ─────────────────────────────────────────────────────────
    Event styling config
 ───────────────────────────────────────────────────────── */
 type Kind = TimelineEvent['kind'];
 
-const NODE_CONFIG: Record<Kind, { icon: React.ReactNode; color: string; label: string }> = {
+const NODE_CONFIG: Record<Kind, { icon: React.ReactNode; label: string }> = {
   appointment: {
     icon: <CalendarCheck2 size={11} />,
-    color: '#34d399',
     label: 'Office visit',
   },
   lab: {
     icon: <FlaskConical size={11} />,
-    color: '#a78bfa',
     label: 'Lab / Report',
   },
 };
@@ -159,6 +172,7 @@ function CardiacDotGrid() {
 ───────────────────────────────────────────────────────── */
 function RichContent({ event }: { event: TimelineEvent }) {
   const cfg = NODE_CONFIG[event.kind];
+  const color = getEventColor(event);
 
   if (isCardiac(event)) {
     return (
@@ -176,7 +190,7 @@ function RichContent({ event }: { event: TimelineEvent }) {
         </svg>
         <div className="mt-1 flex items-baseline justify-between">
           <span className="text-[8px] text-white/30 uppercase tracking-[0.15em]">ECG</span>
-          <span className="text-[13px] font-bold leading-none" style={{ color: cfg.color }}>62–180 bpm</span>
+          <span className="text-[13px] font-bold leading-none" style={{ color }}>62–180 bpm</span>
         </div>
         <CardiacDotGrid />
       </div>
@@ -228,6 +242,7 @@ interface EventCardProps {
 
 function EventCard({ event, isSelected, onSelect, cardW, cardHExpanded }: EventCardProps) {
   const cfg = NODE_CONFIG[event.kind];
+  const color = getEventColor(event);
   const title =
     event.kind === 'appointment'
       ? ((event.data as PatientPastAppointment).diagnosis || (event.data as PatientPastAppointment).purpose || (event.data as PatientPastAppointment).symptoms || 'Consultation')
@@ -248,7 +263,7 @@ function EventCard({ event, isSelected, onSelect, cardW, cardHExpanded }: EventC
       >
         <div
           className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#111111] px-3 py-2.5 shadow-xl"
-          style={{ boxShadow: `0 8px 32px rgba(0,0,0,0.35), 0 0 0 1px ${cfg.color}22` }}
+          style={{ boxShadow: `0 8px 32px rgba(0,0,0,0.35), 0 0 0 1px ${color}22` }}
         >
           <div className="flex items-center gap-1.5 mb-1 flex-shrink-0">
             <div
@@ -290,13 +305,13 @@ function EventCard({ event, isSelected, onSelect, cardW, cardHExpanded }: EventC
         <div className="flex items-center gap-1.5 mb-2 flex-shrink-0">
           <div
             className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full"
-            style={{ backgroundColor: `${cfg.color}20`, color: cfg.color }}
+            style={{ backgroundColor: `${color}20`, color }}
           >
             {cfg.icon}
           </div>
           <span
             className="flex-1 text-[9px] font-semibold uppercase tracking-[0.1em] truncate"
-            style={{ color: cfg.color }}
+            style={{ color }}
           >
             {cfg.label}
           </span>
@@ -422,12 +437,14 @@ export function HorizontalTimeline({
       <div className="flex flex-shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-3 border-b border-black/[0.05]">
         {/* Legend */}
         <div className="flex items-center gap-3">
-          {(Object.entries(NODE_CONFIG) as [Kind, typeof NODE_CONFIG[Kind]][]).map(([kind, cfg]) => (
-            <div key={kind} className="flex items-center gap-1.5">
-              <div className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: cfg.color }} />
-              <span className="text-[9px] text-[#aaa]">{cfg.label}</span>
-            </div>
-          ))}
+          <div className="flex items-center gap-1.5">
+            <div className="h-1.5 w-1.5 rounded-full bg-[#34d399]" />
+            <span className="text-[9px] text-[#aaa]">Office visit</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="h-1.5 w-1.5 rounded-full bg-[#a78bfa]" />
+            <span className="text-[9px] text-[#aaa]">Lab / Report</span>
+          </div>
         </div>
 
         {/* Zoom controls */}
@@ -575,7 +592,7 @@ export function HorizontalTimeline({
                     left: `${x - 2.5}px`,
                     width: '5px',
                     height: '5px',
-                    backgroundColor: isSelected ? '#1a1a1a' : NODE_CONFIG[event.kind].color,
+                    backgroundColor: isSelected ? '#1a1a1a' : getEventColor(event),
                     transition: 'background-color 0.2s',
                   }}
                 />
