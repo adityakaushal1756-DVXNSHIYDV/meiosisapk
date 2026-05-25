@@ -50,6 +50,7 @@ export interface AppointmentEntry {
   chiefComplaints?: ComplaintEntry[];
   /** Legacy: single flat string (backward-compat) */
   chiefComplaint?: string;
+  symptoms?: string;
   plan?: string;
   vitals?: {
     bloodPressure?: string;

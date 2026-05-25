@@ -420,7 +420,7 @@ function ModernPrescriptionRow({
           onChange={(val) => onChange(row.id, "medicineName", val)}
           onSelect={(med) => {
             onChange(row.id, "medicineName", `${med.generic_name.toUpperCase()} (${med.brand_name})`);
-            onChange(row.id, "medicineId", med.id);
+            onChange(row.id, "medicineId", String(med.id));
             if (med.generic_name) onChange(row.id, "generic_name", med.generic_name);
             if (med.identifier_brand) onChange(row.id, "identifier_brand", med.identifier_brand);
             if (med.substance_identifier) onChange(row.id, "substance_identifier", med.substance_identifier);
@@ -713,7 +713,8 @@ function Panel({
   onTagSelect?: (name: string) => void;
   noGrow?: boolean;
 }) {
-  const isFocused = dynamicEmrExpansion && panelId !== undefined && focusedPanel === panelId;
+  const isSelected = panelId !== undefined && focusedPanel === panelId;
+  const isFocused = dynamicEmrExpansion && isSelected;
   const isOtherFocused = dynamicEmrExpansion && panelId !== undefined && focusedPanel !== null && focusedPanel !== panelId;
 
   return (
@@ -738,7 +739,7 @@ function Panel({
             : "border-wire/10 bg-white/[0.02]"
         } ${!isFocused && dynamicEmrExpansion ? "hover:border-wire/20" : ""}`}
         style={{ overflow: 'hidden' }}
-        onClick={() => dynamicEmrExpansion && panelId && onFocus?.(panelId)}
+        onClick={() => panelId && onFocus?.(panelId)}
       >
         <div className="flex items-center justify-between gap-3 px-3 py-2.5 shrink-0">
           <span className="text-[12px] font-semibold uppercase tracking-wider text-white/50">
@@ -754,7 +755,7 @@ function Panel({
       </div>
 
       {/* Detached Assisting Tags */}
-      {isFocused && assistingTags && assistingTags.length > 0 && (
+      {isSelected && assistingTags && assistingTags.length > 0 && (
         <div className="w-64 shrink-0 max-h-[420px] overflow-y-auto no-scrollbar py-2 px-3">
           <div className="flex flex-col gap-3">
             <div className="px-1 py-1">
@@ -928,7 +929,7 @@ export function EMRBuilderModern({
   const [focusedPanel, setFocusedPanel] = useState<string | null>(null);
   const [symptomSuggestions, setSymptomSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
   const [assessmentSuggestions, setAssessmentSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
-  const [medicineSuggestions, setMedicineSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
+  const [medicineSuggestions, setMedicineSuggestions] = useState<Array<{ name: string; severity: string; pattern?: any; reason?: string }>>([]);
   const [labSuggestions, setLabSuggestions] = useState<Array<{ name: string; severity: string }>>([]);
 
   // 1. Initial Load of Global/Doctor Stats
@@ -972,8 +973,8 @@ export function EMRBuilderModern({
     if (symptomList.length === 0) return;
 
     const timer = setTimeout(async () => {
-      let aiSugs: string[] = [];
-      let personalSugs: string[] = [];
+      let aiSugs: (string | { name: string; [key: string]: any })[] = [];
+      let personalSugs: (string | { name: string; [key: string]: any })[] = [];
 
       // A. Fetch AI Differential with Patient Context
       try {
@@ -983,8 +984,8 @@ export function EMRBuilderModern({
           body: JSON.stringify({ 
             symptoms: symptomList,
             patientContext: {
-              age: patient.age,
-              gender: patient.gender,
+              age: patient?.age,
+              gender: patient?.gender,
               vitals: emr.vitals // Current vitals from the form
             }
           })
@@ -1137,8 +1138,8 @@ export function EMRBuilderModern({
 
         // If in textarea, only navigate if at the edge
         if (isInput && activeEl.tagName === "TEXTAREA") {
-          if (e.key === "ArrowDown" && activeEl.selectionEnd < activeEl.value.length) return;
-          if (e.key === "ArrowUp" && activeEl.selectionStart > 0) return;
+          if (e.key === "ArrowDown" && activeEl.selectionEnd !== null && activeEl.selectionEnd < activeEl.value.length) return;
+          if (e.key === "ArrowUp" && activeEl.selectionStart !== null && activeEl.selectionStart > 0) return;
         }
 
         e.preventDefault();

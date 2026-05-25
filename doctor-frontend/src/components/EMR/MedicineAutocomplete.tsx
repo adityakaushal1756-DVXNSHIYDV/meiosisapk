@@ -29,6 +29,7 @@ export function MedicineAutocomplete({
   const [results, setResults] = useState<MedicineDBRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen]   = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   // Position of the dropdown in viewport coordinates
   const [dropPos, setDropPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
@@ -102,37 +103,64 @@ export function MedicineAutocomplete({
         const matches = await searchMedicines(query);
         
         // Fetch from Intel engine (personalized/contextual)
+        let finalMatches = matches;
         try {
           const intelRes = await fetch(
             apiUrl(`/intel/suggestions?type=medicine&query=${encodeURIComponent(query)}&context=${encodeURIComponent(context)}`),
             { headers: getAuthHeader() }
           );
           const intelData = await intelRes.json();
-          const intelNames = (intelData.suggestions || []).map((n: string) => n.toLowerCase());
+          const intelNames = (intelData.suggestions || []).map((s: any) => s.name.toLowerCase());
 
           if (intelNames.length > 0) {
             // Boost matches that are in intel suggestions
-            const boosted = [...matches].sort((a, b) => {
+            finalMatches = [...matches].sort((a, b) => {
               const aInIntel = intelNames.includes(a.brand_name.toLowerCase()) || intelNames.includes(a.generic_name.toLowerCase());
               const bInIntel = intelNames.includes(b.brand_name.toLowerCase()) || intelNames.includes(b.generic_name.toLowerCase());
               if (aInIntel && !bInIntel) return -1;
               if (!aInIntel && bInIntel) return 1;
               return 0;
             });
-            setResults(boosted);
-          } else {
-            setResults(matches);
           }
         } catch (intelErr) {
           console.warn('[MedicineAutocomplete] Intel boost failed:', intelErr);
-          setResults(matches);
         }
+        setResults(finalMatches);
+        setActiveIndex(finalMatches.length > 0 ? 0 : -1);
       } finally {
         setLoading(false);
       }
-    }, 250);
+    }, 150); // Faster debounce
     return () => clearTimeout(timer);
   }, [query, isOpen, context]);
+
+  const selectItem = (med: MedicineDBRecord) => {
+    const formattedName = `${med.generic_name.toUpperCase()} (${med.brand_name})`;
+    onChange(formattedName);
+    setQuery(formattedName);
+    setIsOpen(false);
+    onSelect(med);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (onKeyDown) onKeyDown(e);
+    if (!isOpen || results.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex(prev => (prev + 1) % results.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex(prev => (prev - 1 + results.length) % results.length);
+    } else if (e.key === 'Enter') {
+      if (activeIndex >= 0) {
+        e.preventDefault();
+        selectItem(results[activeIndex]);
+      }
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
+  };
 
   const dropdown = isOpen && query.trim().length > 0 ? createPortal(
     <div
@@ -146,11 +174,12 @@ export function MedicineAutocomplete({
         maxHeight: 320,
         overflowY: 'auto',
         borderRadius: 18,
-        border:    '1px solid rgba(255,255,255,0.10)',
+        border:    '1px solid rgba(255,255,255,0.12)',
         background: '#0e1a27',
         boxShadow: '0 16px 56px rgba(0,0,0,0.85), 0 0 0 1px rgba(0,255,136,0.06)',
         backdropFilter: 'blur(20px)',
       }}
+      className="no-scrollbar"
     >
       {results.length === 0 && !loading ? (
         <div style={{ padding: '16px 14px', fontSize: 12, color: 'rgba(180,200,220,0.45)', textAlign: 'center', fontStyle: 'italic' }}>
@@ -163,11 +192,7 @@ export function MedicineAutocomplete({
             type="button"
             onMouseDown={(e) => {
               e.preventDefault(); // stop blur from firing before click
-              const formattedName = `${med.generic_name.toUpperCase()} (${med.brand_name})`;
-              onChange(formattedName);
-              setQuery(formattedName);
-              setIsOpen(false);
-              onSelect(med);
+              selectItem(med);
             }}
             style={{
               display: 'flex',
@@ -176,22 +201,22 @@ export function MedicineAutocomplete({
               justifyContent: 'space-between',
               padding: '11px 14px',
               fontSize: 12,
-              background: 'transparent',
+              background: index === activeIndex ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
               border: 'none',
               borderBottom: index !== results.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
               cursor: 'pointer',
               textAlign: 'left',
-              transition: 'background 0.12s',
+              transition: 'background 0.12s, color 0.12s',
               gap: 10,
+              color: index === activeIndex ? '#38bdf8' : 'white',
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+            onMouseEnter={() => setActiveIndex(index)}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-              <span style={{ fontWeight: 700, color: 'rgba(255,255,255,0.92)', letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 700, color: index === activeIndex ? '#38bdf8' : 'rgba(255,255,255,0.92)', letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {med.generic_name.toUpperCase()}
               </span>
-              <div style={{ fontSize: 12.5, color: 'rgba(140,190,170,0.75)', overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'thin', scrollbarColor: 'rgba(140,190,170,0.25) transparent' }}>
+              <div style={{ fontSize: 12.5, color: index === activeIndex ? 'rgba(56, 189, 248, 0.7)' : 'rgba(140,190,170,0.75)', overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'thin', scrollbarColor: 'rgba(140,190,170,0.25) transparent' }}>
                 {med.brand_name}
               </div>
             </div>
@@ -202,8 +227,8 @@ export function MedicineAutocomplete({
                 fontWeight: 700,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: 'rgba(0,255,136,0.70)',
-                border: '1px solid rgba(0,255,136,0.18)',
+                color: index === activeIndex ? '#38bdf8' : 'rgba(0,255,136,0.70)',
+                border: `1px solid ${index === activeIndex ? 'rgba(56, 189, 248, 0.4)' : 'rgba(0,255,136,0.18)'}`,
                 borderRadius: 999,
                 padding: '2px 8px',
                 whiteSpace: 'nowrap',
@@ -234,7 +259,7 @@ export function MedicineAutocomplete({
           setIsOpen(true);
           computePos();
         }}
-        onKeyDown={onKeyDown}
+        onKeyDown={handleKeyDown}
         autoFocus={autoFocus}
         placeholder={placeholder}
       />
@@ -247,3 +272,4 @@ export function MedicineAutocomplete({
     </div>
   );
 }
+

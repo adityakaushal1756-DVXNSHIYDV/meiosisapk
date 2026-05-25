@@ -28,6 +28,7 @@ export function SymptomAutocomplete({
   const [results, setResults] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [dropPos, setDropPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,6 +86,7 @@ export function SymptomAutocomplete({
       } else {
         setResults([]);
       }
+      setActiveIndex(-1);
       return; 
     }
     
@@ -98,6 +100,7 @@ export function SymptomAutocomplete({
         const data = await response.json();
         if (Array.isArray(data.suggestions)) {
           setResults(data.suggestions);
+          setActiveIndex(data.suggestions.length > 0 ? 0 : -1);
         } else {
           // Fallback to local filter if API fails
           const q = query.toLowerCase();
@@ -106,16 +109,43 @@ export function SymptomAutocomplete({
             .filter(name => name.toLowerCase().includes(q))
             .slice(0, 10);
           setResults(filtered);
+          setActiveIndex(filtered.length > 0 ? 0 : -1);
         }
       } catch (err) {
         console.warn('[SymptomAutocomplete] Search failed:', err);
       } finally {
         setLoading(false);
       }
-    }, 300);
+    }, 150); // Faster debounce
 
     return () => clearTimeout(timer);
-  }, [query, isOpen, initialSuggestions]);
+  }, [query, isOpen, initialSuggestions, full]);
+
+  const selectItem = (name: string) => {
+    onChange(name);
+    setQuery(name);
+    setIsOpen(false);
+    onSelect(name);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen || results.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex(prev => (prev + 1) % results.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex(prev => (prev - 1 + results.length) % results.length);
+    } else if (e.key === 'Enter') {
+      if (activeIndex >= 0) {
+        e.preventDefault();
+        selectItem(results[activeIndex]);
+      }
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
+  };
 
   const dropdown = isOpen && results.length > 0 ? createPortal(
     <div
@@ -129,7 +159,7 @@ export function SymptomAutocomplete({
         maxHeight: 200,
         overflowY: 'auto',
         borderRadius: 14,
-        border: '1px solid rgba(255,255,255,0.10)',
+        border: '1px solid rgba(255,255,255,0.12)',
         background: '#0e1a27',
         boxShadow: '0 12px 32px rgba(0,0,0,0.6)',
         backdropFilter: 'blur(20px)',
@@ -142,10 +172,7 @@ export function SymptomAutocomplete({
           type="button"
           onMouseDown={(e) => {
             e.preventDefault();
-            onChange(name);
-            setQuery(name);
-            setIsOpen(false);
-            onSelect(name);
+            selectItem(name);
           }}
           style={{
             display: 'flex',
@@ -153,16 +180,15 @@ export function SymptomAutocomplete({
             alignItems: 'center',
             padding: '8px 12px',
             fontSize: 12,
-            background: 'transparent',
+            background: index === activeIndex ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
             border: 'none',
             borderBottom: index !== results.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
             cursor: 'pointer',
             textAlign: 'left',
-            color: 'rgba(255,255,255,0.85)',
-            transition: 'background 0.12s',
+            color: index === activeIndex ? '#38bdf8' : 'rgba(255,255,255,0.85)',
+            transition: 'background 0.12s, color 0.12s',
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+          onMouseEnter={() => setActiveIndex(index)}
         >
           {name}
         </button>
@@ -187,6 +213,7 @@ export function SymptomAutocomplete({
           setIsOpen(true);
           computePos();
         }}
+        onKeyDown={handleKeyDown}
         autoFocus={autoFocus}
         placeholder={placeholder}
       />
@@ -199,3 +226,4 @@ export function SymptomAutocomplete({
     </div>
   );
 }
+

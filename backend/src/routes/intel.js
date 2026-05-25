@@ -1,10 +1,11 @@
 const express = require('express');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const crypto = require('crypto');
+const fuzzysort = require('fuzzysort');
 const prisma = require('../lib/prisma');
 const asyncHandler = require('../lib/async-handler');
 const { authMiddleware } = require('../middleware/auth-middleware');
-const { normalize } = require('../services/intel-service');
+const { normalize, getSymptoms } = require('../services/intel-service');
 
 const router = express.Router();
 
@@ -26,77 +27,75 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
 
   console.log(`[Intel] Req: type=${type}, doctorId=${doctorId}, context=[${contextItems.join(', ')}], query="${normalizedQuery}"`);
 
-  // 0. Handle full database search for symptoms
+  // 0. Handle full database search for symptoms using CACHE
   if (type === 'symptom' && req.query.full === 'true') {
-    const symptoms = await prisma.existingSymptom.findMany({
-      where: normalizedQuery ? {
-        symptom_name: { contains: normalizedQuery, mode: 'insensitive' }
-      } : undefined,
-      orderBy: { symptom_name: 'asc' },
-      take: 20
-    });
-    return res.json({ suggestions: symptoms.map(s => s.symptom_name) });
+    const allSymptoms = await getSymptoms();
+    
+    let results = allSymptoms;
+    if (normalizedQuery) {
+      const fuzzyResults = fuzzysort.go(normalizedQuery, allSymptoms, { limit: 20, threshold: -1000 });
+      results = fuzzyResults.map(f => f.target);
+    } else {
+      results = results.slice(0, 20);
+    }
+
+    return res.json({ suggestions: results });
   }
 
-  // 1. Fetch personal scores
-  const personalStats = await prisma.clinicalIntelStat.findMany({
-    where: {
-      doctorId,
-      itemType: type,
-      itemName: normalizedQuery ? { contains: normalizedQuery, mode: 'insensitive' } : undefined
-    },
-    orderBy: { score: 'desc' },
-    take: 50
-  });
-
-  // 2. Fetch co-occurrence weights if context exists
-  let coOccurrenceScores = {};
-  if (contextItems.length > 0) {
-    const edges = await prisma.clinicalIntelEdge.findMany({
+  // 1. Fetch personal, co-occurrence, and global stats in parallel
+  const [personalStats, edges, globalStats] = await Promise.all([
+    prisma.clinicalIntelStat.findMany({
+      where: {
+        doctorId,
+        itemType: type,
+        itemName: normalizedQuery ? { contains: normalizedQuery, mode: 'insensitive' } : undefined
+      },
+      orderBy: { score: 'desc' },
+      take: 100
+    }),
+    contextItems.length > 0 ? prisma.clinicalIntelEdge.findMany({
       where: {
         doctorId,
         fromName: { in: contextItems },
         toType: type,
         toName: normalizedQuery ? { contains: normalizedQuery, mode: 'insensitive' } : undefined
       }
-    });
+    }) : Promise.resolve([]),
+    prisma.clinicalIntelStat.groupBy({
+      by: ['itemName'],
+      where: {
+        itemType: type,
+        itemName: normalizedQuery ? { contains: normalizedQuery, mode: 'insensitive' } : undefined
+      },
+      _sum: { score: true },
+      orderBy: { _sum: { score: 'desc' } },
+      take: 100
+    })
+  ]);
 
-    edges.forEach(edge => {
-      coOccurrenceScores[edge.toName] = (coOccurrenceScores[edge.toName] || 0) + edge.weight;
-    });
-  }
 
-  // 3. Fetch global fallback scores (aggregated across all doctors)
-  const globalStats = await prisma.clinicalIntelStat.groupBy({
-    by: ['itemName'],
-    where: {
-      itemType: type,
-      itemName: normalizedQuery ? { contains: normalizedQuery, mode: 'insensitive' } : undefined
-    },
-    _sum: { score: true },
-    orderBy: { _sum: { score: 'desc' } },
-    take: 50
+  // 2. Process co-occurrence weights
+  let coOccurrenceScores = {};
+  edges.forEach(edge => {
+    coOccurrenceScores[edge.toName] = (coOccurrenceScores[edge.toName] || 0) + edge.weight;
   });
 
-  // 4. Merge and rank
-  // Formula: RankingScore = (PersonalScore * 100) + (CoOccurrenceScore * 50) + (GlobalScore * 1)
+  // 3. Merge and rank
+  // Formula: RankingScore = (PersonalScore * 100) + (CoOccurrenceScore * 500) + (GlobalScore * 1)
   const merged = new Map();
 
-  // Add global stats first as baseline
   globalStats.forEach(s => {
     const name = s.itemName;
     merged.set(name, { name, score: (s._sum.score || 0), source: 'global' });
   });
 
-  // Add/boost co-occurrence (e.g. Symptoms -> Diagnosis)
   Object.entries(coOccurrenceScores).forEach(([name, weight]) => {
     const existing = merged.get(name) || { name, score: 0, source: 'global' };
     existing.score += weight * 500;
-    existing.source = 'context'; // Override if contextual
+    existing.source = 'context';
     merged.set(name, existing);
   });
 
-  // Add/boost personal (overall frequency)
   personalStats.forEach(s => {
     const name = s.itemName;
     const existing = merged.get(name) || { name, score: 0, source: 'global' };
@@ -105,9 +104,28 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
     merged.set(name, existing);
   });
 
-  const sorted = Array.from(merged.values())
-    .sort((a, b) => b.score - a.score); // Highest score at the top
+  let candidates = Array.from(merged.values());
 
+  // 4. Apply Fuzzy Search to boost matches and filter
+  if (normalizedQuery) {
+    const fuzzyResults = fuzzysort.go(normalizedQuery, candidates, {
+      key: 'name',
+      limit: 30,
+      threshold: -5000 // Very lenient threshold to allow typos
+    });
+
+    candidates = fuzzyResults.map(f => {
+      const item = f.obj;
+      // Boost score by fuzzy similarity (f.score is negative, closer to 0 is better)
+      const fuzzyBoost = Math.max(0, 10000 + f.score);
+      item.score = (item.score || 0) + (fuzzyBoost / 10); 
+      return item;
+    });
+  }
+
+  const sorted = candidates.sort((a, b) => b.score - a.score);
+
+  // 5. Fetch medicine patterns if needed
   const allPatterns = type === 'medicine' 
     ? await prisma.clinicalIntelStat.findMany({
         where: { doctorId, itemType: 'med-pattern', itemName: { in: sorted.map(s => `med-pattern|${s.name}`) } }
@@ -129,7 +147,7 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
     return { name: s.name, reason, pattern };
   });
 
-  const allEqual = sorted.length > 0 && sorted.every(s => s.score === sorted[0].score);
+  const allEqual = sorted.length > 1 && sorted.every(s => s.score === sorted[0].score);
 
   console.log(`[Intel] Done in ${Date.now() - startTime}ms`);
   res.json({ suggestions, allEqual });

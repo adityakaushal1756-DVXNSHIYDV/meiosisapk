@@ -11,9 +11,18 @@ const server = http.createServer(app);
 server.keepAliveTimeout = 65_000;
 server.headersTimeout = 66_000;
 
-server.listen(port, "0.0.0.0", () => {
+server.listen(port, "0.0.0.0", async () => {
   console.log(`MEIOSIS backend listening on http://0.0.0.0:${port}`);
   console.log(`  → Local: http://localhost:${port}`);
+  
+  // Pre-warm symptom cache
+  try {
+    const { getSymptoms } = require("./services/intel-service");
+    await getSymptoms();
+  } catch (err) {
+    console.warn("[Server] Failed to pre-warm symptom cache:", err.message);
+  }
+
   const os = require("os");
   const ifaces = os.networkInterfaces();
   for (const name of Object.keys(ifaces)) {
@@ -24,6 +33,7 @@ server.listen(port, "0.0.0.0", () => {
     }
   }
 });
+
 
 server.on("error", (error) => {
   console.error("HTTP server error:", error);

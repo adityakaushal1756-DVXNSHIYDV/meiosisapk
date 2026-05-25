@@ -2,6 +2,25 @@ const prisma = require('../lib/prisma');
 
 const normalize = (name) => name.trim().toLowerCase();
 
+let symptomCache = null;
+let lastCacheUpdate = 0;
+const CACHE_TTL = 1000 * 60 * 60; // 1 hour
+
+async function getSymptoms() {
+  const now = Date.now();
+  if (symptomCache && (now - lastCacheUpdate < CACHE_TTL)) {
+    return symptomCache;
+  }
+
+  console.log('[IntelService] Refreshing symptom cache...');
+  const symptoms = await prisma.existingSymptom.findMany({
+    select: { symptom_name: true }
+  });
+  symptomCache = symptoms.map(s => s.symptom_name);
+  lastCacheUpdate = now;
+  return symptomCache;
+}
+
 async function incrementStat(doctorId, itemType, itemName, itemId = null) {
   const name = normalize(itemName);
   if (!name) return;
@@ -62,9 +81,11 @@ async function incrementMedicationPattern(doctorId, medicineName, dose, frequenc
 }
 
 module.exports = {
+  getSymptoms,
   incrementStat,
   incrementEdge,
   trackCoOccurrences,
   incrementMedicationPattern,
   normalize
 };
+
