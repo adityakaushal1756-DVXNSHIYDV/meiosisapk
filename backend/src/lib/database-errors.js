@@ -13,9 +13,13 @@ function isDatabaseUnavailableError(error) {
     /Can't reach database server/i.test(message) ||
     /\bP1001\b/i.test(message) ||
     /\bP1002\b/i.test(message) ||
+    /\bP1008\b/i.test(message) ||
+    /\bP2024\b/i.test(message) ||
     /\bETIMEDOUT\b/i.test(message) ||
     /\bECONNREFUSED\b/i.test(message) ||
-    /\bConnection terminated\b/i.test(message)
+    /\bConnection terminated\b/i.test(message) ||
+    /connection pool/i.test(message) ||
+    /failed to connect/i.test(message)
   );
 }
 

@@ -269,9 +269,9 @@ async function checkBackendHealth() {
       const health = bodyText ? JSON.parse(bodyText) : null;
       backendReachable = true;
       
-      if (health?.database === "degraded") {
+      if (health?.database && health.database !== "connected") {
         newBadge.className = "auth-backend-pill auth-backend-pill-pending";
-        newBadge.textContent = "Backend reachable, but database is unavailable.";
+        newBadge.textContent = `Backend reachable, but database status is ${health.database}.`;
         appendRetry(newBadge);
       } else {
         newBadge.className = "auth-backend-pill auth-backend-pill-online";

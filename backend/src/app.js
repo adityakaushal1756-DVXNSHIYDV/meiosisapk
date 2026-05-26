@@ -112,6 +112,7 @@ app.get('/health', async (req, res) => {
       database: "connected",
     });
   } catch (err) {
+    console.error("[Health Check] Database query failed:", err);
     const payload = getDatabaseErrorPayload(err);
     if (payload) {
       return res.json({
@@ -122,7 +123,7 @@ app.get('/health', async (req, res) => {
       });
     }
 
-    res.status(500).json({
+    res.json({
       ...basePayload,
       ok: false,
       database: "error",
