@@ -851,16 +851,9 @@ function FloatingAssistingTags({
         const reason = isObj ? tagData.reason : undefined;
 
         return (
-          <motion.button
+          <button
             key={name + idx}
             type="button"
-            initial={{ opacity: 0, x: -32, filter: "blur(6px)" }}
-            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-            transition={{ 
-              duration: 0.5, 
-              delay: idx * 0.06,
-              ease: [0.16, 1, 0.3, 1] 
-            }}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
@@ -882,7 +875,7 @@ function FloatingAssistingTags({
             )}
             
             <div className="absolute inset-0 rounded-2xl bg-white/[0.01] group-hover:bg-transparent transition-colors" />
-          </motion.button>
+          </button>
         );
       })}
     </div>

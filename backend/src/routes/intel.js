@@ -81,7 +81,7 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
   });
 
   // 3. Merge and rank
-  // Formula: RankingScore = (PersonalScore * 100) + (CoOccurrenceScore * 500) + (GlobalScore * 1)
+  // Formula: RankingScore = (PersonalScore * 10) + (CoOccurrenceScore * 10000) + (GlobalScore * 1)
   const merged = new Map();
 
   globalStats.forEach(s => {
@@ -91,7 +91,7 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
 
   Object.entries(coOccurrenceScores).forEach(([name, weight]) => {
     const existing = merged.get(name) || { name, score: 0, source: 'global' };
-    existing.score += weight * 500;
+    existing.score += weight * 10000;
     existing.source = 'context';
     merged.set(name, existing);
   });
@@ -99,7 +99,7 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
   personalStats.forEach(s => {
     const name = s.itemName;
     const existing = merged.get(name) || { name, score: 0, source: 'global' };
-    existing.score += s.score * 100;
+    existing.score += s.score * 10;
     if (existing.source !== 'context') existing.source = 'personal';
     merged.set(name, existing);
   });
