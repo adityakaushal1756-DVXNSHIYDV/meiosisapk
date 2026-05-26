@@ -962,10 +962,12 @@ export function EMRBuilderModern({
 
   // 2. AI Differential & Personalized Assessment Effect
   useEffect(() => {
+    let isActive = true;
     const symptomList = emr.complaints.map(c => c.complaint.trim()).filter(Boolean);
     if (symptomList.length === 0) return;
 
     const timer = setTimeout(async () => {
+      if (!isActive) return;
       let aiSugs: (string | { name: string; [key: string]: any })[] = [];
       let personalSugs: (string | { name: string; [key: string]: any })[] = [];
 
@@ -984,10 +986,12 @@ export function EMRBuilderModern({
           })
         });
         const data = await r.json();
-        if (Array.isArray(data.suggestions)) aiSugs = data.suggestions;
+        if (isActive && Array.isArray(data.suggestions)) aiSugs = data.suggestions;
       } catch (err) {
         console.error('[EMR] AI Differential failed:', err);
       }
+
+      if (!isActive) return;
 
       // B. Fetch Personalized Assessments (Historical Edges: Symptoms -> Assessment)
       try {
@@ -997,12 +1001,14 @@ export function EMRBuilderModern({
         });
         const data = await r.json();
         // Only use if scores are not all equal (meaning we have actual relation data)
-        if (Array.isArray(data.suggestions) && !data.allEqual) {
+        if (isActive && Array.isArray(data.suggestions) && !data.allEqual) {
           personalSugs = data.suggestions;
         }
       } catch (err) {
         console.warn('[EMR] Personalized assessment fetch failed:', err);
       }
+
+      if (!isActive) return;
 
       // C. Merge results (Historical first for personalization)
       if (personalSugs.length > 0 || aiSugs.length > 0) {
@@ -1033,11 +1039,15 @@ export function EMRBuilderModern({
       }
     }, 100);
 
-    return () => clearTimeout(timer);
+    return () => {
+      isActive = false;
+      clearTimeout(timer);
+    };
   }, [emr.complaints]);
 
   // 3. Contextual Medicine & Lab suggestions
   useEffect(() => {
+    let isActive = true;
     const context = [
       ...emr.complaints.map(c => c.complaint),
       emr.diagnosis
@@ -1046,10 +1056,12 @@ export function EMRBuilderModern({
     if (!context) return;
 
     const timer = setTimeout(async () => {
+      if (!isActive) return;
       // Refresh medicine suggestions
       fetch(apiUrl(`/intel/suggestions?type=medicine&context=${encodeURIComponent(context)}`), { headers: getAuthHeader() })
         .then(r => r.json())
         .then(data => {
+          if (!isActive) return;
           if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
             // Only update if not all equal (to prefer existing or default)
             if (!data.allEqual) {
@@ -1064,12 +1076,13 @@ export function EMRBuilderModern({
               }));
             }
           }
-        });
+        }).catch(err => console.warn('[EMR] Medicine suggestions fetch failed:', err));
 
       // Refresh lab suggestions
       fetch(apiUrl(`/intel/suggestions?type=lab&context=${encodeURIComponent(context)}`), { headers: getAuthHeader() })
         .then(r => r.json())
         .then(data => {
+          if (!isActive) return;
           if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
             if (!data.allEqual) {
               setLabSuggestions(data.suggestions.map((s: any) => ({ 
@@ -1079,10 +1092,13 @@ export function EMRBuilderModern({
               })));
             }
           }
-        });
+        }).catch(err => console.warn('[EMR] Lab suggestions fetch failed:', err));
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      isActive = false;
+      clearTimeout(timer);
+    };
   }, [emr.complaints, emr.diagnosis]);
 
   const LEFT_PANELS = ["complaint", "assessment", "addednote"];
