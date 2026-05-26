@@ -12,7 +12,7 @@ const DB_POOL_TIMEOUT_SECONDS = Math.max(
 );
 const DB_QUERY_TIMEOUT_MS = Math.max(
   1000,
-  Number.parseInt(process.env.DB_QUERY_TIMEOUT_MS || '10000', 10) || 10000,
+  Number.parseInt(process.env.DB_QUERY_TIMEOUT_MS || '30000', 10) || 30000,
 );
 
 function appendQueryParam(url, key, value) {
@@ -28,7 +28,8 @@ if (!base) {
   console.error("[Prisma] CRITICAL: DATABASE_URL is not set. Check your Vercel Environment Variables.");
 }
 
-let url = appendQueryParam(base, 'connection_limit', 1);
+// Increase connection limit to 5 so Promise.all (like in /api/emr) doesn't queue queries and time out
+let url = appendQueryParam(base, 'connection_limit', 5);
 url = appendQueryParam(url, 'connect_timeout', DB_CONNECT_TIMEOUT_SECONDS);
 url = appendQueryParam(url, 'pool_timeout', DB_POOL_TIMEOUT_SECONDS);
 

@@ -20,6 +20,21 @@ router.get('/discover/:meiosisId', asyncHandler(async (req, res) => {
   res.json(patient);
 }));
 
+router.get('/:doctorId', asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const doctor = await prisma.doctor.findUnique({
+    where: { id: doctorId }
+  });
+  if (!doctor) return res.status(404).json({ error: 'Doctor not found' });
+  res.json(doctor);
+}));
+
+router.get('/:doctorId/slot-duration', asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const prefs = await prisma.doctorPreferences.findUnique({ where: { doctorId } });
+  res.json({ slotDuration: prefs?.slotDuration || 15 });
+}));
+
 router.get('/:doctorId/patients', asyncHandler(async (req, res) => {
   const { doctorId } = req.params;
   const links = await prisma.doctorPatientLink.findMany({
