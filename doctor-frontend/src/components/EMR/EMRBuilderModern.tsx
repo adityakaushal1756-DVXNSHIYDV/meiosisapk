@@ -966,78 +966,57 @@ export function EMRBuilderModern({
     const symptomList = emr.complaints.map(c => c.complaint.trim()).filter(Boolean);
     if (symptomList.length === 0) return;
 
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       if (!isActive) return;
-      let aiSugs: (string | { name: string; [key: string]: any })[] = [];
-      let personalSugs: (string | { name: string; [key: string]: any })[] = [];
+      const context = symptomList.join(',');
 
-      // A. Fetch AI Differential with Patient Context
-      try {
-        const r = await fetch(apiUrl('/intel/differential'), {
-          method: 'POST',
-          headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            symptoms: symptomList,
-            patientContext: {
-              age: patient?.age,
-              gender: patient?.gender,
-              vitals: emr.vitals // Current vitals from the form
+      // A. FAST LOCAL DB FETCH (Personalized Assessments) - Shows up instantly
+      fetch(apiUrl(`/intel/suggestions?type=assessment&context=${encodeURIComponent(context)}`), { headers: getAuthHeader() })
+        .then(r => r.json())
+        .then(personalData => {
+          if (!isActive) return;
+          if (Array.isArray(personalData.suggestions) && !personalData.allEqual) {
+             const uniqueNames = new Set();
+             const combined = [];
+             for (const s of personalData.suggestions) {
+               const name = typeof s === 'object' ? s.name : s;
+               if (!uniqueNames.has(name)) {
+                 uniqueNames.add(name);
+                 combined.push(typeof s === 'object' ? { ...s, severity: 'MILD' } : { name: s, severity: 'MILD' });
+               }
+             }
+             setAssessmentSuggestions(combined as any);
+          }
+        }).catch(err => console.warn('[EMR] Personalized assessment fetch failed:', err));
+
+      // B. SLOWER AI FETCH (Differential Diagnosis) - Appends when ready
+      fetch(apiUrl('/intel/differential'), {
+        method: 'POST',
+        headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          symptoms: symptomList,
+          patientContext: { age: patient?.age, gender: patient?.gender, vitals: emr.vitals }
+        })
+      })
+      .then(r => r.json())
+      .then(aiData => {
+        if (!isActive) return;
+        if (Array.isArray(aiData.suggestions) && aiData.suggestions.length > 0) {
+          setAssessmentSuggestions(prev => {
+            const uniqueNames = new Set(prev.map((p: any) => p.name));
+            const newCombined = [...prev];
+            for (const s of aiData.suggestions) {
+              const name = typeof s === 'object' ? s.name : s;
+              if (!uniqueNames.has(name)) {
+                uniqueNames.add(name);
+                newCombined.push(typeof s === 'object' ? { ...s, severity: 'MILD' } : { name: s, severity: 'MILD' });
+              }
             }
-          })
-        });
-        const data = await r.json();
-        if (isActive && Array.isArray(data.suggestions)) aiSugs = data.suggestions;
-      } catch (err) {
-        console.error('[EMR] AI Differential failed:', err);
-      }
-
-      if (!isActive) return;
-
-      // B. Fetch Personalized Assessments (Historical Edges: Symptoms -> Assessment)
-      try {
-        const context = symptomList.join(',');
-        const r = await fetch(apiUrl(`/intel/suggestions?type=assessment&context=${encodeURIComponent(context)}`), { 
-          headers: getAuthHeader() 
-        });
-        const data = await r.json();
-        // Only use if scores are not all equal (meaning we have actual relation data)
-        if (isActive && Array.isArray(data.suggestions) && !data.allEqual) {
-          personalSugs = data.suggestions;
+            return newCombined;
+          });
         }
-      } catch (err) {
-        console.warn('[EMR] Personalized assessment fetch failed:', err);
-      }
-
-      if (!isActive) return;
-
-      // C. Merge results (Historical first for personalization)
-      if (personalSugs.length > 0 || aiSugs.length > 0) {
-        const uniqueNames = new Set();
-        const combined = [];
-
-        // Add personal suggestions first
-        for (const s of personalSugs) {
-          const name = typeof s === 'object' ? s.name : s;
-          if (!uniqueNames.has(name)) {
-            uniqueNames.add(name);
-            combined.push(typeof s === 'object' ? { ...s, severity: 'MILD' } : { name: s, severity: 'MILD' });
-          }
-        }
-
-        // Add AI suggestions next
-        for (const s of aiSugs) {
-          const name = typeof s === 'object' ? s.name : s;
-          if (!uniqueNames.has(name)) {
-            uniqueNames.add(name);
-            combined.push(typeof s === 'object' ? { ...s, severity: 'MILD' } : { name: s, severity: 'MILD' });
-          }
-        }
-
-        if (combined.length > 0) {
-          setAssessmentSuggestions(combined as any);
-        }
-      }
-    }, 100);
+      }).catch(err => console.error('[EMR] AI Differential failed:', err));
+    }, 10); // Drastically cut debounce time for instant feel
 
     return () => {
       isActive = false;
@@ -1093,7 +1072,7 @@ export function EMRBuilderModern({
             }
           }
         }).catch(err => console.warn('[EMR] Lab suggestions fetch failed:', err));
-    }, 300);
+    }, 10); // Drastically cut debounce time for instant feel
 
     return () => {
       isActive = false;
