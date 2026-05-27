@@ -25,10 +25,9 @@ interface SidebarProps {
   currentSection: string;
   onSectionChange: (section: Section) => void;
   patientName: string;
-  onAddAppointment?: () => void;
 }
 
-export function Sidebar({ currentSection, onSectionChange, patientName, onAddAppointment }: SidebarProps) {
+export function Sidebar({ currentSection, onSectionChange, patientName }: SidebarProps) {
   const navItems = [
     { id: 'home', label: 'Patient Dashboard', icon: LayoutGrid },
     { id: 'appointments', label: 'Appointments', icon: Calendar },
@@ -54,15 +53,6 @@ export function Sidebar({ currentSection, onSectionChange, patientName, onAddApp
           <span className="text-neon text-[10px] font-black uppercase tracking-[0.3em] mt-1 opacity-90">Patient Console</span>
         </div>
       </div>
-
-      {/* Action Button - High Contrast Neon */}
-      <button 
-        className="w-full bg-neon text-[#050B14] font-black py-4 rounded-xl flex items-center justify-center gap-3 mb-10 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_8px_30px_rgba(82,255,157,0.2)] border border-neon/30"
-        onClick={onAddAppointment}
-      >
-        <Plus className="w-5 h-5 stroke-[3]" />
-        <span className="uppercase tracking-[0.2em] text-[11px]">Add Appointment</span>
-      </button>
 
       {/* Navigation - Precision Indicators */}
       <nav className="flex-1 space-y-1.5 overflow-y-auto pr-1 scroll-skin no-scrollbar">

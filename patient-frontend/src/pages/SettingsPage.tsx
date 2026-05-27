@@ -503,35 +503,66 @@ export function SettingsPage() {
 
           <div className="glass-card p-6 border border-wire/10">
             <h2 className="section-title flex items-center gap-2 mb-6">
-              <KeyRound className="w-5 h-5 text-sky" /> Typography
+              <Palette className="w-5 h-5 text-sky" /> App Appearance
             </h2>
-            <div className="mb-4">
-              <label className="text-xs font-semibold text-mist mb-2 block">System Font Family</label>
-              <select 
-                value={localStorage.getItem('meiosis_font_v1') || 'plex'}
-                onChange={async (e) => {
-                  const newFont = e.target.value;
-                  localStorage.setItem('meiosis_font_v1', newFont);
-                  if (session?.patientId) {
-                    await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-                      body: JSON.stringify({ font: newFont })
-                    });
-                  }
-                  window.location.reload();
-                }}
-                className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
-              >
-                <option value="plex" className="bg-ink text-white">Clinical Precision (IBM Plex Sans)</option>
-                <option value="instrument" className="bg-ink text-white">Technical Serious (Instrument Sans)</option>
-                <option value="outfit" className="bg-ink text-white">Premium Display (Outfit)</option>
-                <option value="inter" className="bg-ink text-white">Modern Professional (Inter)</option>
-                <option value="manrope" className="bg-ink text-white">Clinical Technical (Manrope)</option>
-                <option value="space" className="bg-ink text-white">High-Tech Laboratory (Space)</option>
-              </select>
+            <div className="space-y-6">
+              <div>
+                <label className="text-xs font-semibold text-mist mb-2 block">System Theme</label>
+                <select 
+                  value={localStorage.getItem('meiosis_theme_v1') || 'obsidian'}
+                  onChange={async (e) => {
+                    const newTheme = e.target.value;
+                    localStorage.setItem('meiosis_theme_v1', newTheme);
+                    if (session?.patientId) {
+                      await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                        body: JSON.stringify({ theme: newTheme })
+                      });
+                    }
+                    window.location.reload();
+                  }}
+                  className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
+                >
+                  <option value="obsidian" className="bg-ink text-white">Obsidian Default</option>
+                  <option value="super-dark" className="bg-ink text-white">Deep Space</option>
+                  <option value="beige" className="bg-ink text-white">Clinical Beige</option>
+                  <option value="light" className="bg-ink text-white">Clean Light</option>
+                  <option value="green" className="bg-ink text-white">Neon Green</option>
+                  <option value="orange" className="bg-ink text-white">Amber Alert</option>
+                  <option value="violet" className="bg-ink text-white">Ultra Violet</option>
+                </select>
+                <p className="text-[10px] text-mist mt-2 italic">Select a visual theme for the application.</p>
+              </div>
+
+              <div className="border-t border-wire/10 pt-4">
+                <label className="text-xs font-semibold text-mist mb-2 block">System Font Family</label>
+                <select 
+                  value={localStorage.getItem('meiosis_font_v1') || 'plex'}
+                  onChange={async (e) => {
+                    const newFont = e.target.value;
+                    localStorage.setItem('meiosis_font_v1', newFont);
+                    if (session?.patientId) {
+                      await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                        body: JSON.stringify({ font: newFont })
+                      });
+                    }
+                    window.location.reload();
+                  }}
+                  className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
+                >
+                  <option value="plex" className="bg-ink text-white">Clinical Precision (IBM Plex Sans)</option>
+                  <option value="instrument" className="bg-ink text-white">Technical Serious (Instrument Sans)</option>
+                  <option value="outfit" className="bg-ink text-white">Premium Display (Outfit)</option>
+                  <option value="inter" className="bg-ink text-white">Modern Professional (Inter)</option>
+                  <option value="manrope" className="bg-ink text-white">Clinical Technical (Manrope)</option>
+                  <option value="space" className="bg-ink text-white">High-Tech Laboratory (Space)</option>
+                </select>
+                <p className="text-[10px] text-mist mt-2 italic">Select a professional font system tailored for clinical clarity.</p>
+              </div>
             </div>
-            <p className="text-xs text-mist leading-relaxed">Select a professional font system tailored for clinical clarity and high-fidelity aesthetics.</p>
           </div>
 
 

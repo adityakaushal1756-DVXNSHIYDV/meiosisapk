@@ -28,6 +28,7 @@ export type Section =
   | 'network' 
   | 'messages' 
   | 'myqr' 
+  | 'qrscan'
   | 'prescriptionPreview'
   | 'settings';
 

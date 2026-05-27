@@ -88,16 +88,6 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
         description="Your Health. Fully In Your Control."
       />
 
-      <div className="px-6 mt-6 mb-6">
-        <div className="relative w-full">
-          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-neon" />
-          <input 
-            type="text" 
-            placeholder="Search health data, records, or active tracks..." 
-            className="w-full pl-14 pr-6 py-4 rounded-3xl border border-wire/10 bg-white/[0.03] text-white outline-none focus:border-neon focus:ring-1 focus:ring-neon text-base transition-all focus:bg-white/[0.05] shadow-[0_20px_50px_rgba(0,0,0,0.3)]"
-          />
-        </div>
-      </div>
 
       {/* Alert Section */}
       {showAlert && pendingLabs.length > 0 && (
@@ -110,8 +100,8 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
             
             {/* Actual Pending Labs */}
             {pendingLabs.map(lab => (
-              <div key={lab.id} className="snap-start shrink-0 w-full glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all">
-                <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity">
+              <div key={lab.id} className="snap-start shrink-0 w-full glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:scale-[1.01] hover:shadow-xl">
+                <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-all duration-300 group-hover:scale-110">
                   <ShieldAlert className="w-24 h-24 text-neon" />
                 </div>
                 
@@ -168,20 +158,18 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
           {/* KPI Metrics */}
           <div className="kpi-grid mb-12">
             {[
-              { label: 'Upcoming Appointments', val: upcomingAppointments.length, onClick: () => onNavigate('appointments'), id: 'appointments' },
+              { label: 'Upcoming Appointments', val: '-', onClick: () => onNavigate('appointments'), id: 'appointments' },
               { label: 'Active Channels', val: activePrescriptions.length, onClick: () => onNavigate('prescriptions'), id: 'prescriptions' },
               { label: 'New Reports', val: newReportsCount, onClick: () => onNavigate('records'), id: 'records' },
-              { label: 'Appointments Booked', val: data.appointments.length, sub: 'Across care timeline', onClick: () => onNavigate('appointments'), id: 'appointments2' },
             ].map((item, i) => (
               <div
                 key={i}
                 onClick={item.onClick}
-                className="group glass-card p-5 cursor-pointer hover:bg-white/5 transition-colors border border-wire/5 hover:border-wire/20"
+                className="group glass-card p-5 cursor-pointer hover:bg-white/5 transition-all duration-300 border border-wire/5 hover:border-wire/20 hover:scale-[1.02] hover:shadow-lg"
               >
                 <p className="text-mist text-sm font-medium mb-3">{item.label}</p>
                 <h3 className="text-2xl font-semibold text-white">
                   {item.val}
-                  {item.sub && <span className="block text-xs font-normal text-mist mt-1">{item.sub}</span>}
                 </h3>
               </div>
             ))}
@@ -191,62 +179,24 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
           <div className="grid lg:grid-cols-2 gap-6 sm:gap-8">
             
             {/* Upcoming Appointment */}
-            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all" onClick={() => onNavigate('appointments')}>
-              <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity">
+            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]" onClick={() => onNavigate('appointments')}>
+              <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity duration-300 group-hover:scale-110">
                 <Calendar className="w-24 h-24 text-neon" />
               </div>
               <h2 className="section-title mb-6 flex items-center gap-2 relative z-10">
                 <Calendar className="w-5 h-5 text-neon" /> Upcoming Appointment
               </h2>
               
-              {nextAppointment ? (
-                <>
-                  <div className="mb-6 relative z-10">
-                    <p className="text-xl font-bold text-white mb-1">{nextAppointment.doctor?.name || 'Assigned Doctor'}</p>
-                    <p className="text-neon font-medium mb-1">
-                      {new Date(nextAppointment.scheduledDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      {nextAppointment.slotStartTime ? ` • ${new Date(nextAppointment.slotStartTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
-                    </p>
-                    <p className="text-mist text-sm mb-1">Hospital: {nextAppointment.doctor?.hospital || 'Online'}</p>
-                    <p className="text-mist text-sm">Mode: {nextAppointment.mode === 'IN_PERSON' ? 'In-person' : 'Teleconsult'}</p>
-                  </div>
-                  
-                  <div className="flex items-center gap-3 mb-8 relative z-10">
-                    <button className="action-btn !py-2 !px-4" onClick={(e) => { e.stopPropagation(); onNavigate('appointments'); }}>View Details</button>
-                    <button className="ghost-btn !py-2 !px-4" onClick={(e) => { e.stopPropagation(); }}>Reschedule</button>
-                  </div>
-    
-                  {next2Appointments.length > 0 && (
-                    <div className="mt-auto border-t border-wire/10 pt-5 relative z-10">
-                      <h3 className="text-sm font-semibold text-white mb-4">Next Enqueued</h3>
-                      <div className="space-y-4">
-                        {next2Appointments.map((apt, idx) => (
-                          <div key={apt.id} className="flex gap-4 relative">
-                            {idx < next2Appointments.length - 1 && <div className="absolute left-[7px] top-4 bottom-[-16px] w-[2px] bg-wire/10"></div>}
-                            <div className={cn("w-4 h-4 rounded-full border-2 bg-ink z-10 shrink-0 mt-0.5", idx === 0 ? "border-neon" : "border-mist")}></div>
-                            <div>
-                              <p className="text-sm font-medium text-mist">{new Date(apt.scheduledDate).toLocaleDateString()}</p>
-                              <p className="font-semibold text-white">{apt.doctor?.name || 'Doctor'} • {apt.title}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center flex-1 py-8 relative z-10 text-center">
-                  <Calendar className="w-12 h-12 text-mist mb-4 opacity-50" />
-                  <p className="text-white font-medium mb-1">No Upcoming Appointments</p>
-                  <p className="text-mist text-sm mb-6">Your schedule is completely clear.</p>
-                  <button className="action-btn" onClick={(e) => { e.stopPropagation(); onNavigate('appointments'); }}>Book Appointment</button>
-                </div>
-              )}
+              <div className="flex flex-col items-center justify-center flex-1 py-10 relative z-10 text-center">
+                <Calendar className="w-12 h-12 text-mist mb-4 opacity-30 animate-pulse" />
+                <p className="text-white font-medium mb-1">No Upcoming Appointments</p>
+                <p className="text-mist text-sm">Your schedule is completely clear.</p>
+              </div>
             </div>
-    
+
             {/* Latest Prescription */}
-            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all" onClick={() => onNavigate('prescriptions')}>
-              <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity">
+            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]" onClick={() => onNavigate('prescriptions')}>
+              <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity duration-300 group-hover:scale-110">
                 <FileSignature className="w-24 h-24 text-sky" />
               </div>
               <div className="flex justify-between items-start mb-6 relative z-10">
@@ -327,10 +277,6 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
               <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm" onClick={() => onNavigate('records')}>
                 <LayoutList className="w-4 h-4 text-neon shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Health Summary</span>
-              </button>
-              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm" onClick={() => onNavigate('appointments')}>
-                <Calendar className="w-4 h-4 text-purple-400 shrink-0 group-hover:scale-110 transition-transform" />
-                <span className="truncate">Add Appointment</span>
               </button>
               <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm">
                 <Upload className="w-4 h-4 text-mist shrink-0 group-hover:scale-110 transition-transform" />

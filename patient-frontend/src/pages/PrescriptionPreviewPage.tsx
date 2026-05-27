@@ -1,6 +1,6 @@
 import { useState, Fragment, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Download, User, Stethoscope, Calendar, Pill, ArrowLeft } from 'lucide-react';
+import { Download, User, Stethoscope, Calendar, Pill, ArrowLeft, ChevronLeft } from 'lucide-react';
 import type { Prescription } from '../types';
 import { PageHeader } from '../components/PageHeader';
 
@@ -154,18 +154,22 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
 
   return (
     <div className="patient-page animate-[page-enter_0.4s_ease-out_forwards] w-full min-h-full flex flex-col bg-ink relative">
-      {/* Fixed Back Button */}
-      <div className="absolute top-6 right-6 z-20">
-        <button onClick={onBack} className="ghost-btn py-2 px-4 flex items-center gap-2 text-white bg-[#0d1520]/80 backdrop-blur-md rounded-xl border border-white/10 shadow-lg">
-          <ArrowLeft size={16} /> Back
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto scroll-skin p-6 md:p-8">
+      <div className="flex-1 p-6 md:p-8 pb-20">
         <div className="max-w-5xl mx-auto space-y-6">
           
+          {/* iOS-style Circular Back Button */}
+          <div className="flex justify-start">
+            <button 
+              onClick={onBack} 
+              className="back-button-circular flex items-center justify-center w-12 h-12 rounded-full text-white bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] active:scale-95 transition-all shadow-md"
+              aria-label="Go Back"
+            >
+              <ChevronLeft size={30} />
+            </button>
+          </div>
+          
           {/* Heading */}
-          <div className="max-w-[calc(100%-120px)] mb-2">
+          <div className="max-w-full mb-2">
             <h1 className="text-3xl lg:text-4xl font-black text-white tracking-tighter uppercase leading-none">
               {prescription.title || 'Prescription Details'}
             </h1>
@@ -394,6 +398,33 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
             >
               <Download size={14} /> Download PDF
             </button>
+          </div>
+
+          {/* Footer Message */}
+          <div className="mt-40 pb-16 flex flex-col items-start justify-start opacity-85 w-full">
+            <div className="text-[36px] xs:text-[48px] sm:text-[80px] md:text-[110px] lg:text-[130px] font-black text-mist/95 tracking-tighter leading-[1.1] text-left max-w-full">
+              <div>we just want you</div>
+              <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4">
+                <span>at your best.</span>
+                <span className="inline-block align-middle shrink-0 animate-pulse translate-y-[0.02em]">
+                  <svg 
+                    className="w-[1.1em] h-[1.1em] text-rose-600 fill-current drop-shadow-[0_0_15px_rgba(225,29,72,0.25)]" 
+                    viewBox="0 0 24 24" 
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+            
+            {/* Thin Divider Line */}
+            <div className="w-full h-[1px] bg-white/[0.08] my-6" />
+
+            {/* Brand Name */}
+            <p className="text-[22px] sm:text-[30px] font-black tracking-[0.25em] text-white/40 uppercase">
+              MEIOSIS
+            </p>
           </div>
         </div>
       </div>

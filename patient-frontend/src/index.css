@@ -46,7 +46,6 @@ body::before {
 }
 
 html {
-  scroll-behavior: smooth;
 }
 
 body {
@@ -87,7 +86,7 @@ body[data-doctor-theme="super-dark"] {
   --ui-shadow: rgba(0, 0, 0, 0.6);
 }
 
-body[data-doctor-theme="dark"] {
+body[data-doctor-theme="obsidian"] {
   --doctor-accent: #52ff9d;
   --doctor-accent-soft: rgba(82, 255, 157, 0.12);
   --doctor-accent-secondary: #83d4ff;
@@ -157,9 +156,38 @@ body[data-doctor-theme="beige"] p, body[data-doctor-theme="light"] p {
   opacity: 1 !important;
 }
 
+body[data-doctor-theme="beige"] [class*="text-mist/"],
+body[data-doctor-theme="light"] [class*="text-mist/"] {
+  color: var(--ui-text-secondary) !important;
+  opacity: 0.8 !important;
+}
+
+body[data-doctor-theme="beige"] [class*="text-white/"],
+body[data-doctor-theme="light"] [class*="text-white/"] {
+  color: var(--ui-text-primary) !important;
+  opacity: 0.9 !important;
+}
+
 body[data-doctor-theme="beige"] .bg-ink,
 body[data-doctor-theme="light"] .bg-ink {
   background-color: var(--doctor-bg-end) !important;
+}
+
+body[data-doctor-theme="beige"] [class*="from-ink"],
+body[data-doctor-theme="light"] [class*="from-ink"] {
+  --tw-gradient-from: var(--doctor-bg-start) !important;
+  --tw-gradient-to: transparent !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+body[data-doctor-theme="beige"] [class*="to-ink"],
+body[data-doctor-theme="light"] [class*="to-ink"] {
+  --tw-gradient-to: var(--doctor-bg-end) !important;
+}
+
+body[data-doctor-theme="beige"] [class*="via-ink"],
+body[data-doctor-theme="light"] [class*="via-ink"] {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--doctor-bg-end), var(--tw-gradient-to) !important;
 }
 
 body[data-doctor-theme="beige"] .bg-white\/5,
@@ -196,6 +224,11 @@ body[data-doctor-theme="light"] .bg-\[\#0A1118\]\/95 {
   backdrop-blur: 20px !important;
 }
 
+body[data-doctor-theme="beige"] [class*="bg-slate-950"],
+body[data-doctor-theme="light"] [class*="bg-slate-950"] {
+  background-color: var(--doctor-card-tint) !important;
+}
+
 body[data-doctor-theme="beige"] .shadow-\[0_20px_50px_rgba\(0\,0\,0\,0\.5\)\],
 body[data-doctor-theme="light"] .shadow-\[0_20px_50px_rgba\(0\,0\,0\,0\.5\)\] {
   box-shadow: 0 20px 50px var(--ui-shadow) !important;
@@ -230,39 +263,39 @@ body[data-doctor-theme="light"] .border-sky {
 
 /* Standard Secondary Themes */
 body[data-doctor-theme="green"] {
-  --doctor-accent: #4dff93;
-  --doctor-accent-soft: rgba(77, 255, 147, 0.12);
-  --doctor-accent-secondary: #5eead4;
-  --doctor-bg-start: #04110c;
-  --doctor-bg-end: #072117;
-  --doctor-bg-glow-a: rgba(77, 255, 147, 0.12);
-  --doctor-bg-glow-b: rgba(34, 171, 112, 0.11);
-  --doctor-card-tint: rgba(8, 30, 21, 0.82);
-  --doctor-border: rgba(108, 241, 164, 0.14);
+  --doctor-accent: #10b981;
+  --doctor-accent-soft: rgba(16, 185, 129, 0.12);
+  --doctor-accent-secondary: #34d399;
+  --doctor-bg-start: #02120a;
+  --doctor-bg-end: #042416;
+  --doctor-bg-glow-a: rgba(16, 185, 129, 0.12);
+  --doctor-bg-glow-b: rgba(52, 211, 153, 0.1);
+  --doctor-card-tint: rgba(2, 18, 10, 0.82);
+  --doctor-border: rgba(52, 211, 153, 0.15);
 }
 
 body[data-doctor-theme="orange"] {
-  --doctor-accent: #ff9b3d;
-  --doctor-accent-soft: rgba(255, 155, 61, 0.14);
-  --doctor-accent-secondary: #ffc86b;
-  --doctor-bg-start: #140902;
-  --doctor-bg-end: #261206;
-  --doctor-bg-glow-a: rgba(255, 155, 61, 0.12);
-  --doctor-bg-glow-b: rgba(255, 114, 41, 0.1);
-  --doctor-card-tint: rgba(35, 18, 10, 0.84);
-  --doctor-border: rgba(255, 184, 104, 0.15);
+  --doctor-accent: #f97316;
+  --doctor-accent-soft: rgba(249, 115, 22, 0.14);
+  --doctor-accent-secondary: #fb923c;
+  --doctor-bg-start: #1a0802;
+  --doctor-bg-end: #331003;
+  --doctor-bg-glow-a: rgba(249, 115, 22, 0.12);
+  --doctor-bg-glow-b: rgba(251, 146, 60, 0.1);
+  --doctor-card-tint: rgba(26, 8, 2, 0.84);
+  --doctor-border: rgba(251, 146, 60, 0.15);
 }
 
 body[data-doctor-theme="violet"] {
-  --doctor-accent: #b57dff;
-  --doctor-accent-soft: rgba(181, 125, 255, 0.14);
-  --doctor-accent-secondary: #8da2ff;
-  --doctor-bg-start: #0d0718;
-  --doctor-bg-end: #1b1230;
-  --doctor-bg-glow-a: rgba(181, 125, 255, 0.12);
-  --doctor-bg-glow-b: rgba(113, 90, 255, 0.1);
-  --doctor-card-tint: rgba(23, 15, 43, 0.84);
-  --doctor-border: rgba(201, 164, 255, 0.14);
+  --doctor-accent: #a78bfa;
+  --doctor-accent-soft: rgba(167, 139, 250, 0.14);
+  --doctor-accent-secondary: #c4b5fd;
+  --doctor-bg-start: #150824;
+  --doctor-bg-end: #250f44;
+  --doctor-bg-glow-a: rgba(167, 139, 250, 0.12);
+  --doctor-bg-glow-b: rgba(196, 181, 253, 0.1);
+  --doctor-card-tint: rgba(21, 8, 36, 0.84);
+  --doctor-border: rgba(196, 181, 253, 0.15);
 }
 
 #root {
@@ -289,13 +322,13 @@ body[data-doctor-theme="violet"] {
 
 @layer components {
   .glass-card {
-    @apply rounded-[28px] border border-line bg-panel/80 shadow-glass backdrop-blur-xl;
+    @apply rounded-[28px] border border-line bg-panel/80 shadow-glass backdrop-blur-md;
     border-color: var(--doctor-border);
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--doctor-card-tint) 94%, transparent), color-mix(in srgb, var(--doctor-card-tint) 82%, transparent));
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.025),
-      0 24px 80px rgba(0, 0, 0, 0.35);
+      0 12px 40px rgba(0, 0, 0, 0.25);
   }
 
   .soft-panel {
@@ -372,8 +405,8 @@ body[data-doctor-theme="violet"] {
     border: 1px solid var(--emr-builder-field-border, rgba(148, 163, 184, 0.2));
     background: var(--emr-builder-field-bg, linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 252, 0.94)));
     color: var(--emr-builder-field-text, #0f172a);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
       0 12px 28px color-mix(in srgb, var(--builder-accent, #10b981) 8%, rgba(148, 163, 184, 0.12));
@@ -439,11 +472,11 @@ body[data-doctor-theme="violet"] {
   }
 
   .timeline-fade-top {
-    background: linear-gradient(to bottom, #031525, transparent);
+    background: linear-gradient(to bottom, var(--doctor-bg-start), transparent);
   }
 
   .timeline-fade-bottom {
-    background: linear-gradient(to top, #031525, transparent);
+    background: linear-gradient(to top, var(--doctor-bg-start), transparent);
   }
 
   .template-picker-overlay {
@@ -467,8 +500,8 @@ body[data-doctor-theme="violet"] {
   }
 
   .queue-workspace {
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   .queue-window-strip {
@@ -483,7 +516,6 @@ body[data-doctor-theme="violet"] {
 
   .queue-window-pill {
     scroll-snap-align: start;
-    will-change: transform;
   }
 
   .queue-window-pill:hover {
@@ -492,7 +524,6 @@ body[data-doctor-theme="violet"] {
 
   .queue-scroll {
     overscroll-behavior: auto;
-    scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     scrollbar-gutter: stable;
   }
@@ -503,8 +534,7 @@ body[data-doctor-theme="violet"] {
   }
 
   .queue-card {
-    will-change: transform;
-    transform: translateZ(0);
+    transition: transform 0.2s ease;
   }
 
   .queue-card:hover {
@@ -588,7 +618,6 @@ body[data-doctor-theme="violet"] {
 
 .analysis-bar-live {
   transform-origin: bottom center;
-  will-change: transform, opacity, height, filter;
   animation: analysis-bar-rise 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -611,13 +640,11 @@ body[data-doctor-theme="violet"] {
 
 .queue-wave-item {
   opacity: 0;
-  will-change: transform, opacity, filter;
   animation: queue-wave-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .topbar-shell {
   transform-origin: top center;
-  will-change: transform, padding, min-height;
 }
 
 .border-wire\/8,
@@ -807,7 +834,9 @@ body[data-doctor-theme]:not(.theme-light) [class*="text-mist"] {
     overflow-x: hidden !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: none;
+    transform: translateZ(0);
+    will-change: scroll-position;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -918,6 +947,14 @@ body[data-doctor-theme]:not(.theme-light) [class*="text-mist"] {
     font-size: 0.75rem !important;
     padding: 0.5rem 1rem !important;
     border-radius: 12px !important;
+  }
+
+  .patient-page button.back-button-circular {
+    width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
   }
 
   /* Filter Pills */
@@ -2262,4 +2299,51 @@ a:focus-visible {
     bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
   }
 }
+
+/* ── Performance Optimization System ── */
+
+/* Force GPU Layer Promotion for key UI components to prevent paint stutter */
+.glass-card,
+.radial-menu-container,
+.radial-item,
+.booking-panel,
+.record-detail-panel,
+.timeline-side-panel,
+.bottom-nav-container {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+/* Reduce rendering pressure on mobile viewports (<= 768px) */
+@media (max-width: 768px) {
+  /* Reduce blur radius: smaller convolution kernel improves scroll performance immensely */
+  .glass-card {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+
+  .patient-page-header {
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+  }
+
+  /* Disable expensive mask-image grid lines on mobile viewports to prevent redraw lag */
+  body::before {
+    background-image: none !important;
+    mask-image: none !important;
+  }
+}
+
+/* Prefers Reduced Motion settings override to prevent heavy animation logic on low-end units */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-delay: -1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 

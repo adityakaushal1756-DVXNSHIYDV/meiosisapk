@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AppointmentBookingOverlay } from './components/AppointmentBookingOverlay';
 import { Section } from './components/RadialMenu';
 import { BottomNav } from './components/BottomNav';
 import { LoadingFallback } from './components/LoadingFallback';
@@ -8,8 +7,8 @@ import { LoadingFallback } from './components/LoadingFallback';
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const MyQrPage = lazy(() => import('./pages/MyQrPage').then(m => ({ default: m.MyQrPage })));
 const RecordsPage = lazy(() => import('./pages/RecordsPage').then(m => ({ default: m.RecordsPage })));
-const AppointmentsPage = lazy(() => import('./pages/AppointmentsPage').then(m => ({ default: m.AppointmentsPage })));
 const MedicinesPage = lazy(() => import('./pages/MedicinesPage').then(m => ({ default: m.MedicinesPage })));
+const AppointmentsPage = lazy(() => import('./pages/AppointmentsPage').then(m => ({ default: m.AppointmentsPage })));
 const PrescriptionsPage = lazy(() => import('./pages/PrescriptionsPage').then(m => ({ default: m.PrescriptionsPage })));
 const Prescriptions3Page = lazy(() => import('./pages/Prescriptions3Page').then(m => ({ default: m.Prescriptions3Page })));
 const NetworkPage = lazy(() => import('./pages/NetworkPage').then(m => ({ default: m.NetworkPage })));
@@ -18,6 +17,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ defa
 const NfcPage = lazy(() => import('./pages/NfcPage').then(m => ({ default: m.NfcPage })));
 const Medication2Page = lazy(() => import('./pages/Medication2Page').then(m => ({ default: m.Medication2Page })));
 const PrescriptionPreviewPage = lazy(() => import('./pages/PrescriptionPreviewPage').then(m => ({ default: m.PrescriptionPreviewPage })));
+const QrScanPage = lazy(() => import('./pages/QrScanPage').then(m => ({ default: m.QrScanPage })));
 
 import { ClipboardList, CheckCircle2 } from 'lucide-react';
 import type { Prescription } from './types';
@@ -30,7 +30,6 @@ export function App() {
   const [currentSection, setCurrentSection] = useState<Section>('home');
   const [previousSection, setPreviousSection] = useState<Section>('home');
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
-  const [showBooking, setShowBooking] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
   const { session, isLoading: authLoading } = useAuth();
@@ -45,26 +44,33 @@ export function App() {
     const mainElement = mainRef.current;
     if (!mainElement) return;
 
+    let ticking = false;
     const handleScroll = () => {
-      const currentScrollY = mainElement.scrollTop;
-      const scrollDelta = currentScrollY - lastScrollY.current;
-      
-      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentScrollY = mainElement.scrollTop;
+          const scrollDelta = currentScrollY - lastScrollY.current;
+          
+          if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
 
-      // Only hide if scrolling down significantly and past a threshold
-      if (scrollDelta > 10 && currentScrollY > 100) {
-        setIsNavVisible(false);
-      } 
-      // Show if scrolling up significantly or near top
-      else if (scrollDelta < -10 || currentScrollY < 50) {
-        setIsNavVisible(true);
+          // Only hide if scrolling down significantly and past a threshold
+          if (scrollDelta > 10 && currentScrollY > 100) {
+            setIsNavVisible(prev => prev !== false ? false : prev);
+          } 
+          // Show if scrolling up significantly or near top
+          else if (scrollDelta < -10 || currentScrollY < 50) {
+            setIsNavVisible(prev => prev !== true ? true : prev);
+          }
+
+          scrollTimeout.current = setTimeout(() => {
+            setIsNavVisible(prev => prev !== true ? true : prev);
+          }, 1500); // Increased slightly for better UX
+
+          lastScrollY.current = currentScrollY;
+          ticking = false;
+        });
+        ticking = true;
       }
-
-      scrollTimeout.current = setTimeout(() => {
-        setIsNavVisible(true);
-      }, 1500); // Increased slightly for better UX
-
-      lastScrollY.current = currentScrollY;
     };
 
     mainElement.addEventListener('scroll', handleScroll, { passive: true });
@@ -86,7 +92,7 @@ export function App() {
   };
 
   // Typography & Theme Engine
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState(localStorage.getItem('meiosis_theme_v1') || 'obsidian');
   const [font, setFont] = useState(localStorage.getItem('meiosis_font_v1') || 'plex');
   const [timelineEngine, setTimelineEngine] = useState(localStorage.getItem('meiosis_timeline_v2') || 'modern');
 
@@ -103,6 +109,10 @@ export function App() {
           if (prefs.font) {
             setFont(prefs.font);
             localStorage.setItem('meiosis_font_v1', prefs.font);
+          }
+          if (prefs.theme) {
+            setTheme(prefs.theme);
+            localStorage.setItem('meiosis_theme_v1', prefs.theme);
           }
           if (prefs.timelineEngine) {
             setTimelineEngine(prefs.timelineEngine);
@@ -210,7 +220,6 @@ export function App() {
         currentSection={currentSection}
         onSectionChange={handleSectionChange}
         patientName={data.name}
-        onAddAppointment={() => setShowBooking(true)}
       />
 
       <div className="patient-main-shell flex-1 flex flex-col min-h-screen overflow-x-hidden relative md:ml-[308px] p-0 md:p-5">
@@ -240,8 +249,8 @@ export function App() {
                 }}
               />
             )}
-            {currentSection === 'appointments' && <AppointmentsPage data={data} refresh={refresh} showBooking={showBooking} setShowBooking={setShowBooking} />}
             {currentSection === 'medicines' && <MedicinesPage data={data} />}
+            {currentSection === 'appointments' && <AppointmentsPage />}
             {currentSection === 'medication2' && <Medication2Page />}
             {currentSection === 'prescriptions' && (
               <PrescriptionsPage 
@@ -266,6 +275,7 @@ export function App() {
             {currentSection === 'network' && <NetworkPage />}
             {currentSection === 'messages' && <MessagesPage />}
             {currentSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
+            {currentSection === 'qrscan' && <QrScanPage />}
             {currentSection === 'nfc' && <NfcPage />}
             {currentSection === 'prescriptionPreview' && (
               <PrescriptionPreviewPage 
@@ -305,15 +315,7 @@ export function App() {
 
       </div>
 
-      <AnimatePresence>
-        {showBooking && (
-          <AppointmentBookingOverlay 
-            patient={data} 
-            onClose={() => setShowBooking(false)} 
-            onSuccess={refresh}
-          />
-        )}
-      </AnimatePresence>
+
     </div>
   );
 }

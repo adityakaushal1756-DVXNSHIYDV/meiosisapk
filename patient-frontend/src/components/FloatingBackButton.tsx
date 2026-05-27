@@ -16,10 +16,10 @@ export function FloatingBackButton({ onBack, visible }: FloatingBackButtonProps)
           exit={{ opacity: 0, x: -10, scale: 0.9 }}
           whileTap={{ scale: 0.95 }}
           onClick={onBack}
-          className="floating-back fixed top-[max(18px,env(safe-area-inset-top,18px))] left-4 z-[100] w-11 h-11 rounded-xl bg-white/10 backdrop-blur-2xl border border-white/20 flex items-center justify-center shadow-lg group xl:hidden"
+          className="floating-back back-button-circular fixed top-[max(18px,env(safe-area-inset-top,18px))] left-4 z-[100] w-12 h-12 rounded-full bg-white/10 backdrop-blur-2xl border border-white/20 flex items-center justify-center shadow-lg group xl:hidden"
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent rounded-xl" />
-          <ChevronLeft className="w-6 h-6 text-white transition-transform group-hover:-translate-x-0.5" />
+          <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent rounded-full" />
+          <ChevronLeft size={28} className="text-white transition-transform group-hover:-translate-x-0.5" />
           
           {/* Label for "spacious" feedback */}
           <span className="sr-only">Go Back</span>
