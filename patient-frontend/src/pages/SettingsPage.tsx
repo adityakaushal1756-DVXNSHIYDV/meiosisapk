@@ -212,7 +212,7 @@ export function SettingsPage() {
     if (!session?.patientId) return;
     setIsSavingLifestyle(true);
     console.log("[Settings] Saving Lifestyle Form:", lifestyleForm);
-    const targetUrl = `http://127.0.0.1:5002/api/patient/${session.patientId}/lifestyle`;
+    const targetUrl = apiUrl(`patient/${session.patientId}/lifestyle`);
     console.log(`[Settings] FETCHING: ${targetUrl}`);
     try {
       const response = await fetch(targetUrl, {
