@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Clock, Plus, Trash2, Coffee, Save, Zap, ChevronUp, ChevronDown,
-  CheckCircle2, AlertTriangle, Loader2, Calendar, Activity,
+  Clock, Plus, Trash2, Coffee, Save, Zap, Calendar, Activity,
+  CheckCircle2, AlertTriangle, Loader2, CalendarRange,
 } from 'lucide-react';
 import { apiUrl, getAuthHeader } from '../../lib/api';
 import { CURRENT_DOCTOR } from '../../config/doctorProfile';
@@ -18,13 +18,15 @@ interface ClinicConfig {
   minutesPerPatient: number;
   workingDays:       number[];
   breaks:            Break[];
+  lookaheadDays:     number;
   isActive?:         boolean;
   _isDefault?:       boolean;
 }
 
 interface PreviewData {
-  totalSlots:  number;
-  slotsPerDay: { date: string; count: number }[];
+  totalSlots:   number;
+  slotsPerDay:  { date: string; count: number }[];
+  lookaheadDays?: number;
 }
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -35,6 +37,7 @@ const DEFAULT_CONFIG: ClinicConfig = {
   minutesPerPatient: 15,
   workingDays:       [1, 2, 3, 4, 5],
   breaks:            [{ label: 'Lunch Break', start: '13:00', end: '14:00' }],
+  lookaheadDays:     7,
 };
 
 // Debounce helper
@@ -47,17 +50,27 @@ function useDebounce<T>(value: T, ms: number): T {
   return debounced;
 }
 
+/** Format lookaheadDays into a human label */
+function formatLookahead(days: number): string {
+  if (days < 7)  return `${days} days`;
+  if (days < 14) return '1 week';
+  if (days < 30) return `${Math.round(days / 7)} weeks`;
+  if (days < 60) return '1 month';
+  if (days < 90) return `${Math.round(days / 30)} months`;
+  return '3 months';
+}
+
 export function ClinicScheduleSettings() {
   const doctorId = CURRENT_DOCTOR.id;
 
-  const [config, setConfig]         = useState<ClinicConfig>(DEFAULT_CONFIG);
+  const [config, setConfig]           = useState<ClinicConfig>(DEFAULT_CONFIG);
   const [savedConfig, setSavedConfig] = useState<ClinicConfig | null>(null);
-  const [isDirty, setIsDirty]       = useState(false);
-  const [isSaving, setIsSaving]     = useState(false);
+  const [isDirty, setIsDirty]         = useState(false);
+  const [isSaving, setIsSaving]       = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isLoading, setIsLoading]   = useState(true);
-  const [toast, setToast]           = useState<{ ok: boolean; msg: string } | null>(null);
-  const [preview, setPreview]       = useState<PreviewData | null>(null);
+  const [isLoading, setIsLoading]     = useState(true);
+  const [toast, setToast]             = useState<{ ok: boolean; msg: string } | null>(null);
+  const [preview, setPreview]         = useState<PreviewData | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
   const debouncedConfig = useDebounce(config, 600);
@@ -75,6 +88,7 @@ export function ClinicScheduleSettings() {
             minutesPerPatient: data.minutesPerPatient || DEFAULT_CONFIG.minutesPerPatient,
             workingDays:       Array.isArray(data.workingDays) ? data.workingDays : DEFAULT_CONFIG.workingDays,
             breaks:            Array.isArray(data.breaks) ? data.breaks : DEFAULT_CONFIG.breaks,
+            lookaheadDays:     data.lookaheadDays || DEFAULT_CONFIG.lookaheadDays,
           });
           if (!data._isDefault) setSavedConfig(data);
         }
@@ -92,6 +106,7 @@ export function ClinicScheduleSettings() {
       minutesPerPatient: savedConfig.minutesPerPatient,
       workingDays:       savedConfig.workingDays,
       breaks:            savedConfig.breaks,
+      lookaheadDays:     savedConfig.lookaheadDays,
     });
     setIsDirty(changed);
   }, [config, savedConfig]);
@@ -100,7 +115,7 @@ export function ClinicScheduleSettings() {
   useEffect(() => {
     setPreviewLoading(true);
     const configStr = encodeURIComponent(JSON.stringify(debouncedConfig));
-    fetch(apiUrl(`/slots/preview/${doctorId}?config=${configStr}`), { headers: getAuthHeader() })
+    fetch(apiUrl(`/slots/preview/${doctorId}?config=${configStr}&lookaheadDays=${debouncedConfig.lookaheadDays}`), { headers: getAuthHeader() })
       .then(r => r.ok ? r.json() : null)
       .then(data => { if (data) setPreview(data); })
       .catch(() => {})
@@ -109,7 +124,7 @@ export function ClinicScheduleSettings() {
 
   const showToast = (ok: boolean, msg: string) => {
     setToast({ ok, msg });
-    setTimeout(() => setToast(null), 4000);
+    setTimeout(() => setToast(null), 4500);
   };
 
   // ── Save config ─────────────────────────────────────────────────────────
@@ -137,18 +152,47 @@ export function ClinicScheduleSettings() {
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      const res = await fetch(apiUrl(`/slots/generate/${doctorId}`), {
+      // STEP 1 — Always persist the current config to DB first.
+      // This ensures lookaheadDays (and any other unsaved changes) are in the
+      // DB before the generate endpoint reads them. Without this, the engine
+      // would read the old value (e.g. 7 days) even if the slider is at 90.
+      const saveRes = await fetch(apiUrl(`/slots/config/${doctorId}`), {
+        method:  'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+        body:    JSON.stringify(config),
+      });
+      if (!saveRes.ok) {
+        const errBody = await saveRes.json().catch(() => ({}));
+        throw new Error(errBody.error || 'Failed to save config before generating.');
+      }
+      const saved = await saveRes.json();
+      setSavedConfig(saved);
+      setIsDirty(false);
+
+      // STEP 2 — Trigger generation. Pass lookaheadDays explicitly in the body
+      // as a double guarantee (backend uses body value if provided, else falls
+      // back to config.lookaheadDays from DB which we just saved above).
+      const genRes = await fetch(apiUrl(`/slots/generate/${doctorId}`), {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-        body:    JSON.stringify({ triggeredBy: 'MANUAL', lookaheadDays: 7 }),
+        body:    JSON.stringify({
+          triggeredBy:  'MANUAL',
+          lookaheadDays: config.lookaheadDays,  // explicit override — never stale
+        }),
       });
-      if (!res.ok) throw new Error('Generation failed');
-      const result = await res.json();
-      showToast(true, `✓ Generated ${result.slotsCreated} slots · ${result.slotsSkipped} protected (booked).`);
-      // Notify other components (like SlotsPage) to refresh their data
-      window.dispatchEvent(new Event('meiosis:slots-generated'));
+      if (!genRes.ok) {
+        const err = await genRes.json().catch(() => ({}));
+        throw new Error(err.error || 'Generation failed');
+      }
+      const result = await genRes.json();
+      showToast(true, `✓ ${result.slotsCreated} slots generated for ${result.lookaheadDays} days · ${result.slotsSkipped} protected.`);
+      window.dispatchEvent(new CustomEvent('meiosis:slots-generated', {
+        detail: { slotsCreated: result.slotsCreated, slotsSkipped: result.slotsSkipped, lookaheadDays: result.lookaheadDays },
+      }));
     } catch (err: any) {
-      showToast(false, err.message || 'Slot generation failed.');
+      const msg = err.message || 'Slot generation failed.';
+      showToast(false, msg);
+      window.dispatchEvent(new CustomEvent('meiosis:slots-generation-failed', { detail: { message: msg } }));
     } finally {
       setIsGenerating(false);
     }
@@ -156,23 +200,17 @@ export function ClinicScheduleSettings() {
 
   // ── Break helpers ───────────────────────────────────────────────────────
   const addBreak = () => {
-    setConfig(prev => ({
-      ...prev,
-      breaks: [...prev.breaks, { label: 'Break', start: '12:00', end: '13:00' }],
-    }));
+    setConfig(prev => ({ ...prev, breaks: [...prev.breaks, { label: 'Break', start: '12:00', end: '13:00' }] }));
   };
-
   const removeBreak = (index: number) => {
     setConfig(prev => ({ ...prev, breaks: prev.breaks.filter((_, i) => i !== index) }));
   };
-
   const updateBreak = (index: number, field: keyof Break, value: string) => {
     setConfig(prev => ({
       ...prev,
       breaks: prev.breaks.map((b, i) => i === index ? { ...b, [field]: value } : b),
     }));
   };
-
   const toggleWorkingDay = (day: number) => {
     setConfig(prev => ({
       ...prev,
@@ -191,7 +229,7 @@ export function ClinicScheduleSettings() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -200,7 +238,7 @@ export function ClinicScheduleSettings() {
             Clinic Schedule Engine
           </h3>
           <p className="text-xs text-mist mt-0.5">
-            Configure per-clinic slot generation. Slots for the next 7 days are auto-generated.
+            Configure slot generation. Slots auto-advance 1 day beyond the window when exhausted.
           </p>
         </div>
         {isDirty && (
@@ -246,7 +284,7 @@ export function ClinicScheduleSettings() {
         </div>
       </div>
 
-      {/* Minutes Per Patient — Slider */}
+      {/* Minutes Per Patient */}
       <div className="rounded-2xl border border-wire/10 bg-white/[0.03] p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
@@ -260,12 +298,9 @@ export function ClinicScheduleSettings() {
             <span className="text-xs text-mist">min</span>
           </div>
         </div>
-
         <input
           type="range"
-          min={5}
-          max={90}
-          step={5}
+          min={5} max={90} step={5}
           value={config.minutesPerPatient}
           onChange={e => setConfig(prev => ({ ...prev, minutesPerPatient: Number(e.target.value) }))}
           className="w-full h-2 rounded-full appearance-none cursor-pointer"
@@ -273,13 +308,63 @@ export function ClinicScheduleSettings() {
             background: `linear-gradient(to right, rgb(82,255,157) 0%, rgb(82,255,157) ${((config.minutesPerPatient - 5) / 85) * 100}%, rgba(255,255,255,0.08) ${((config.minutesPerPatient - 5) / 85) * 100}%, rgba(255,255,255,0.08) 100%)`
           }}
         />
+        <div className="flex justify-between text-[9px] text-mist/40">
+          <span>5 min</span><span>30 min</span><span>60 min</span><span>90 min</span>
+        </div>
+      </div>
+
+      {/* Generation Window — Lookahead Days */}
+      <div className="rounded-2xl border border-wire/10 bg-white/[0.03] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-mist flex items-center gap-2">
+              <CalendarRange className="w-3 h-3" /> Generation Window
+            </div>
+            <p className="text-[9px] text-mist/50 mt-0.5">How far ahead to generate slots</p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xl font-black text-neon font-mono">{config.lookaheadDays}</span>
+            <span className="text-xs text-mist">days</span>
+            <span className="ml-1 text-[9px] text-neon/50 font-semibold">({formatLookahead(config.lookaheadDays)})</span>
+          </div>
+        </div>
+
+        <input
+          type="range"
+          min={3} max={90} step={1}
+          value={config.lookaheadDays}
+          onChange={e => setConfig(prev => ({ ...prev, lookaheadDays: Number(e.target.value) }))}
+          className="w-full h-2 rounded-full appearance-none cursor-pointer"
+          style={{
+            background: `linear-gradient(to right, rgb(131,212,255) 0%, rgb(131,212,255) ${((config.lookaheadDays - 3) / 87) * 100}%, rgba(255,255,255,0.08) ${((config.lookaheadDays - 3) / 87) * 100}%, rgba(255,255,255,0.08) 100%)`
+          }}
+        />
 
         <div className="flex justify-between text-[9px] text-mist/40">
-          <span>5 min</span>
-          <span>30 min</span>
-          <span>60 min</span>
-          <span>90 min</span>
+          <span>3 days</span><span>1 week</span><span>1 month</span><span>3 months</span>
         </div>
+
+        {/* Tick marks at key breakpoints */}
+        <div className="flex justify-between text-[8px] text-mist/20 font-mono px-0.5">
+          {[3, 7, 14, 30, 60, 90].map(d => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setConfig(prev => ({ ...prev, lookaheadDays: d }))}
+              className={`px-1.5 py-0.5 rounded-md transition-all ${
+                config.lookaheadDays === d
+                  ? 'bg-sky/15 border border-sky/25 text-sky/80'
+                  : 'hover:text-mist/50'
+              }`}
+            >
+              {d}d
+            </button>
+          ))}
+        </div>
+
+        <p className="text-[9px] text-mist/30 leading-relaxed">
+          When all of today's slots expire, the system auto-generates 1 extra day beyond this window.
+        </p>
       </div>
 
       {/* Working Days */}
@@ -325,7 +410,6 @@ export function ClinicScheduleSettings() {
             <Plus className="w-3 h-3" /> Add Break
           </button>
         </div>
-
         {config.breaks.length === 0 ? (
           <p className="text-[10px] text-mist/40 italic">No breaks configured — continuous session.</p>
         ) : (
@@ -375,9 +459,9 @@ export function ClinicScheduleSettings() {
           <div className="space-y-2">
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-black text-neon font-mono">{preview.totalSlots}</span>
-              <span className="text-xs text-mist">slots over 7 days</span>
+              <span className="text-xs text-mist">slots over {config.lookaheadDays} days</span>
             </div>
-            <div className="flex gap-1 flex-wrap">
+            <div className="flex gap-1 flex-wrap max-h-24 overflow-y-auto no-scrollbar">
               {preview.slotsPerDay.map(({ date, count }) => (
                 <div key={date} className="flex flex-col items-center bg-neon/5 border border-neon/10 rounded-xl px-2 py-1.5 min-w-[40px]">
                   <span className="text-[9px] text-mist/50">
@@ -389,7 +473,7 @@ export function ClinicScheduleSettings() {
             </div>
           </div>
         ) : (
-          <p className="text-[10px] text-mist/40">Calculating...</p>
+          <p className="text-[10px] text-mist/40">Calculating…</p>
         )}
       </div>
 
@@ -416,13 +500,12 @@ export function ClinicScheduleSettings() {
           className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-neon/10 border border-neon/20 text-neon hover:bg-neon/20 hover:border-neon/40 transition-all disabled:opacity-40"
         >
           {isGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
-          {isGenerating ? 'Generating...' : 'Generate Slots Now'}
+          {isGenerating ? 'Generating…' : `Generate ${config.lookaheadDays}d Slots`}
         </button>
       </div>
 
-      {/* Validity note */}
       <p className="text-[9px] text-mist/30 leading-relaxed">
-        Slot generation only affects today and future dates. Past appointment slots are immutable and will never be changed regardless of config updates.
+        Slot generation only affects today and future dates. Past + cancelled slots are immutable.
       </p>
     </div>
   );

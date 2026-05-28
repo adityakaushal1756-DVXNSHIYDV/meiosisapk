@@ -1710,18 +1710,25 @@ function DoctorWorkspace() {
       patientId: savedPatient.id,
       doctorId: CURRENT_DOCTOR.id,
       // Each complaint is a separate array entry → backend writes one 'Chief Complaint:' line per entry
-      patientInfo: savedEmr.complaints
-        .filter(c => c.complaint.trim())
-        .map(c => {
-          // Build a structured sub-string so parsing is lossless:
-          // "Fever | severity:MILD | duration:2 days"
-          const parts = [c.complaint.trim()];
-          if (c.severity && c.severity !== 'LOW') parts.push(`severity:${c.severity}`);
-          if (c.duration && c.duration.trim()) parts.push(`duration:${c.duration.trim()}`);
-          return parts.join(' | ');
-        }),
+      patientInfo: savedEmr.complaints.filter(c => c.complaint.trim()).length > 0
+        ? savedEmr.complaints
+          .filter(c => c.complaint.trim())
+          .map(c => {
+            // Build a structured sub-string so parsing is lossless:
+            // "Fever | severity:MILD | duration:2 days"
+            const parts = [c.complaint.trim()];
+            if (c.severity && c.severity !== 'LOW') parts.push(`severity:${c.severity}`);
+            if (c.duration && c.duration.trim()) parts.push(`duration:${c.duration.trim()}`);
+            return parts.join(' | ');
+          })
+        : (savedEmr.patientInfo || ''),
       vitals: savedEmr.vitals,
-      symptoms: savedEmr.symptoms,
+      symptoms: savedEmr.complaints.filter(c => c.complaint.trim()).length > 0
+        ? savedEmr.complaints
+          .filter(c => c.complaint.trim())
+          .map(c => c.complaint.trim())
+          .join(', ')
+        : (savedEmr.patientInfo || ''),
       diagnosis: savedEmr.diagnosis,
       simpleNote: savedEmr.simpleNote,
       severity: severity,
@@ -1729,7 +1736,6 @@ function DoctorWorkspace() {
       prescriptionRows: savedEmr.prescriptionRows,
       labTests: savedEmr.labTests,
       followUpDate: savedEmr.followUpDate,
-
     };
 
     if (!navigator.onLine) {

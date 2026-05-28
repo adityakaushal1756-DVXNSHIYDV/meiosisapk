@@ -356,6 +356,7 @@ model AppointmentSlot {
   slotDuration Int                @default(30)
   status       SlotStatus         @default(AVAILABLE)
   slotKey      String?            @unique
+  calledAt     DateTime?          @map("called_at")
   appointments Appointment[]
   queueEntries AppointmentQueue[]
   doctor       Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -412,6 +413,7 @@ model ClinicScheduleConfig {
   workingDays       Json     @default("[1, 2, 3, 4, 5]")
   breaks            Json     @default("[]")
   isActive          Boolean  @default(true)
+  lookaheadDays     Int      @default(7)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   doctor            Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -603,6 +605,7 @@ enum SlotStatus {
   AVAILABLE
   BOOKED
   CANCELLED
+  EXPIRED
 }
 
 enum PrescriptionStatus {

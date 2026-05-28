@@ -8,25 +8,28 @@
  * Endpoints:
  *   GET  /slots/config/:doctorId        → fetch clinic schedule config
  *   PUT  /slots/config/:doctorId        → save/update clinic schedule config
- *   POST /slots/generate/:doctorId      → trigger slot generation for next 7 days
+ *   POST /slots/generate/:doctorId      → trigger slot generation
+ *   POST /slots/cancel-day/:doctorId    → cancel all AVAILABLE slots for a date (OTP required)
  *   GET  /slots/:doctorId               → list generated slots (with date range filter)
  *   GET  /slots/logs/:doctorId          → fetch generation audit logs
- *   GET  /slots/preview/:doctorId       → preview how many slots a config would generate (no DB write)
+ *   GET  /slots/preview/:doctorId       → preview slot count without writing
  */
 
-const express = require('express');
-const router  = express.Router();
-const prisma  = require('../lib/prisma');
+const express      = require('express');
+const router       = express.Router();
+const prisma       = require('../lib/prisma');
 const asyncHandler = require('../lib/async-handler');
 const {
   generateAndPersistSlots,
+  autoAdvanceIfTodayExhausted,
+  cancelDaySlots,
   getConfig,
   upsertConfig,
   getLogs,
 } = require('../slot-generation-engine');
 const { generateSlotsForRange } = require('../slot-generation-engine/generator');
 const { buildGenerationRange }  = require('../slot-generation-engine/validator');
-const { SlotStatus } = require('@prisma/client');
+const { SlotStatus }            = require('@prisma/client');
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -40,7 +43,6 @@ router.get('/config/:doctorId', asyncHandler(async (req, res) => {
   const config = await getConfig(prisma, doctorId);
 
   if (!config) {
-    // Return default config shape for fresh clinics
     return res.json({
       doctorId,
       clinicOpenTime:    '09:00',
@@ -48,6 +50,7 @@ router.get('/config/:doctorId', asyncHandler(async (req, res) => {
       minutesPerPatient: 15,
       workingDays:       [1, 2, 3, 4, 5],
       breaks:            [{ label: 'Lunch Break', start: '13:00', end: '14:00' }],
+      lookaheadDays:     7,
       isActive:          false,
       _isDefault:        true,
     });
@@ -59,11 +62,11 @@ router.get('/config/:doctorId', asyncHandler(async (req, res) => {
 /**
  * PUT /slots/config/:doctorId
  * Creates or fully replaces the clinic schedule config.
- * Body: { clinicOpenTime, clinicCloseTime, minutesPerPatient, workingDays, breaks }
+ * Body: { clinicOpenTime, clinicCloseTime, minutesPerPatient, workingDays, breaks, lookaheadDays }
  */
 router.put('/config/:doctorId', asyncHandler(async (req, res) => {
   const { doctorId } = req.params;
-  const { clinicOpenTime, clinicCloseTime, minutesPerPatient, workingDays, breaks } = req.body;
+  const { clinicOpenTime, clinicCloseTime, minutesPerPatient, workingDays, breaks, lookaheadDays } = req.body;
 
   if (!clinicOpenTime || !clinicCloseTime || !minutesPerPatient) {
     return res.status(400).json({
@@ -72,9 +75,7 @@ router.put('/config/:doctorId', asyncHandler(async (req, res) => {
   }
 
   if (minutesPerPatient < 5 || minutesPerPatient > 120) {
-    return res.status(400).json({
-      error: 'minutesPerPatient must be between 5 and 120.'
-    });
+    return res.status(400).json({ error: 'minutesPerPatient must be between 5 and 120.' });
   }
 
   const config = await upsertConfig(prisma, doctorId, {
@@ -84,6 +85,7 @@ router.put('/config/:doctorId', asyncHandler(async (req, res) => {
     workingDays:       workingDays || [1, 2, 3, 4, 5],
     breaks:            breaks || [],
     isActive:          true,
+    lookaheadDays:     Number(lookaheadDays) || 7,
   });
 
   res.json(config);
@@ -93,59 +95,86 @@ router.put('/config/:doctorId', asyncHandler(async (req, res) => {
 
 /**
  * POST /slots/generate/:doctorId
- * Triggers slot generation for the next 7 days.
- * Idempotent — safe to call multiple times.
+ * Triggers slot generation. lookaheadDays in body overrides config value.
  * Body (optional): { lookaheadDays: 7, triggeredBy: 'MANUAL' }
  */
 router.post('/generate/:doctorId', asyncHandler(async (req, res) => {
   const { doctorId } = req.params;
-  const lookaheadDays = Number(req.body?.lookaheadDays) || 7;
+  // Pass null to let the engine read from config unless explicitly overridden
+  const lookaheadDays = req.body?.lookaheadDays != null ? Number(req.body.lookaheadDays) : null;
   const triggeredBy   = req.body?.triggeredBy === 'MANUAL' ? 'MANUAL' : 'SYSTEM';
 
-  // Verify doctor exists
   const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true } });
-  if (!doctor) {
-    return res.status(404).json({ error: 'Doctor not found.' });
-  }
+  if (!doctor) return res.status(404).json({ error: 'Doctor not found.' });
 
   const result = await generateAndPersistSlots(prisma, doctorId, triggeredBy, lookaheadDays);
-
-  if (result.error) {
-    return res.status(422).json({ error: result.error });
-  }
+  if (result.error) return res.status(422).json({ error: result.error });
 
   res.json({
     success:      true,
     slotsCreated: result.slotsCreated,
     slotsSkipped: result.slotsSkipped,
+    lookaheadDays: result.lookaheadDays,
     rangeStart:   result.rangeStart,
     rangeEnd:     result.rangeEnd,
     triggeredBy,
   });
 }));
 
+// ── Cancel Day ────────────────────────────────────────────────────────────────
+
+/**
+ * POST /slots/cancel-day/:doctorId
+ * Permanently cancels all AVAILABLE slots for a specific date.
+ * Requires OTP verification. Cancelled slots cannot be regenerated.
+ *
+ * Body: { dateKey: "YYYY-MM-DD", otp: "1234" }
+ */
+router.post('/cancel-day/:doctorId', asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const { dateKey, otp } = req.body;
+
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return res.status(400).json({ error: 'dateKey must be a valid YYYY-MM-DD string.' });
+  }
+
+  // OTP verification — hardcoded 1234 as specified
+  if (String(otp) !== '1234') {
+    return res.status(403).json({ error: 'Invalid OTP. Cancellation denied.' });
+  }
+
+  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true } });
+  if (!doctor) return res.status(404).json({ error: 'Doctor not found.' });
+
+  const result = await cancelDaySlots(prisma, doctorId, dateKey);
+
+  res.json({
+    success:   true,
+    dateKey,
+    cancelled: result.cancelled,
+    message:   `${result.cancelled} slot(s) permanently cancelled for ${dateKey}. This cannot be undone.`,
+  });
+}));
+
+// ── Preview ───────────────────────────────────────────────────────────────────
+
 /**
  * GET /slots/preview/:doctorId
- * Returns how many slots the current config WOULD generate for the next 7 days,
- * without writing anything to the database.
- * Used by the live preview card in the settings UI.
+ * Returns how many slots the current config WOULD generate for the configured
+ * lookahead window, without writing anything to the database.
+ * Query params: lookaheadDays (override), config (JSON inline override)
  */
 router.get('/preview/:doctorId', asyncHandler(async (req, res) => {
   const { doctorId } = req.params;
-  const lookaheadDays = Number(req.query.lookaheadDays) || 7;
 
-  // Accept inline config overrides from query params for live preview
   const configOverride = req.query.config ? JSON.parse(req.query.config) : null;
-
   let config = configOverride || await getConfig(prisma, doctorId);
-  if (!config) {
-    return res.json({ totalSlots: 0, slotsPerDay: [], message: 'No config set.' });
-  }
+  if (!config) return res.json({ totalSlots: 0, slotsPerDay: [], message: 'No config set.' });
 
+  const lookaheadDays = Number(req.query.lookaheadDays) || config.lookaheadDays || 7;
   const { rangeStart, rangeEnd } = buildGenerationRange(lookaheadDays);
   const slots = generateSlotsForRange(doctorId, config, rangeStart, rangeEnd);
 
-  // Group by date
   const byDate = {};
   for (const slot of slots) {
     const dateKey = slot.startAt.toISOString().slice(0, 10);
@@ -153,8 +182,9 @@ router.get('/preview/:doctorId', asyncHandler(async (req, res) => {
   }
 
   res.json({
-    totalSlots:  slots.length,
-    slotsPerDay: Object.entries(byDate).map(([date, count]) => ({ date, count })),
+    totalSlots:   slots.length,
+    slotsPerDay:  Object.entries(byDate).map(([date, count]) => ({ date, count })),
+    lookaheadDays,
     rangeStart,
     rangeEnd,
   });
@@ -164,15 +194,18 @@ router.get('/preview/:doctorId', asyncHandler(async (req, res) => {
 
 /**
  * GET /slots/:doctorId
- * Returns generated slots with optional date range and status filters.
- * Query params: from, to, status (AVAILABLE|BOOKED|CANCELLED)
+ * Returns generated slots. Fetches for config.lookaheadDays + buffer for auto-advanced day.
+ * Query params: from, to, status (AVAILABLE|BOOKED|CANCELLED|EXPIRED)
  */
 router.get('/:doctorId', asyncHandler(async (req, res) => {
   const { doctorId } = req.params;
   const { from, to, status } = req.query;
 
-  // Default: next 7 days
-  const { rangeStart, rangeEnd } = buildGenerationRange(7);
+  // Read config to know how many days to show
+  const config    = await getConfig(prisma, doctorId);
+  const lookahead = (config?.lookaheadDays || 7) + 2; // +2 buffer for auto-advanced days
+
+  const { rangeStart, rangeEnd } = buildGenerationRange(lookahead);
 
   const where = {
     doctorId,
@@ -186,6 +219,25 @@ router.get('/:doctorId', asyncHandler(async (req, res) => {
     where.status = status;
   }
 
+  // Auto-expire AVAILABLE slots whose startAt has already passed
+  const now = new Date();
+  await prisma.appointmentSlot.updateMany({
+    where: {
+      doctorId,
+      status:  SlotStatus.AVAILABLE,
+      startAt: { lte: now },
+    },
+    data: { status: SlotStatus.EXPIRED, available: false },
+  });
+
+  // Auto-advance: if today is exhausted, generate the next working day beyond the lookahead window
+  let autoAdvanced = false;
+  try {
+    autoAdvanced = await autoAdvanceIfTodayExhausted(prisma, doctorId);
+  } catch (err) {
+    console.error('[Slots] Auto-advance failed:', err.message);
+  }
+
   const slots = await prisma.appointmentSlot.findMany({
     where,
     orderBy: { startAt: 'asc' },
@@ -196,13 +248,17 @@ router.get('/:doctorId', asyncHandler(async (req, res) => {
     }
   });
 
-  // Also return the latest generation log for context
   const lastLog = await prisma.slotGenerationLog.findFirst({
     where:   { doctorId },
     orderBy: { createdAt: 'desc' },
   });
 
-  res.json({ slots, lastGeneration: lastLog });
+  res.json({
+    slots,
+    lastGeneration: lastLog,
+    autoAdvanced,
+    lookaheadDays:  config?.lookaheadDays || 7,
+  });
 }));
 
 // ── Audit Logs ────────────────────────────────────────────────────────────────

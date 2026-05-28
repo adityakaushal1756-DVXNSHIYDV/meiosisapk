@@ -3194,7 +3194,7 @@ export default function Dashboard(props: DashboardProps) {
               });
             }}
           >
-            {nav !== "calendar" && (
+            {(nav !== "calendar" && nav !== "slots") && (
                 <div className="sticky top-0 z-20 px-0 pb-4 pt-0">
                   <Topbar
                     doctorName={doctorName}
