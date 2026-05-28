@@ -73,6 +73,10 @@ const MedicalCalendar = lazy(() =>
     default: m.MedicalCalendar,
   })),
 );
+const SlotsPage = lazy(() =>
+  import("./SlotsPage").then((m) => ({ default: m.SlotsPage }))
+);
+import { ClinicScheduleSettings } from '../components/Schedule/ClinicScheduleSettings';
 import type { DoctorCompletedAppointment } from "../hooks/useDoctorAnalytics";
 import { Appointment } from "../types/Appointment";
 import { Patient } from "../types/Patient";
@@ -2832,6 +2836,16 @@ export default function Dashboard(props: DashboardProps) {
           </div>
         </section>
 
+        {/* Clinic Slot Generation Engine */}
+        <section className="glass-card p-5">
+          <SectionHeader
+            icon={<Settings size={18} />}
+            title="Clinic Slot Engine"
+            copy="Per-clinic appointment slot configuration. Set hours, breaks, and time per patient."
+          />
+          <ClinicScheduleSettings />
+        </section>
+
         {/* Follow-up gap (Preserved as per request) */}
         <section className="glass-card p-5">
           <SectionHeader
@@ -3119,6 +3133,11 @@ export default function Dashboard(props: DashboardProps) {
     "your-clinic": (
       <Suspense fallback={<DashboardLoadingFallback label="Opening Your Clinic..." />}>
         {yourClinicView}
+      </Suspense>
+    ),
+    slots: (
+      <Suspense fallback={<DashboardLoadingFallback label="Loading Slots..." />}>
+        <SlotsPage />
       </Suspense>
     ),
   };

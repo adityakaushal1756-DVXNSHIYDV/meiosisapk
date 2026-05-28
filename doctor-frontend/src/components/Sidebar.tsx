@@ -1,17 +1,18 @@
 import { Activity, Building2, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, LayoutDashboard, Menu, MessageSquare, Search, Settings, Users, X } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext';
 
-export type NavKey = 'dashboard' | 'queue' | 'search' | 'messages' | 'calendar' | 'analytics' | 'settings' | 'template-builder' | 'your-clinic';
+export type NavKey = 'dashboard' | 'queue' | 'search' | 'messages' | 'calendar' | 'analytics' | 'settings' | 'template-builder' | 'your-clinic' | 'slots';
 
 const NAV_ICONS: { key: NavKey; icon: typeof LayoutDashboard }[] = [
-  { key: 'dashboard', icon: LayoutDashboard },
-  { key: 'queue',     icon: Users           },
-  { key: 'search',    icon: Search          },
-  { key: 'messages',  icon: MessageSquare   },
-  { key: 'calendar',  icon: CalendarDays    },
-  { key: 'analytics', icon: Activity        },
-  { key: 'settings',  icon: Settings        },
-  { key: 'your-clinic', icon: Building2       },
+  { key: 'dashboard',  icon: LayoutDashboard },
+  { key: 'queue',      icon: Users           },
+  { key: 'search',     icon: Search          },
+  { key: 'messages',   icon: MessageSquare   },
+  { key: 'calendar',   icon: CalendarDays    },
+  { key: 'slots',      icon: CalendarClock   },
+  { key: 'analytics',  icon: Activity        },
+  { key: 'settings',   icon: Settings        },
+  { key: 'your-clinic', icon: Building2      },
 ];
 
 const RAIL_WIDTH = 80; // px — icon-only collapsed width

@@ -23,6 +23,7 @@ const hpNotesRoutes = require('./routes/hp-notes');
 const auditRoutes = require('./routes/audit');
 const symptomsRoutes = require('./routes/symptoms');
 const intelRoutes = require('./routes/intel');
+const slotsRoutes = require('./routes/slots');
 const { getDatabaseErrorPayload, isDatabaseUnavailableError } = require('./lib/database-errors');
 const { authMiddleware } = require('./middleware/auth-middleware');
 
@@ -160,6 +161,7 @@ apiRouter.use('/hp-notes', authMiddleware, hpNotesRoutes);
 apiRouter.use('/audit', authMiddleware, auditRoutes);
 apiRouter.use('/symptoms', authMiddleware, symptomsRoutes);
 apiRouter.use('/intel', authMiddleware, intelRoutes);
+apiRouter.use('/slots', authMiddleware, slotsRoutes);
 
 // Helper for root path behavior on serverless functions.
 // If someone hits /api/ directly (common in tests/health checks), return a status.

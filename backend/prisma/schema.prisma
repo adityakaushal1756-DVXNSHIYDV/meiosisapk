@@ -105,6 +105,8 @@ model Doctor {
   clinicalIntelStats ClinicalIntelStat[]
   clinicalIntelEdges ClinicalIntelEdge[]
   aiSuggestionCaches ClinicalAiSuggestionCache[]
+  clinicScheduleConfig ClinicScheduleConfig?
+  slotGenerationLogs   SlotGenerationLog[]
 }
 
 model RemoteCommand {
@@ -355,6 +357,7 @@ model AppointmentSlot {
   scheduleId   String?
   slotDuration Int                @default(30)
   status       SlotStatus         @default(AVAILABLE)
+  slotKey      String?            @unique  // Format: {doctorId}-{YYYY-MM-DD}-{HH:mm}
   appointments Appointment[]
   queueEntries AppointmentQueue[]
   doctor       Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -398,6 +401,37 @@ model QueueSession {
   entries     AppointmentQueue[]
 
   @@index([doctorId, date])
+}
+
+/// Per-clinic slot generation configuration.
+/// One record per doctor/clinic. Drives the slot generation engine.
+model ClinicScheduleConfig {
+  id                String   @id @default(cuid())
+  doctorId          String   @unique
+  clinicOpenTime    String   // e.g. "09:00" (24h)
+  clinicCloseTime   String   // e.g. "20:00" (24h)
+  minutesPerPatient Int      @default(15) // slot duration in minutes
+  workingDays       Json     @default("[1,2,3,4,5]") // 0=Sun … 6=Sat
+  breaks            Json     @default("[]") // [{label,start,end}] e.g. [{"label":"Lunch","start":"13:00","end":"14:00"}]
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  doctor            Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+/// Audit log — one row per slot generation run (manual or system-triggered).
+model SlotGenerationLog {
+  id           String   @id @default(cuid())
+  doctorId     String
+  rangeStart   DateTime
+  rangeEnd     DateTime
+  slotsCreated Int      @default(0)
+  slotsSkipped Int      @default(0) // already-existing slots that were skipped
+  triggeredBy  String   @default("SYSTEM") // "SYSTEM" | "MANUAL"
+  createdAt    DateTime @default(now())
+  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, createdAt])
 }
 
 model EmrShare {
