@@ -12,12 +12,21 @@
 
 /**
  * Returns the earliest date from which generation is allowed.
- * Always midnight (UTC) of today.
+ * Returns a UTC Date object representing midnight of the current IST date.
  */
 function getValidFromDate() {
   const now = new Date();
-  now.setUTCHours(0, 0, 0, 0);
-  return now;
+  // Shift to IST (+5:30)
+  const istDate = new Date(now.getTime() + 330 * 60 * 1000);
+  
+  // Construct a logical UTC date (e.g. 2026-05-28T00:00:00Z)
+  const logicalDate = new Date(0);
+  logicalDate.setUTCFullYear(istDate.getUTCFullYear());
+  logicalDate.setUTCMonth(istDate.getUTCMonth());
+  logicalDate.setUTCDate(istDate.getUTCDate());
+  logicalDate.setUTCHours(0, 0, 0, 0);
+  
+  return logicalDate;
 }
 
 /**

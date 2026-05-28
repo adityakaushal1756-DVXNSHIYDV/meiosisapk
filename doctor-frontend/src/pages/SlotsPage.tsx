@@ -38,30 +38,19 @@ const STATUS_STYLES: Record<string, string> = {
   CANCELLED:  'bg-red-500/10 border-red-500/20 text-red-400',
 };
 
-/**
- * Slot times are stored in UTC, matching exactly what the doctor configured
- * (e.g. "09:00" in the config → stored as 09:00 UTC → displayed as "09:00 AM").
- * We MUST use timeZone:'UTC' here to keep config ↔ display consistent.
- */
 function formatSlotTime(dateStr: string) {
   return new Date(dateStr).toLocaleTimeString('en-US', {
     hour:   '2-digit',
     minute: '2-digit',
     hour12: true,
-    timeZone: 'UTC',
   });
 }
 
-/**
- * Date label for a UTC date key (YYYY-MM-DD).
- * We append T00:00:00Z so it's parsed as UTC midnight.
- */
 function formatDayLabel(dateStr: string) {
   return new Date(dateStr + 'T00:00:00Z').toLocaleDateString('en-US', {
     weekday: 'long',
     month:   'short',
     day:     'numeric',
-    timeZone: 'UTC',
   });
 }
 
@@ -70,31 +59,27 @@ function formatLogDate(dateStr: string) {
     year:  'numeric',
     month: 'short',
     day:   'numeric',
-    timeZone: 'UTC',
   });
 }
 
-/**
- * Group slots by their UTC date.
- * Slot startAt is UTC; slice to get YYYY-MM-DD in UTC.
- */
 function groupSlotsByDate(slots: Slot[]): [string, Slot[]][] {
   const groups: Record<string, Slot[]> = {};
   for (const slot of slots) {
-    // toISOString() is always UTC — the date key is correct
-    const dateKey = new Date(slot.startAt).toISOString().slice(0, 10);
+    // Extract logical date from slotKey (e.g., docId-2026-05-28-10:00)
+    const match = slot.slotKey.match(/-(\d{4}-\d{2}-\d{2})-/);
+    const dateKey = match ? match[1] : new Date(slot.startAt).toLocaleDateString('en-CA');
     if (!groups[dateKey]) groups[dateKey] = [];
     groups[dateKey].push(slot);
   }
   return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
 }
 
-/** Today and tomorrow in UTC. */
-function todayUTC() {
-  return new Date().toISOString().slice(0, 10);
+/** Today and tomorrow in local timezone. */
+function todayLocal() {
+  return new Date().toLocaleDateString('en-CA');
 }
-function tomorrowUTC() {
-  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+function tomorrowLocal() {
+  return new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA');
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -180,8 +165,8 @@ function DayGroup({
   const available = slots.filter(s => s.status === 'AVAILABLE').length;
   const booked    = slots.filter(s => s.status === 'BOOKED').length;
 
-  const today    = todayUTC();
-  const tomorrow = tomorrowUTC();
+  const today    = todayLocal();
+  const tomorrow = tomorrowLocal();
   const label    = date === today    ? 'Today'
                  : date === tomorrow ? 'Tomorrow'
                  : formatDayLabel(date);
@@ -370,7 +355,7 @@ export function SlotsPage() {
           </div>
           <div className="flex items-center gap-1 text-[9px] text-mist/30 font-mono shrink-0">
             <Clock className="w-3 h-3" />
-            All times in clinic time (UTC)
+            Times shown in IST
           </div>
         </div>
       )}

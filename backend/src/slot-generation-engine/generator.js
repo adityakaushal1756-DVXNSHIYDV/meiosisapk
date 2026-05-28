@@ -118,9 +118,12 @@ function generateSlotsForDay(doctorId, dayDate, config) {
       continue;
     }
 
-    // Valid slot — build the descriptor
-    const startAt = new Date(dayDate.getTime() + slotStart * 60 * 1000);
-    const endAt   = new Date(dayDate.getTime() + slotEnd   * 60 * 1000);
+    // Valid slot — build the descriptor.
+    // We treat slotStart as minutes from IST midnight.
+    // IST is UTC+5:30 (330 minutes).
+    const IST_OFFSET_MIN = 330;
+    const startAt = new Date(dayDate.getTime() + (slotStart - IST_OFFSET_MIN) * 60 * 1000);
+    const endAt   = new Date(dayDate.getTime() + (slotEnd - IST_OFFSET_MIN) * 60 * 1000);
 
     slots.push({
       slotKey:      buildSlotKey(doctorId, dayDate, slotStart),
