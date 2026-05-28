@@ -78,28 +78,32 @@ async function getLinkedDoctorAccessLevel({ patient, doctorId }) {
 }
 
 async function buildPatientEmrPayload({ patient, accessLevel = 'full' }) {
-  const [prescriptions, labReports, appointments, hpNotes] = await Promise.all([
-    prisma.prescription.findMany({
-      where: { patientId: patient.id },
-      include: { doctor: true, items: accessLevel !== 'lab' },
-      orderBy: { startDate: 'desc' },
-    }),
-    prisma.labReport.findMany({
-      where: { patientId: patient.id },
-      include: { doctor: true },
-      orderBy: { reportDate: 'desc' },
-    }),
-    prisma.appointment.findMany({
-      where: { patientId: patient.id },
-      include: { doctor: true },
-      orderBy: { scheduledDate: 'desc' },
-    }),
-    prisma.hPNote.findMany({
-      where: { patientId: patient.id },
-      include: { doctor: true },
-      orderBy: { noteDate: 'desc' },
-    }).catch(() => []),
-  ]);
+  // In serverless environments, running multiple concurrent queries can quickly exhaust
+  // the Prisma connection pool, leading to HTTP 503 (P2024) errors.
+  // We run these sequentially to ensure we don't exceed the pool limit.
+  const prescriptions = await prisma.prescription.findMany({
+    where: { patientId: patient.id },
+    include: { doctor: true, items: accessLevel !== 'lab' },
+    orderBy: { startDate: 'desc' },
+  });
+
+  const labReports = await prisma.labReport.findMany({
+    where: { patientId: patient.id },
+    include: { doctor: true },
+    orderBy: { reportDate: 'desc' },
+  });
+
+  const appointments = await prisma.appointment.findMany({
+    where: { patientId: patient.id },
+    include: { doctor: true },
+    orderBy: { scheduledDate: 'desc' },
+  });
+
+  const hpNotes = await prisma.hPNote.findMany({
+    where: { patientId: patient.id },
+    include: { doctor: true },
+    orderBy: { noteDate: 'desc' },
+  }).catch(() => []);
 
   let prescriptionsOut = prescriptions;
   if (accessLevel === 'lab') {

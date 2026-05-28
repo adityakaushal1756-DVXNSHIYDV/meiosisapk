@@ -145,6 +145,8 @@ export function ClinicScheduleSettings() {
       if (!res.ok) throw new Error('Generation failed');
       const result = await res.json();
       showToast(true, `✓ Generated ${result.slotsCreated} slots · ${result.slotsSkipped} protected (booked).`);
+      // Notify other components (like SlotsPage) to refresh their data
+      window.dispatchEvent(new Event('meiosis:slots-generated'));
     } catch (err: any) {
       showToast(false, err.message || 'Slot generation failed.');
     } finally {
