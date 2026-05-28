@@ -66,7 +66,7 @@ function groupSlotsByDate(slots: Slot[]): [string, Slot[]][] {
   const groups: Record<string, Slot[]> = {};
   for (const slot of slots) {
     // Extract logical date from slotKey (e.g., docId-2026-05-28-10:00)
-    const match = slot.slotKey.match(/-(\d{4}-\d{2}-\d{2})-/);
+    const match = slot.slotKey?.match(/-(\d{4}-\d{2}-\d{2})-/);
     const dateKey = match ? match[1] : new Date(slot.startAt).toLocaleDateString('en-CA');
     if (!groups[dateKey]) groups[dateKey] = [];
     groups[dateKey].push(slot);

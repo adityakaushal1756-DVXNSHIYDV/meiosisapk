@@ -8,112 +8,110 @@ datasource db {
 }
 
 model Patient {
-  id               String          @id @default(cuid())
-  meiosisId        String          @unique
-  universalCode    String          @unique
-  name             String
-  email            String          @unique
-  phone            String
-  bloodGroup       String
-  address          String
-  healthScore      Int
-  insurancePlan    String
-  emergencyContact String
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
-  abhaAddress      String?         @unique
-  abhaId           String?         @unique
-  shareSettings    Json?
-  medicalStatus    String?         @default("normal")
-  admissionWard    String?
-  admissionBed     String?
-  admissionTime    DateTime?
-  appointments     Appointment[]
-  emrShares        EmrShare[]
-  labReports       LabReport[]
-  messageThreads   MessageThread[]
-  prescriptions    Prescription[]
-  account          UserAccount?
-  doctorLinks      PatientDoctor[]
-  preferences      PatientPreferences?
-  hpNotes          HPNote[]
-  accessLogs       PatientAccessLog[]
-
-  // Lifestyle & Habits
-  breakfastTime    String?
-  breakfastDetails String?
-  lunchTime        String?
-  lunchDetails     String?
-  dinnerTime       String?
-  dinnerDetails    String?
-  snacksTime       String?
-  snacksDetails    String?
-  sleepTime        String?
-  wakeupTime       String?
-  teaCoffeeDetails String?
-  exerciseHabits   String?
-  smokingStatus    String?
+  id                 String              @id @default(cuid())
+  meiosisId          String              @unique
+  universalCode      String              @unique
+  name               String
+  email              String              @unique
+  phone              String
+  bloodGroup         String
+  address            String
+  healthScore        Int
+  insurancePlan      String
+  emergencyContact   String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  abhaAddress        String?             @unique
+  abhaId             String?             @unique
+  shareSettings      Json?
+  admissionBed       String?
+  admissionTime      DateTime?
+  admissionWard      String?
+  medicalStatus      String?             @default("normal")
+  breakfastDetails   String?
+  breakfastTime      String?
+  dinnerDetails      String?
+  dinnerTime         String?
+  lifestyleNotes     String?
+  lunchDetails       String?
+  lunchTime          String?
+  sleepTime          String?
+  snacksDetails      String?
+  teaCoffeeDetails   String?
+  wakeupTime         String?
+  exerciseHabits     String?
+  smokingStatus      String?
   alcoholConsumption String?
-  allergens        String?
-  lifestyleNotes   String?
+  allergens          String?
+  snacksTime         String?
+  appointments       Appointment[]
+  emrShares          EmrShare[]
+  hpNotes            HPNote[]
+  labReports         LabReport[]
+  messageThreads     MessageThread[]
+  accessLogs         PatientAccessLog[]
+  preferences        PatientPreferences?
+  prescriptions      Prescription[]
+  account            UserAccount?
+  doctorLinks        PatientDoctor[]
 }
 
 model PatientPreferences {
-  id             String  @id @default(cuid())
-  patientId      String  @unique
-  theme          String  @default("super-dark")
-  font           String  @default("plex")
-  timelineEngine String  @default("modern")
+  id             String   @id @default(cuid())
+  patientId      String   @unique
+  theme          String   @default("super-dark")
+  font           String   @default("plex")
+  timelineEngine String   @default("modern")
   updatedAt      DateTime @updatedAt
   patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
 }
 
 model Doctor {
-  id                 String                   @id
-  meiosisId          String                   @unique
-  name               String
-  specialty          String
-  hospital           String
-  clinicName         String?
-  consultFee         Int
-  rating             Float
-  workingHours       String
-  clinicAddress      String?
-  email              String?
-  phone              String?
-  qualification      String?
-  registrationNumber String?
-  yearsExperience    Int                      @default(0)
-  hfrId              String?
-  hprId              String?                  @unique
-  lastActiveAt       DateTime?                @default(now())
-  appointments       Appointment[]
-  preferences        DoctorPreferences?
-  schedules          DoctorSchedule[]
-  scheduleOverrides  DoctorScheduleOverride[]
-  slots              AppointmentSlot[]
-  emrShares          EmrShare[]
-  labReports         LabReport[]
-  messageThreads     MessageThread[]
-  prescriptions      Prescription[]
-  account            UserAccount?
-  patientLinks       PatientDoctor[]
-  queueSessions      QueueSession[]
-  remoteCommands     RemoteCommand[]
-  hpNotes            HPNote[]
-  staff              Staff[]
-  clinicalIntelStats ClinicalIntelStat[]
-  clinicalIntelEdges ClinicalIntelEdge[]
-  aiSuggestionCaches ClinicalAiSuggestionCache[]
+  id                   String                      @id
+  meiosisId            String                      @unique
+  name                 String
+  specialty            String
+  hospital             String
+  consultFee           Int
+  rating               Float
+  workingHours         String
+  clinicAddress        String?
+  email                String?
+  phone                String?
+  qualification        String?
+  registrationNumber   String?
+  yearsExperience      Int                         @default(0)
+  hfrId                String?
+  hprId                String?                     @unique
+  clinicName           String?
+  lastActiveAt         DateTime?                   @default(now())
+  appointments         Appointment[]
   clinicScheduleConfig ClinicScheduleConfig?
+  aiSuggestionCaches   ClinicalAiSuggestionCache[]
+  clinicalIntelEdges   ClinicalIntelEdge[]
+  clinicalIntelStats   ClinicalIntelStat[]
+  preferences          DoctorPreferences?
+  schedules            DoctorSchedule[]
+  scheduleOverrides    DoctorScheduleOverride[]
+  slots                AppointmentSlot[]
+  emrShares            EmrShare[]
+  hpNotes              HPNote[]
+  labReports           LabReport[]
+  messageThreads       MessageThread[]
+  prescriptions        Prescription[]
+  queueSessions        QueueSession[]
+  remoteCommands       RemoteCommand[]
   slotGenerationLogs   SlotGenerationLog[]
+  staff                Staff[]
+  account              UserAccount?
+  patientLinks         PatientDoctor[]
 }
 
 model RemoteCommand {
   id        String   @id @default(cuid())
   doctorId  String
-  command   String   // e.g., "OPEN_PATIENT"
-  payload   Json     // e.g., { patientId: "..." }
+  command   String
+  payload   Json
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -142,16 +140,16 @@ model DoctorPreferences {
   followUpGapDays       Int      @default(7)
   lang                  String   @default("en")
   prescriptionTemplates Json     @default("[]")
+  updatedAt             DateTime @updatedAt
   pdfTemplates          Json     @default("[]")
-  timelineZoom          Float    @default(1)
-  timelineWarp          Boolean  @default(false)
   singularityEnabled    Boolean  @default(true)
   singularityModern     Boolean  @default(true)
-  singularitySpeed      Float    @default(1.0)
   singularityPages      Json     @default("[\"dashboard\", \"search\"]")
-  prescriptionLayout    String   @default("classic")
+  singularitySpeed      Float    @default(1.0)
+  timelineWarp          Boolean  @default(false)
+  timelineZoom          Float    @default(1)
   autoPrintEnabled      Boolean  @default(false)
-  updatedAt             DateTime @updatedAt
+  prescriptionLayout    String   @default("classic")
   doctor                Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 }
 
@@ -164,9 +162,9 @@ model UserAccount {
   password  String
   patientId String?  @unique
   doctorId  String?  @unique
-  staffId   String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  staffId   String?  @unique
   doctor    Doctor?  @relation(fields: [doctorId], references: [id])
   patient   Patient? @relation(fields: [patientId], references: [id])
   staff     Staff?   @relation(fields: [staffId], references: [id])
@@ -180,8 +178,8 @@ model Staff {
   doctorId  String
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
-  account   UserAccount?
   doctor    Doctor       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  account   UserAccount?
 }
 
 model Appointment {
@@ -273,12 +271,12 @@ model Prescription {
   endDate           DateTime
   doctorNote        String
   documentPath      String?
-  severity          String?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   abdmCareContextId String?            @unique
   diagnosisCode     String?
   symptomCode       String?
+  severity          String?
   labReports        LabReport[]
   doctor            Doctor             @relation(fields: [doctorId], references: [id])
   patient           Patient            @relation(fields: [patientId], references: [id])
@@ -293,10 +291,6 @@ model PrescriptionItem {
   frequency               String
   timing                  String
   reason                  String
-  /// Number of days this specific medicine is prescribed for.
-  /// Parsed from the doctor's free-text duration field (e.g. "7 days", "2 weeks").
-  /// Null for legacy records — those fall back to the parent Prescription.durationDays.
-  durationDays            Int?
   dose_form               String?
   generic_name            String?
   identifier_brand        String?
@@ -306,6 +300,10 @@ model PrescriptionItem {
   route_of_administration String?
   substance_identifier    String?
   therapeutic_role        String?
+  /// Number of days this specific medicine is prescribed for.
+  /// Parsed from the doctor's free-text duration field (e.g. "7 days", "2 weeks").
+  /// Null for legacy records — those fall back to the parent Prescription.durationDays.
+  durationDays            Int?
   prescription            Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
 }
 
@@ -357,7 +355,7 @@ model AppointmentSlot {
   scheduleId   String?
   slotDuration Int                @default(30)
   status       SlotStatus         @default(AVAILABLE)
-  slotKey      String?            @unique  // Format: {doctorId}-{YYYY-MM-DD}-{HH:mm}
+  slotKey      String?            @unique
   appointments Appointment[]
   queueEntries AppointmentQueue[]
   doctor       Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -374,9 +372,9 @@ model AppointmentQueue {
   appointmentTime DateTime
   queueNo         Int             @default(1)
   status          QueueStatus     @default(WAITING)
-  sessionCode     String?         // Links to QueueSession for audit trail
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  sessionCode     String?
   appointment     Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   appointmentSlot AppointmentSlot @relation(fields: [doctorSlotId], references: [id], onDelete: Cascade)
   session         QueueSession?   @relation(fields: [sessionCode], references: [sessionCode])
@@ -389,16 +387,16 @@ model AppointmentQueue {
 /// Acts as an audit header: links all AppointmentQueue entries for that session.
 model QueueSession {
   id          String             @id @default(cuid())
-  sessionCode String             @unique // Format: YYYYMMDD-HHMM-<CLINIC_CODE>
+  sessionCode String             @unique
   doctorId    String
   clinicName  String             @default("Clinic")
-  date        DateTime           // Midnight of the session day
+  date        DateTime
   startedAt   DateTime           @default(now())
   closedAt    DateTime?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
-  doctor      Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   entries     AppointmentQueue[]
+  doctor      Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@index([doctorId, date])
 }
@@ -408,11 +406,11 @@ model QueueSession {
 model ClinicScheduleConfig {
   id                String   @id @default(cuid())
   doctorId          String   @unique
-  clinicOpenTime    String   // e.g. "09:00" (24h)
-  clinicCloseTime   String   // e.g. "20:00" (24h)
-  minutesPerPatient Int      @default(15) // slot duration in minutes
-  workingDays       Json     @default("[1,2,3,4,5]") // 0=Sun … 6=Sat
-  breaks            Json     @default("[]") // [{label,start,end}] e.g. [{"label":"Lunch","start":"13:00","end":"14:00"}]
+  clinicOpenTime    String
+  clinicCloseTime   String
+  minutesPerPatient Int      @default(15)
+  workingDays       Json     @default("[1, 2, 3, 4, 5]")
+  breaks            Json     @default("[]")
   isActive          Boolean  @default(true)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -426,8 +424,8 @@ model SlotGenerationLog {
   rangeStart   DateTime
   rangeEnd     DateTime
   slotsCreated Int      @default(0)
-  slotsSkipped Int      @default(0) // already-existing slots that were skipped
-  triggeredBy  String   @default("SYSTEM") // "SYSTEM" | "MANUAL"
+  slotsSkipped Int      @default(0)
+  triggeredBy  String   @default("SYSTEM")
   createdAt    DateTime @default(now())
   doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
@@ -456,8 +454,8 @@ model PatientDoctor {
   patientId String   @map("patient_id")
   doctorId  String   @map("doctor_id")
   linkedAt  DateTime @default(now()) @map("linked_at")
-  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@unique([patientId, doctorId])
   @@index([patientId])
@@ -468,16 +466,16 @@ model PatientDoctor {
 /// Compliance audit trail for every AI-Scribe transcription sent to Gemini.
 /// Stores the raw original_transcript before any extraction so it can never be altered.
 model HPNote {
-  id          String   @id @default(cuid())
-  patientId   String
-  doctorId    String
-  noteDate    DateTime @default(now())
-  title       String   @default("H&P Note")
-  noteData    Json     // Full HPNoteSnapshot blob
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  patientId String
+  doctorId  String
+  noteDate  DateTime @default(now())
+  title     String   @default("H&P Note")
+  noteData  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId, noteDate])
   @@index([doctorId])
@@ -487,9 +485,82 @@ model AiTranscriptLog {
   id                 String   @id @default(cuid())
   originalTranscript String
   patientId          String?
-  doctorId           String?   // Tagged for clinic isolation
   appointmentId      String?
   createdAt          DateTime @default(now())
+  doctorId           String?
+}
+
+model PatientAccessLog {
+  id               String   @id @default(cuid())
+  patientId        String
+  doctorId         String
+  doctorName       String
+  accessType       String   @default("QR_SCAN")
+  createdAt        DateTime @default(now())
+  actorEmail       String?
+  actorMeiosisId   String?
+  doctorMeiosisId  String?
+  patientMeiosisId String?
+  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+model ClinicalIntelStat {
+  id       String  @id @default(cuid())
+  doctorId String
+  itemType String
+  itemName String
+  itemId   String?
+  score    Int     @default(0)
+  doctor   Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, itemType, itemName])
+  @@index([doctorId, itemType])
+}
+
+model ClinicalIntelEdge {
+  id       String @id @default(cuid())
+  doctorId String
+  fromType String
+  fromName String
+  toType   String
+  toName   String
+  weight   Int    @default(0)
+  doctor   Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, fromType, fromName, toType, toName])
+  @@index([doctorId, fromType, fromName])
+}
+
+model ClinicalAiSuggestionCache {
+  id           String   @id @default(cuid())
+  doctorId     String
+  symptomsHash String
+  suggestions  Json
+  createdAt    DateTime @default(now())
+  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, symptomsHash])
+}
+
+model ClinicalSymptom {
+  id           String   @id @default(cuid())
+  symptom_name String   @unique
+  category     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("clinical_symptoms")
+}
+
+model ExistingSymptom {
+  hpo_id       String  @id
+  symptom_name String
+  synonyms     String?
+
+  @@map("Symptoms")
 }
 
 enum AppointmentStatus {
@@ -520,12 +591,12 @@ enum RefundStatus {
 
 enum QueueStatus {
   WAITING
+  CANCELLED
+  COMPLETED
   IN_SESSION
   PAUSED
   LATE
   NO_SHOW
-  CANCELLED
-  COMPLETED
 }
 
 enum SlotStatus {
@@ -567,77 +638,4 @@ enum EmrShareStatus {
   PENDING
   ACCEPTED
   REJECTED
-}
-
-model PatientAccessLog {
-  id               String   @id @default(cuid())
-  patientId        String
-  patientMeiosisId String?  // 8-digit patient ID
-  doctorId         String
-  doctorMeiosisId  String?  // 8-digit doctor ID
-  doctorName       String
-  actorEmail       String?  // Email of the staff/doctor who performed the action
-  actorMeiosisId   String?  // Meiosis ID of the actor
-  accessType       String   @default("QR_SCAN")
-  createdAt        DateTime @default(now())
-  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-
-  @@index([patientId])
-  @@index([doctorId])
-}
-
-model ClinicalIntelStat {
-  id        String   @id @default(cuid())
-  doctorId  String
-  itemType  String   // 'symptom', 'medicine', 'assessment', 'diagnosis', 'lab'
-  itemName  String   // normalized free-text name
-  itemId    String?  // entityId if available
-  score     Int      @default(0)
-  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-
-  @@unique([doctorId, itemType, itemName])
-  @@index([doctorId, itemType])
-}
-
-model ClinicalIntelEdge {
-  id        String   @id @default(cuid())
-  doctorId  String
-  fromType  String
-  fromName  String
-  toType    String
-  toName    String
-  weight    Int      @default(0)
-  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-
-  @@unique([doctorId, fromType, fromName, toType, toName])
-  @@index([doctorId, fromType, fromName])
-}
-
-model ClinicalAiSuggestionCache {
-  id           String   @id @default(cuid())
-  doctorId     String
-  symptomsHash String   // hash of normalized symptoms
-  suggestions  Json     // AI generated differential tags
-  createdAt    DateTime @default(now())
-  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-
-  @@unique([doctorId, symptomsHash])
-}
-
-model ClinicalSymptom {
-  id           String   @id @default(cuid())
-  symptom_name String   @unique
-  category     String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@map("clinical_symptoms")
-}
-
-model ExistingSymptom {
-  hpo_id       String @id
-  symptom_name String
-  synonyms     String?
-
-  @@map("Symptoms")
 }
