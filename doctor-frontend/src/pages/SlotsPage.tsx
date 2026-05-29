@@ -433,7 +433,7 @@ export function SlotsPage() {
   }, [loadSlots, showToast]);
 
   // Computed
-  const grouped     = useMemo(() => data ? groupSlotsByDate(data.slots) : new Map(), [data]);
+  const grouped = useMemo<Map<string, Slot[]>>(() => data ? groupSlotsByDate(data.slots) : new Map(), [data]);
   const sortedDates = useMemo(() => [...grouped.keys()].sort(), [grouped]);
 
   useEffect(() => {
@@ -445,7 +445,7 @@ export function SlotsPage() {
     });
   }, [sortedDates, grouped]);
 
-  const activeDayData    = activeDate ? grouped.get(activeDate) ?? [] : [];
+  const activeDayData: Slot[] = activeDate ? grouped.get(activeDate) ?? [] : [];
   const activeDateSlots  = filter === 'ALL' ? activeDayData : activeDayData.filter(s => s.status === filter);
   const activeAvail      = activeDayData.filter(s => s.status === 'AVAILABLE').length;
   const activeBooked     = activeDayData.filter(s => s.status === 'BOOKED').length;
