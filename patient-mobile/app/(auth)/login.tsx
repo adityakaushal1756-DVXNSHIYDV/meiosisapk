@@ -10,6 +10,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
+  Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -66,14 +67,11 @@ export default function LoginScreen() {
           {/* Meiosis Brand */}
           <View style={styles.brandSection}>
             <View style={styles.logoContainer}>
-              <LinearGradient
-                colors={[Colors.neon, '#00C97A']}
-                style={styles.logoGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <Feather name="activity" size={28} color={Colors.ink} />
-              </LinearGradient>
+              <Image
+                source={require('../../assets/images/logo.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
             </View>
             <Text style={styles.brandName}>MEIOSIS</Text>
             <Text style={styles.brandSub}>Patient Portal</Text>
@@ -212,6 +210,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoImage: {
+    width: 64,
+    height: 64,
+    borderRadius: Radius.xl,
   },
   brandName: {
     fontSize: 28,

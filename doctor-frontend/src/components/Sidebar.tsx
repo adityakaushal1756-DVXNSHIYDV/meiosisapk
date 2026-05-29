@@ -130,9 +130,7 @@ export function Sidebar({
         <aside className="flex h-full flex-col p-5" style={{ ...panelStyle, width: rail ? RAIL_WIDTH : consoleWidth }}>
           {/* Logo */}
           <div className={`mb-8 flex items-center ${rail ? 'justify-center' : 'gap-3'}`}>
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-neon text-xl font-black text-slate-950 flex-shrink-0">
-              M
-            </div>
+            <img src="/icon.svg" className="h-14 w-14 rounded-2xl flex-shrink-0 object-cover" alt="MEIOSIS Logo" />
             {!rail && (
               <div className="min-w-0">
                 <h1 className="truncate text-2xl font-bold tracking-tight text-white">MEIOSIS</h1>
@@ -171,9 +169,7 @@ export function Sidebar({
       >
         <div className="flex h-full flex-col p-5" style={panelStyle}>
           <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-neon text-xl font-black text-slate-950 flex-shrink-0">
-              M
-            </div>
+            <img src="/icon.svg" className="h-14 w-14 rounded-2xl flex-shrink-0 object-cover" alt="MEIOSIS Logo" />
             <div className="min-w-0">
               <h1 className="truncate text-2xl font-bold tracking-tight text-white">MEIOSIS</h1>
               <p className="truncate text-sm text-mist">Doctor Console</p>

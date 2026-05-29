@@ -119,9 +119,7 @@ export function HoverRevealSidebar({ onNavigate, zIndex }: HoverRevealSidebarPro
       >
         {/* ── Logo — identical to Sidebar ── */}
         <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-neon text-xl font-black text-slate-950">
-            M
-          </div>
+          <img src="/icon.svg" className="h-14 w-14 rounded-2xl flex-shrink-0 object-cover" alt="MEIOSIS Logo" />
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold tracking-tight text-white">
               MEIOSIS

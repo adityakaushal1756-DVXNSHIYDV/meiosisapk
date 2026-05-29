@@ -35,9 +35,7 @@ export function Sidebar() {
     >
       {/* Logo & Toggle */}
       <div className="flex items-center gap-3 p-5">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#52ff9d] to-[#3bd684] flex items-center justify-center font-black text-[#031525] text-xl shadow-lg shadow-[#52ff9d]/20 flex-shrink-0">
-          M
-        </div>
+        <img src="/icon.svg" className="w-11 h-11 rounded-2xl flex-shrink-0 object-cover shadow-lg" alt="MEIOSIS Logo" />
         {sidebarExpanded && (
           <div className="overflow-hidden">
             <h1 className="text-xl font-bold text-primary tracking-tight truncate">MEIOSIS</h1>
