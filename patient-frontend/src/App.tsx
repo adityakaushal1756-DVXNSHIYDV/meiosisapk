@@ -296,7 +296,7 @@ export function App() {
                   animate={{ y: 0 }}
                   exit={{ y: '100%' }}
                   transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute top-0 left-0 w-full h-full z-[100] overflow-hidden flex flex-col bg-ink"
+                  className="fixed inset-0 z-[200] overflow-hidden flex flex-col bg-ink"
                 >
                    <SettingsPage onNavigate={handleSectionChange} data={data} />
                 </motion.div>
