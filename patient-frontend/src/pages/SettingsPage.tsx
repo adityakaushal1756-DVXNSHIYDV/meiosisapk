@@ -353,7 +353,7 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
 
   return (
     <div 
-      className="patient-page patient-settings-page w-full min-h-full flex flex-col"
+      className="patient-page patient-settings-page w-full h-full flex flex-col overflow-hidden"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
