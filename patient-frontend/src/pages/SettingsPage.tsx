@@ -152,7 +152,7 @@ const ClockInput = ({ label, value, onChange, icon, defaultPeriod = 'AM' }: { la
   );
 };
 
-export function SettingsPage({ onNavigate }: { onNavigate?: (section: any) => void }) {
+export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (section: any) => void }) {
   const { session, logout } = useAuth();
   
   const touchStartX = useRef<number | null>(null);
@@ -180,7 +180,10 @@ export function SettingsPage({ onNavigate }: { onNavigate?: (section: any) => vo
     touchStartX.current = null;
     touchEndX.current = null;
   };
-  const { data: profile, isLoading, error, refresh } = usePatientProfile(session?.patientId);
+  const profile = data;
+  const isLoading = !profile;
+  const error = null;
+  const refresh = async () => {};
   const [isEditingLifestyle, setIsEditingLifestyle] = useState(false);
   const [isSavingLifestyle, setIsSavingLifestyle] = useState(false);
   const [lifestyleForm, setLifestyleForm] = useState({
@@ -266,31 +269,14 @@ export function SettingsPage({ onNavigate }: { onNavigate?: (section: any) => vo
 
   // Share Settings Logic
   useEffect(() => {
-    if (!session?.patientId) return;
-    let cancelled = false;
-
-    const loadShareSettings = async () => {
-      setShareLoading(true);
-      try {
-        const response = await fetch(apiUrl(`/patient/${encodeURIComponent(session.patientId)}/share-settings`), {
-          headers: { ...getAuthHeader() }
-        });
-        if (!response.ok) throw new Error('Failed to load share settings');
-        const settings = (await response.json()) as ShareSettings;
-        if (cancelled) return;
-        const scope = settingsToScope(settings);
-        setShareScope(scope);
-        setSavedShareScope(scope);
-      } catch (err: any) {
-        if (!cancelled) setShareError(err.message);
-      } finally {
-        if (!cancelled) setShareLoading(false);
-      }
-    };
-
-    loadShareSettings();
-    return () => { cancelled = true; };
-  }, [session?.patientId]);
+    if (!profile) return;
+    setShareLoading(true);
+    const settings = profile.shareSettings || { fullAccess: false, labOnly: false, summaryOnly: false };
+    const scope = settingsToScope(settings);
+    setShareScope(scope);
+    setSavedShareScope(scope);
+    setShareLoading(false);
+  }, [profile]);
 
   useEffect(() => {
     if (!shareSuccess) return;
