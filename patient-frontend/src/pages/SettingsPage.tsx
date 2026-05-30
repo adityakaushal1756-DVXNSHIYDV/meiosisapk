@@ -155,30 +155,38 @@ const ClockInput = ({ label, value, onChange, icon, defaultPeriod = 'AM' }: { la
 export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (section: any) => void }) {
   const { session, logout } = useAuth();
   
-  const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const touchEndY = useRef<number | null>(null);
+  const startedAtTop = useRef<boolean>(true);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.targetTouches[0].clientX;
+    touchStartY.current = e.targetTouches[0].clientY;
+    
+    const innerScroll = scrollContainerRef.current;
+    
+    const innerAtTop = !innerScroll || innerScroll.scrollTop <= 0;
+    
+    startedAtTop.current = innerAtTop;
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    touchEndX.current = e.targetTouches[0].clientX;
+    touchEndY.current = e.targetTouches[0].clientY;
   };
 
   const handleTouchEnd = () => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
-    const deltaX = touchEndX.current - touchStartX.current;
+    if (touchStartY.current === null || touchEndY.current === null) return;
+    const deltaY = touchEndY.current - touchStartY.current;
     
-    // Left swipe on settings should navigate back to dashboard
+    // Down swipe on settings should navigate back to dashboard
     if (window.innerWidth < 820) {
-      if (deltaX < -60 && onNavigate) {
+      if (deltaY > 60 && startedAtTop.current && onNavigate) {
         onNavigate('home');
       }
     }
     
-    touchStartX.current = null;
-    touchEndX.current = null;
+    touchStartY.current = null;
+    touchEndY.current = null;
   };
   const profile = data;
   const isLoading = !profile;
@@ -345,7 +353,7 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
 
   return (
     <div 
-      className="patient-page patient-settings-page slide-in-left w-full min-h-full flex flex-col"
+      className="patient-page patient-settings-page w-full min-h-full flex flex-col"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -355,7 +363,7 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
         description="Manage profile, security, notifications, and preferences."
       />
 
-      <div className="flex-1 overflow-y-auto scroll-skin no-scrollbar pb-12 queue-scroll space-y-6">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto scroll-skin no-scrollbar pb-12 queue-scroll space-y-6">
         
         {error && (
           <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-200 text-sm">

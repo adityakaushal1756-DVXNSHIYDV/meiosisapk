@@ -212,6 +212,8 @@ export function App() {
       }, 0) / activeMeds.length
     : 0;
 
+  const activeSection = currentSection === 'settings' ? previousSection : currentSection;
+
   return (
     <div className="patient-app-shell min-h-screen bg-ink flex overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
       
@@ -229,62 +231,77 @@ export function App() {
           className="patient-main-scroll flex-1 scroll-skin relative z-10 w-full queue-scroll"
         >
           <Suspense fallback={<LoadingFallback />}>
-            {currentSection === 'home' && (
-              <DashboardPage 
-                onNavigate={handleSectionChange} 
-                data={data} 
-                patientId={session.patientId} 
-                onSelectPrescription={(rx) => {
-                  setSelectedPrescription(rx);
-                  handleSectionChange('prescriptionPreview');
-                }}
-                fromSettings={previousSection === 'settings'}
-              />
-            )}
-            {currentSection === 'records' && (
-              <RecordsPage 
-                data={data} 
-                onSelectPrescription={(rx) => {
-                  setSelectedPrescription(rx);
-                  handleSectionChange('prescriptionPreview');
-                }}
-              />
-            )}
-            {currentSection === 'medicines' && <MedicinesPage data={data} />}
-            {currentSection === 'appointments' && <AppointmentsPage />}
-            {currentSection === 'medication2' && <Medication2Page />}
-            {currentSection === 'prescriptions' && (
-              <PrescriptionsPage 
-                data={data} 
-                onNavigate={handleSectionChange} 
-                onSelectPrescription={(rx) => {
-                  setSelectedPrescription(rx);
-                  handleSectionChange('prescriptionPreview');
-                }}
-              />
-            )}
-            {currentSection === 'prescriptions3' && (
-              <Prescriptions3Page 
-                data={data} 
-                onNavigate={handleSectionChange} 
-                onSelectPrescription={(rx) => {
-                  setSelectedPrescription(rx);
-                  handleSectionChange('prescriptionPreview');
-                }}
-              />
-            )}
-            {currentSection === 'network' && <NetworkPage />}
-            {currentSection === 'messages' && <MessagesPage />}
-            {currentSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
-            {currentSection === 'qrscan' && <QrScanPage />}
-            {currentSection === 'nfc' && <NfcPage />}
-            {currentSection === 'prescriptionPreview' && (
-              <PrescriptionPreviewPage 
-                prescription={selectedPrescription} 
-                onBack={() => setCurrentSection(previousSection)} 
-              />
-            )}
-            {currentSection === 'settings' && <SettingsPage onNavigate={handleSectionChange} />}
+            <div className={`w-full min-h-full transition-all duration-[580ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${currentSection === 'settings' ? 'scale-[0.93] opacity-60 rounded-[32px] overflow-hidden pointer-events-none' : 'scale-100 opacity-100 rounded-none'}`}>
+              {activeSection === 'home' && (
+                <DashboardPage 
+                  onNavigate={handleSectionChange} 
+                  data={data} 
+                  patientId={session.patientId} 
+                  onSelectPrescription={(rx) => {
+                    setSelectedPrescription(rx);
+                    handleSectionChange('prescriptionPreview');
+                  }}
+                  fromSettings={previousSection === 'settings'}
+                />
+              )}
+              {activeSection === 'records' && (
+                <RecordsPage 
+                  data={data} 
+                  onSelectPrescription={(rx) => {
+                    setSelectedPrescription(rx);
+                    handleSectionChange('prescriptionPreview');
+                  }}
+                />
+              )}
+              {activeSection === 'medicines' && <MedicinesPage data={data} />}
+              {activeSection === 'appointments' && <AppointmentsPage />}
+              {activeSection === 'medication2' && <Medication2Page />}
+              {activeSection === 'prescriptions' && (
+                <PrescriptionsPage 
+                  data={data} 
+                  onNavigate={handleSectionChange} 
+                  onSelectPrescription={(rx) => {
+                    setSelectedPrescription(rx);
+                    handleSectionChange('prescriptionPreview');
+                  }}
+                />
+              )}
+              {activeSection === 'prescriptions3' && (
+                <Prescriptions3Page 
+                  data={data} 
+                  onNavigate={handleSectionChange} 
+                  onSelectPrescription={(rx) => {
+                    setSelectedPrescription(rx);
+                    handleSectionChange('prescriptionPreview');
+                  }}
+                />
+              )}
+              {activeSection === 'network' && <NetworkPage />}
+              {activeSection === 'messages' && <MessagesPage />}
+              {activeSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
+              {activeSection === 'qrscan' && <QrScanPage />}
+              {activeSection === 'nfc' && <NfcPage />}
+              {activeSection === 'prescriptionPreview' && (
+                <PrescriptionPreviewPage 
+                  prescription={selectedPrescription} 
+                  onBack={() => setCurrentSection(previousSection)} 
+                />
+              )}
+            </div>
+
+            <AnimatePresence>
+              {currentSection === 'settings' && (
+                <motion.div 
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '100%' }}
+                  transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 z-[100] overflow-hidden flex flex-col bg-ink"
+                >
+                   <SettingsPage onNavigate={handleSectionChange} data={data} />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </Suspense>
         </main>
 

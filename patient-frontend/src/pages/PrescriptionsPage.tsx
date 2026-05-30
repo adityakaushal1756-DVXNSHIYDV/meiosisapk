@@ -84,7 +84,7 @@ export function PrescriptionsPage({ data, onNavigate, onSelectPrescription }: Pr
 
       <div className="patient-page-content flex-1 min-h-0">
         {view === 'overview' ? (
-          <div className="space-y-8 pb-32">
+          <div className="space-y-8 pb-8">
             
             {/* 1. Intelligence Header */}
             <section className="glass-card p-6 md:p-10 border border-wire/10 relative overflow-hidden bg-gradient-to-br from-neon/5 via-white/[0.02] to-transparent">

@@ -135,7 +135,7 @@ export function MedicinesPage({ data }: MedicinesPageProps) {
           </button>
         </div>
 
-        <div className="p-6 space-y-6 flex-1 overflow-y-auto scroll-skin pb-32">
+        <div className="p-6 space-y-6 flex-1 overflow-y-auto scroll-skin pb-8">
            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {allActiveItems.map((item, idx) => (
                 <div key={idx} className="glass-card p-6 border border-wire/10 relative overflow-hidden group">
@@ -188,7 +188,7 @@ export function MedicinesPage({ data }: MedicinesPageProps) {
         }
       />
 
-      <div className="patient-page-content flex-1 overflow-y-auto scroll-skin pb-40 queue-scroll px-6">
+      <div className="patient-page-content flex-1 overflow-y-auto scroll-skin pb-10 queue-scroll px-6">
         
         {/* Today's Schedule - Prominent at the Top */}
         <div className="mb-10 pt-4">

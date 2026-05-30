@@ -95,30 +95,26 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
 
   const handleTouchEnd = () => {
     if (touchStartX.current === null || touchEndX.current === null) return;
-    const deltaX = touchEndX.current - touchStartX.current;
-    
-    // Check if device is smaller than iPad Air (820px)
-    if (window.innerWidth < 820) {
-      if (deltaX > 60) {
-        onNavigate('settings');
-      }
-    }
-    
     touchStartX.current = null;
     touchEndX.current = null;
   };
 
   return (
     <div 
-      className={cn("patient-page patient-dashboard-page w-full relative min-h-full flex flex-col", fromSettings ? "slide-in-right" : "animate-[page-enter_0.4s_ease-out_forwards]")}
+      className="patient-page patient-dashboard-page w-full relative min-h-full flex flex-col"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <PageHeader 
-        title={`Welcome, ${data.name.split(' ')[0]}`}
-        description="Your Health. Fully In Your Control."
-      />
+      <div 
+        onClick={() => onNavigate('settings')} 
+        className="cursor-pointer hover:opacity-80 transition-opacity"
+      >
+        <PageHeader 
+          title={`Welcome, ${data.name.split(' ')[0]}`}
+          description="Your Health. Fully In Your Control."
+        />
+      </div>
 
 
       {/* Alert Section */}
@@ -186,7 +182,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
         </div>
       )}
       <div className="patient-page-content">
-        <div className="space-y-8 pb-32">
+        <div className="space-y-8 pb-8">
           {/* KPI Metrics */}
           <div className="kpi-grid mb-12">
             {[
@@ -322,7 +318,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
           </div>
 
           {/* Footer Quote — matching prescription page style */}
-          <div className="mt-40 pb-36 flex flex-col items-start justify-start opacity-85 w-full">
+          <div className="mt-20 pb-4 flex flex-col items-start justify-start opacity-85 w-full">
             <div className="text-[36px] xs:text-[48px] sm:text-[80px] md:text-[110px] lg:text-[130px] font-black text-mist/95 tracking-tighter leading-[1.1] text-left max-w-full">
               <div>we've got</div>
               <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4">

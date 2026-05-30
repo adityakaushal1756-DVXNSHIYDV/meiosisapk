@@ -401,7 +401,7 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
           </div>
 
           {/* Footer Message */}
-          <div className="mt-40 pb-16 flex flex-col items-start justify-start opacity-85 w-full">
+          <div className="mt-20 pb-4 flex flex-col items-start justify-start opacity-85 w-full">
             <div className="text-[36px] xs:text-[48px] sm:text-[80px] md:text-[110px] lg:text-[130px] font-black text-mist/95 tracking-tighter leading-[1.1] text-left max-w-full">
               <div>we just want you</div>
               <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4">

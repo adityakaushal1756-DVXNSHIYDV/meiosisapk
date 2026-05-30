@@ -105,7 +105,7 @@ export function RecordsPage({ data, onSelectPrescription }: RecordsPageProps) {
         }
       />
 
-      <div className="patient-page-content pb-32">
+      <div className="patient-page-content pb-8">
         {/* Health Sentiment Graph Section */}
         <section className="records-graph-panel shrink-0 h-80 glass-card p-6 border border-wire/10 relative overflow-hidden flex flex-col bg-gradient-to-br from-white/[0.03] to-transparent mb-12">
           <div className="flex items-center justify-between mb-2">

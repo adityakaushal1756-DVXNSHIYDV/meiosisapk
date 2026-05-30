@@ -1,4 +1,4 @@
-import { LayoutDashboard, Activity, CalendarDays, Pill, FileText, Settings2, QrCode } from 'lucide-react';
+import { LayoutGrid, Calendar, Pill, ClipboardList, Scan, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Section } from './RadialMenu';
 
@@ -8,12 +8,12 @@ interface BottomNavProps {
 }
 
 const navItems: { id: Section; label: string; icon: any; color: string }[] = [
-  { id: 'home', label: 'Home', icon: LayoutDashboard, color: 'text-neon' },
-  { id: 'appointments', label: 'Visits', icon: CalendarDays, color: 'text-neon' },
+  { id: 'home', label: 'Home', icon: LayoutGrid, color: 'text-neon' },
+  { id: 'appointments', label: 'Visits', icon: Calendar, color: 'text-neon' },
   { id: 'medication2', label: 'Meds', icon: Pill, color: 'text-neon' },
-  { id: 'prescriptions3', label: 'Clinical', icon: FileText, color: 'text-neon' },
-  { id: 'qrscan', label: 'Scan', icon: QrCode, color: 'text-neon' },
-  { id: 'settings', label: 'Settings', icon: Settings2, color: 'text-neon' },
+  { id: 'prescriptions3', label: 'Clinical', icon: ClipboardList, color: 'text-neon' },
+  { id: 'qrscan', label: 'Scan', icon: Scan, color: 'text-neon' },
+  { id: 'settings', label: 'Settings', icon: Settings, color: 'text-neon' },
 ];
 
 export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
