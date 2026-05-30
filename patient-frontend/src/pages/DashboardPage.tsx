@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, Calendar, ShieldAlert, FileOutput, Upload, LayoutList, FileSignature, Clock, Plus } from 'lucide-react';
 import { cn } from '../components/Sidebar';
 import type { PatientProfile, Prescription } from '../types';
@@ -21,10 +21,10 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
   const now = useRef(new Date()).current;
   const carouselRef = useRef<HTMLDivElement>(null);
   
+  const today = startOfDay(now);
   const { pendingLabs, upcomingAppointments, activePrescriptions, newReportsCount } = useMemo(() => {
-    const today = startOfDay(now);
     
-    const pendingLabs = data.labReports.filter(l => l.status === 'PENDING');
+    const pendingLabs = data.labReports.filter((l: any) => l.status === 'PENDING');
     
     const upcomingAppointments = data.appointments.filter(a => new Date(a.scheduledDate) > now && a.status !== 'CANCELLED');
     
@@ -128,7 +128,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
           >
             
             {/* Actual Pending Labs */}
-            {pendingLabs.map(lab => (
+            {pendingLabs.map((lab: any) => (
               <div key={lab.id} className="snap-start shrink-0 w-full glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:scale-[1.01] hover:shadow-xl">
                 <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-all duration-300 group-hover:scale-110">
                   <ShieldAlert className="w-24 h-24 text-neon" />
@@ -244,7 +244,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
     
                   {latestPrescription.items && latestPrescription.items.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-8 relative z-10">
-                      {latestPrescription.items.slice(0, 3).map((item, idx) => (
+                      {latestPrescription.items.slice(0, 3).map((item: any, idx: any) => (
                         <span key={idx} className="px-4 py-1.5 rounded-full bg-panel border-wire/10 border text-sm text-white font-medium shadow-glass">
                           {item.medicine} {item.dose}
                         </span>
