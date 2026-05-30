@@ -110,7 +110,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
 
   return (
     <div 
-      className={cn("patient-page patient-dashboard-page w-full relative min-h-full flex flex-col", fromSettings ? "slide-in-left" : "animate-[page-enter_0.4s_ease-out_forwards]")}
+      className={cn("patient-page patient-dashboard-page w-full relative min-h-full flex flex-col", fromSettings ? "slide-in-right" : "animate-[page-enter_0.4s_ease-out_forwards]")}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}

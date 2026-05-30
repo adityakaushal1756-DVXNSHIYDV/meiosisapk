@@ -345,7 +345,7 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
 
   return (
     <div 
-      className="patient-page patient-settings-page slide-in-right w-full min-h-full flex flex-col"
+      className="patient-page patient-settings-page slide-in-left w-full min-h-full flex flex-col"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
