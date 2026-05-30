@@ -2229,12 +2229,10 @@ async function refreshSchedulingDataFromBackend() {
       apiGet("/doctors"),
     ]);
 
-    const doctorsWithSlots = await Promise.all(
-      doctorsPayload.map(async (doctor) => ({
-        ...doctor,
-        slots: await loadDoctorSlotsFromApi(doctor.id),
-      })),
-    );
+    const doctorsWithSlots = (doctorsPayload || []).map((doctor) => ({
+      ...doctor,
+      slots: [],
+    }));
 
     mergeDoctorData(doctorsWithSlots);
     mergeAppointmentData(appointmentsPayload);
@@ -3332,12 +3330,10 @@ async function hydrateFrontendFromBackend() {
       apiGet("/messages/threads"),
     ]);
 
-    const doctorsWithSlots = await Promise.all(
-      (doctorsPayload || []).map(async (doctor) => ({
-        ...doctor,
-        slots: await loadDoctorSlotsFromApi(doctor.id),
-      })),
-    );
+    const doctorsWithSlots = (doctorsPayload || []).map((doctor) => ({
+      ...doctor,
+      slots: [],
+    }));
 
     backendState.online = true;
     backendState.patientId = profilePayload?.id || null;
@@ -7627,7 +7623,27 @@ document.addEventListener("click", (event) => {
   }
 
   if (key === "reschedule-appointment") {
-    openRescheduleModal(button.dataset.appointmentId || "apt-001");
+    const appointmentId = button.dataset.appointmentId || "apt-001";
+    const appt = appointments[appointmentId];
+    if (appt) {
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = "Loading...";
+      loadDoctorSlotsFromApi(appt.doctorId)
+        .then((slots) => {
+          appt.slots = slots;
+          button.disabled = false;
+          button.textContent = originalText;
+          openRescheduleModal(appointmentId);
+        })
+        .catch(() => {
+          button.disabled = false;
+          button.textContent = originalText;
+          openRescheduleModal(appointmentId);
+        });
+    } else {
+      openRescheduleModal(appointmentId);
+    }
     return;
   }
 

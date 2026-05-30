@@ -4,6 +4,14 @@ const prisma = require('../lib/prisma');
 const asyncHandler = require('../lib/async-handler');
 const { ensureFutureAppointmentSlots } = require('../lib/appointment-slots');
 
+// Get all doctors
+router.get('/', asyncHandler(async (req, res) => {
+  const doctors = await prisma.doctor.findMany({
+    orderBy: { name: 'asc' }
+  });
+  res.json(doctors);
+}));
+
 // ── Patient Discovery ────────────────────────────────────────────────────────
 router.get('/discover/:meiosisId', asyncHandler(async (req, res) => {
   const { meiosisId } = req.params;

@@ -18,17 +18,7 @@ const REFUND_WINDOW_HOURS = 6;
 
 function getAppointmentInclude(now = new Date()) {
   return {
-    doctor: {
-      include: {
-        slots: {
-          where: {
-            available: true,
-            startAt: { gte: now }
-          },
-          orderBy: { startAt: 'asc' }
-        }
-      }
-    },
+    doctor: true,
     patient: true,
     appointmentSlot: true,
     queueEntry: true,

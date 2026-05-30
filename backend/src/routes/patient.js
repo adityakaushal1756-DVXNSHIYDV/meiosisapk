@@ -115,17 +115,7 @@ router.get('/profile', asyncHandler(async (req, res) => {
     include: {
       appointments: {
         include: {
-          doctor: {
-            include: {
-              slots: {
-                where: {
-                  available: true,
-                  startAt: { gte: new Date() }
-                },
-                orderBy: { startAt: 'asc' }
-              }
-            }
-          },
+          doctor: true,
           appointmentSlot: true,
           queueEntry: true,
           payment: true

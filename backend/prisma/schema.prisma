@@ -210,6 +210,8 @@ model Appointment {
   patient           Patient           @relation(fields: [patientId], references: [id])
   payment           Payment?          @relation(fields: [paymentId], references: [id])
   queueEntry        AppointmentQueue?
+
+  @@index([patientId])
 }
 
 model Payment {
@@ -281,6 +283,8 @@ model Prescription {
   doctor            Doctor             @relation(fields: [doctorId], references: [id])
   patient           Patient            @relation(fields: [patientId], references: [id])
   items             PrescriptionItem[]
+
+  @@index([patientId])
 }
 
 model PrescriptionItem {
@@ -320,6 +324,8 @@ model LabReport {
   doctor         Doctor        @relation(fields: [doctorId], references: [id])
   patient        Patient       @relation(fields: [patientId], references: [id])
   prescription   Prescription? @relation(fields: [prescriptionId], references: [id])
+
+  @@index([patientId])
 }
 
 model MessageThread {
