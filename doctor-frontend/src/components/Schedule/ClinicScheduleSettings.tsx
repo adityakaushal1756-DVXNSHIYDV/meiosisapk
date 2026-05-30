@@ -300,7 +300,7 @@ export function ClinicScheduleSettings() {
         </div>
         <input
           type="range"
-          min={5} max={90} step={5}
+          min={5} max={90} step={1}
           value={config.minutesPerPatient}
           onChange={e => setConfig(prev => ({ ...prev, minutesPerPatient: Number(e.target.value) }))}
           className="w-full h-2 rounded-full appearance-none cursor-pointer"
@@ -310,6 +310,24 @@ export function ClinicScheduleSettings() {
         />
         <div className="flex justify-between text-[9px] text-mist/40">
           <span>5 min</span><span>30 min</span><span>60 min</span><span>90 min</span>
+        </div>
+
+        {/* Tick marks at key breakpoints */}
+        <div className="flex justify-between text-[8px] text-mist/20 font-mono px-0.5">
+          {[5, 10, 15, 20, 30, 45, 60, 90].map(m => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setConfig(prev => ({ ...prev, minutesPerPatient: m }))}
+              className={`px-1.5 py-0.5 rounded-md transition-all ${
+                config.minutesPerPatient === m
+                  ? 'bg-neon/15 border border-neon/25 text-neon/80'
+                  : 'hover:text-mist/50'
+              }`}
+            >
+              {m}m
+            </button>
+          ))}
         </div>
       </div>
 

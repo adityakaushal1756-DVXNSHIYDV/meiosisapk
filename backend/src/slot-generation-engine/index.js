@@ -56,11 +56,12 @@ async function generateAndPersistSlots(prisma, doctorId, triggeredBy = 'SYSTEM',
   let slotsCreated = 0;
   let slotsSkipped = 0;
 
-  // Delete only AVAILABLE slots in range (leaves EXPIRED/BOOKED/CANCELLED intact)
+  // Delete only AVAILABLE slots from rangeStart onwards (leaves EXPIRED/BOOKED/CANCELLED intact)
+  // This cleans up all future AVAILABLE slots, including those beyond the new generation window.
   await prisma.appointmentSlot.deleteMany({
     where: {
       doctorId,
-      startAt: { gte: rangeStart, lt: rangeEnd },
+      startAt: { gte: rangeStart },
       status: SlotStatus.AVAILABLE,
     },
   });

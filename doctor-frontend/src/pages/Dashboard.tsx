@@ -840,6 +840,14 @@ export default function Dashboard(props: DashboardProps) {
 
   const isSyncingAny = isSyncingQueue || isSyncingPatients || isSyncingAnalytics;
 
+  const [slotsPageOpened, setSlotsPageOpened] = useState(false);
+
+  useEffect(() => {
+    if (nav === "slots") {
+      setSlotsPageOpened(true);
+    }
+  }, [nav]);
+
   // Diagnostic Log
   useEffect(() => {
     console.log("[Meiosis Debug] Dashboard Render Props:", {
@@ -3135,11 +3143,7 @@ export default function Dashboard(props: DashboardProps) {
         {yourClinicView}
       </Suspense>
     ),
-    slots: (
-      <Suspense fallback={<DashboardLoadingFallback label="Loading Slots..." />}>
-        <SlotsPage />
-      </Suspense>
-    ),
+    slots: null,
   };
 
   return (
@@ -3225,7 +3229,12 @@ export default function Dashboard(props: DashboardProps) {
                   </div>
                 }
               >
-                {navBody[nav]}
+                {slotsPageOpened && (
+                  <div style={{ display: nav === "slots" ? "block" : "none" }} className="h-full">
+                    <SlotsPage isActive={nav === "slots"} />
+                  </div>
+                )}
+                {nav !== "slots" && navBody[nav]}
               </Suspense>
             </div>
           </div>

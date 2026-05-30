@@ -616,6 +616,15 @@ body[data-doctor-theme="violet"] {
   animation: page-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.slide-in-right {
+  animation: slide-in-right 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .analysis-bar-live {
   transform-origin: bottom center;
   animation: analysis-bar-rise 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;

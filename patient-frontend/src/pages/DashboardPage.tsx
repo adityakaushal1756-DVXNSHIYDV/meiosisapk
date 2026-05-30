@@ -81,8 +81,39 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
   
   const latestPrescription = activePrescriptions.length > 0 ? activePrescriptions[0] : null;
 
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+    const deltaX = touchEndX.current - touchStartX.current;
+    
+    // Check if device is smaller than iPad Air (820px)
+    if (window.innerWidth < 820) {
+      if (Math.abs(deltaX) > 60) {
+        onNavigate('settings');
+      }
+    }
+    
+    touchStartX.current = null;
+    touchEndX.current = null;
+  };
+
   return (
-    <div className="patient-page patient-dashboard-page animate-[page-enter_0.4s_ease-out_forwards] w-full relative min-h-full flex flex-col">
+    <div 
+      className="patient-page patient-dashboard-page animate-[page-enter_0.4s_ease-out_forwards] w-full relative min-h-full flex flex-col"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
       <PageHeader 
         title={`Welcome, ${data.name.split(' ')[0]}`}
         description="Your Health. Fully In Your Control."

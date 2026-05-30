@@ -83,7 +83,7 @@ router.post('/login', asyncHandler(async (req, res) => {
       staffId: account.staffId || null
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '365d' }
   );
 
   res.json({
@@ -230,7 +230,7 @@ router.post('/signup', asyncHandler(async (req, res) => {
       staffId: created.staffId || null
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '365d' }
   );
 
   res.status(201).json({

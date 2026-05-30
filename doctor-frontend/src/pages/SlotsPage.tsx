@@ -365,7 +365,7 @@ function DayTab({
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
-export function SlotsPage() {
+export function SlotsPage({ isActive }: { isActive?: boolean }) {
   const doctorId = CURRENT_DOCTOR.id;
 
   const [data,         setData]         = useState<SlotsData | null>(null);
@@ -414,6 +414,12 @@ export function SlotsPage() {
   }, [doctorId, showToast]);
 
   useEffect(() => { loadSlots(false); }, [loadSlots]);
+
+  useEffect(() => {
+    if (isActive) {
+      loadSlots(true);
+    }
+  }, [isActive, loadSlots]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -517,14 +523,14 @@ export function SlotsPage() {
 
           {/* Title + global stats */}
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-[22px] flex items-center justify-center shrink-0"
                 style={{ background: 'rgba(82,255,157,0.1)', border: '1px solid rgba(82,255,157,0.2)' }}>
-                <CalendarClock className="w-5 h-5 text-neon" />
+                <CalendarClock className="w-7 h-7 text-neon animate-pulse" />
               </div>
               <div>
-                <h2 className="text-xl font-black text-white leading-tight tracking-tight">Appointment Slots</h2>
-                <p className="text-xs text-mist/50 mt-0.5">
+                <h2 className="text-3xl md:text-4xl font-black text-white leading-tight tracking-tight">Appointment Slots</h2>
+                <p className="text-sm text-mist/50 mt-1">
                   Auto-generated · {lookaheadDays}-day window
                 </p>
               </div>
