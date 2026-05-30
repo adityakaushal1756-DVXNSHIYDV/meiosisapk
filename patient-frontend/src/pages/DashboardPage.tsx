@@ -320,6 +320,34 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
               </button>
             </div>
           </div>
+
+          {/* Footer Quote — matching prescription page style */}
+          <div className="mt-40 pb-36 flex flex-col items-start justify-start opacity-85 w-full">
+            <div className="text-[36px] xs:text-[48px] sm:text-[80px] md:text-[110px] lg:text-[130px] font-black text-mist/95 tracking-tighter leading-[1.1] text-left max-w-full">
+              <div>we've got</div>
+              <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4">
+                <span>your back.</span>
+                <span className="inline-block align-middle shrink-0 animate-pulse translate-y-[0.02em]">
+                  <svg 
+                    className="w-[1.1em] h-[1.1em] text-rose-600 fill-current drop-shadow-[0_0_15px_rgba(225,29,72,0.25)]" 
+                    viewBox="0 0 24 24" 
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            {/* Thin Divider Line */}
+            <div className="w-full h-[1px] bg-white/[0.08] my-6" />
+
+            {/* Brand Name */}
+            <p className="text-[22px] sm:text-[30px] font-black tracking-[0.25em] text-white/40 uppercase">
+              MEIOSIS
+            </p>
+          </div>
+
         </div>
       </div>
     </div>
