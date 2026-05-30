@@ -353,7 +353,8 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
 
   return (
     <div 
-      className="patient-page patient-settings-page w-full h-full flex flex-col overflow-hidden"
+      className="patient-page patient-settings-page w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden"
+      style={{ minHeight: 0 }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -363,7 +364,7 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
         description="Manage profile, security, notifications, and preferences."
       />
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto scroll-skin no-scrollbar pb-12 queue-scroll space-y-6">
+      <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto scroll-skin no-scrollbar pb-12 queue-scroll space-y-6">
         
         {error && (
           <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-200 text-sm">
