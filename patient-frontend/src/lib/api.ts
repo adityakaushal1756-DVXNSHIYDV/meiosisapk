@@ -76,11 +76,13 @@ export function getAuthHeader(): Record<string, string> {
 }
 
 /**
- * Clears the session and redirects to login when an auth error occurs.
+ * Redirects to login when a confirmed auth error occurs (HTTP 401).
+ * Does NOT clear the session from localStorage — the session may still be valid
+ * and the error could be transient (network issue, cold start). Only explicit
+ * logout() calls should remove the persisted session.
  */
 export function handleAuthError() {
-  console.warn("[Meiosis API] Auth error detected. Clearing session and redirecting...");
-  localStorage.removeItem('meiosis_auth_session_v1');
+  console.warn("[Meiosis API] Auth error detected. Redirecting to login...");
   
   try {
     const links = JSON.parse(localStorage.getItem('meiosis_root_links_v1') || '{}');
