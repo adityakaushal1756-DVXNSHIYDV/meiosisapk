@@ -10,11 +10,12 @@ interface DashboardPageProps {
   data: PatientProfile;
   patientId: string;
   onSelectPrescription?: (rx: Prescription) => void;
+  fromSettings?: boolean;
 }
 
 let globalShowAlert = true; // Persists across component mounts
 
-export function DashboardPage({ onNavigate, data, onSelectPrescription }: DashboardPageProps) {
+export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSettings }: DashboardPageProps) {
   const [showAlert, setShowAlert] = useState(globalShowAlert);
   const [activeIndex, setActiveIndex] = useState(0);
   const now = new Date();
@@ -98,7 +99,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
     
     // Check if device is smaller than iPad Air (820px)
     if (window.innerWidth < 820) {
-      if (Math.abs(deltaX) > 60) {
+      if (deltaX > 60) {
         onNavigate('settings');
       }
     }
@@ -109,7 +110,7 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription }: Dashbo
 
   return (
     <div 
-      className="patient-page patient-dashboard-page animate-[page-enter_0.4s_ease-out_forwards] w-full relative min-h-full flex flex-col"
+      className={cn("patient-page patient-dashboard-page w-full relative min-h-full flex flex-col", fromSettings ? "slide-in-left" : "animate-[page-enter_0.4s_ease-out_forwards]")}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}

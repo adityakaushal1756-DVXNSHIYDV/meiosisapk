@@ -238,6 +238,7 @@ export function App() {
                   setSelectedPrescription(rx);
                   handleSectionChange('prescriptionPreview');
                 }}
+                fromSettings={previousSection === 'settings'}
               />
             )}
             {currentSection === 'records' && (
@@ -283,7 +284,7 @@ export function App() {
                 onBack={() => setCurrentSection(previousSection)} 
               />
             )}
-            {currentSection === 'settings' && <SettingsPage />}
+            {currentSection === 'settings' && <SettingsPage onNavigate={handleSectionChange} />}
           </Suspense>
         </main>
 

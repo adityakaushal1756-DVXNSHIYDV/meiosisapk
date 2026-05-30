@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { User, Bell, Palette, LogOut, KeyRound, Edit3, SmartphoneNfc, Activity, Loader2, AlertTriangle, FlaskConical, Lock, ShieldCheck, CheckCircle2, ShieldAlert, Sun, Utensils, Apple, Moon, Bed, Coffee, Clock, Dumbbell, Wind, Beer, ChevronUp, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../components/Sidebar';
@@ -152,8 +152,34 @@ const ClockInput = ({ label, value, onChange, icon, defaultPeriod = 'AM' }: { la
   );
 };
 
-export function SettingsPage() {
+export function SettingsPage({ onNavigate }: { onNavigate?: (section: any) => void }) {
   const { session, logout } = useAuth();
+  
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+    const deltaX = touchEndX.current - touchStartX.current;
+    
+    // Left swipe on settings should navigate back to dashboard
+    if (window.innerWidth < 820) {
+      if (deltaX < -60 && onNavigate) {
+        onNavigate('home');
+      }
+    }
+    
+    touchStartX.current = null;
+    touchEndX.current = null;
+  };
   const { data: profile, isLoading, error, refresh } = usePatientProfile(session?.patientId);
   const [isEditingLifestyle, setIsEditingLifestyle] = useState(false);
   const [isSavingLifestyle, setIsSavingLifestyle] = useState(false);
@@ -332,7 +358,12 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="patient-page patient-settings-page slide-in-right w-full min-h-full flex flex-col">
+    <div 
+      className="patient-page patient-settings-page slide-in-right w-full min-h-full flex flex-col"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
       <PageHeader 
         title="Patient Settings"
         description="Manage profile, security, notifications, and preferences."
