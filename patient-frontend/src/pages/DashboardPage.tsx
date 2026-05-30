@@ -18,10 +18,26 @@ let globalShowAlert = true; // Persists across component mounts
 export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSettings }: DashboardPageProps) {
   const [showAlert, setShowAlert] = useState(globalShowAlert);
   const [activeIndex, setActiveIndex] = useState(0);
-  const now = new Date();
+  const now = useRef(new Date()).current;
   const carouselRef = useRef<HTMLDivElement>(null);
   
-  const pendingLabs = data.labReports.filter(l => l.status === 'PENDING');
+  const { pendingLabs, upcomingAppointments, activePrescriptions, newReportsCount } = useMemo(() => {
+    const today = startOfDay(now);
+    
+    const pendingLabs = data.labReports.filter(l => l.status === 'PENDING');
+    
+    const upcomingAppointments = data.appointments.filter(a => new Date(a.scheduledDate) > now && a.status !== 'CANCELLED');
+    
+    const activePrescriptions = data.prescriptions.filter(p => {
+      if (p.status !== 'ACTIVE') return false;
+      const expiryDate = addDays(parseISO(p.startDate), p.durationDays);
+      return !isAfter(today, expiryDate);
+    });
+
+    const newReportsCount = data.labReports.filter(l => new Date(l.reportDate) > new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)).length;
+
+    return { pendingLabs, upcomingAppointments, activePrescriptions, newReportsCount };
+  }, [data, now]);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const container = e.currentTarget;
@@ -34,7 +50,6 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
     
     const timer1 = setTimeout(() => {
       if (carouselRef.current) {
-        // Scroll forward by one card width (approx 92% of container width)
         const scrollAmount = carouselRef.current.offsetWidth * 0.92;
         carouselRef.current.scrollTo({
           left: scrollAmount,
@@ -45,37 +60,23 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
 
     const timer2 = setTimeout(() => {
       if (carouselRef.current) {
-        // Scroll back to start
         carouselRef.current.scrollTo({
           left: 0,
           behavior: 'smooth'
         });
       }
-    }, 5500); // 3000 + 2500
+    }, 5500);
 
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
     };
-  }, [showAlert]);
+  }, [showAlert, pendingLabs.length]);
   
   const handleDismiss = () => {
     setShowAlert(false);
     globalShowAlert = false;
   };
-  
-  const today = startOfDay(now);
-  
-  const upcomingAppointments = data.appointments.filter(a => new Date(a.scheduledDate) > now && a.status !== 'CANCELLED');
-  
-  // Updated to respect duration timer
-  const activePrescriptions = data.prescriptions.filter(p => {
-    if (p.status !== 'ACTIVE') return false;
-    const expiryDate = addDays(parseISO(p.startDate), p.durationDays);
-    return !isAfter(today, expiryDate);
-  });
-
-  const newReportsCount = data.labReports.filter(l => new Date(l.reportDate) > new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)).length;
 
   const nextAppointment = upcomingAppointments.length > 0 ? upcomingAppointments[0] : null;
   const next2Appointments = upcomingAppointments.slice(1, 3);

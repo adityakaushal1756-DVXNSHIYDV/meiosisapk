@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Section } from './components/RadialMenu';
-import { BottomNav } from './components/BottomNav';
+import { BottomNavWrapper } from './components/BottomNavWrapper';
 import { LoadingFallback } from './components/LoadingFallback';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -35,50 +35,7 @@ export function App() {
   const { session, isLoading: authLoading } = useAuth();
   const { data, isLoading: dataLoading, error, refresh } = usePatientProfile(session?.patientId);
 
-  const [isNavVisible, setIsNavVisible] = useState(true);
-  const lastScrollY = useRef(0);
-  const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   const sectionScrollPositions = useRef<Record<string, number>>({});
-
-  useEffect(() => {
-    const mainElement = mainRef.current;
-    if (!mainElement) return;
-
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentScrollY = mainElement.scrollTop;
-          const scrollDelta = currentScrollY - lastScrollY.current;
-          
-          if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
-
-          // Only hide if scrolling down significantly and past a threshold
-          if (scrollDelta > 10 && currentScrollY > 100) {
-            setIsNavVisible(prev => prev !== false ? false : prev);
-          } 
-          // Show if scrolling up significantly or near top
-          else if (scrollDelta < -10 || currentScrollY < 50) {
-            setIsNavVisible(prev => prev !== true ? true : prev);
-          }
-
-          scrollTimeout.current = setTimeout(() => {
-            setIsNavVisible(prev => prev !== true ? true : prev);
-          }, 1500); // Increased slightly for better UX
-
-          lastScrollY.current = currentScrollY;
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    mainElement.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      mainElement.removeEventListener('scroll', handleScroll);
-      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
-    };
-  }, [currentSection]);
 
   // Syncing logic
   const isSyncing = authLoading || (session && dataLoading && !data);
@@ -289,47 +246,32 @@ export function App() {
               )}
             </div>
 
-            <AnimatePresence>
-              {currentSection === 'settings' && (
-                <motion.div 
-                  initial={{ y: '100%' }}
-                  animate={{ y: 0 }}
-                  exit={{ y: '100%' }}
-                  transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
-                  className="fixed inset-0 z-[200] overflow-hidden flex flex-col bg-ink"
-                >
-                   <SettingsPage onNavigate={handleSectionChange} data={data} />
-                </motion.div>
-              )}
-            </AnimatePresence>
+
           </Suspense>
         </main>
 
-        {/* Mobile Bottom Navigation - Decoupled from flow to prevent scroll locking */}
-        {currentSection !== 'prescriptionPreview' && (
-          <motion.div 
-            className="fixed bottom-0 left-0 right-0 md:hidden z-[200] pointer-events-none"
-            initial={false}
-            animate={{ 
-              y: isNavVisible ? 0 : 120,
-              opacity: isNavVisible ? 1 : 0,
-              scale: isNavVisible ? 1 : 0.95
-            }}
-            transition={{ 
-              type: "spring",
-              stiffness: 300,
-              damping: 30,
-              mass: 0.8
-            }}
-          >
-            <div className="pointer-events-auto">
-              <BottomNav 
-                currentSection={currentSection}
-                onSectionChange={handleSectionChange}
-              />
-            </div>
-          </motion.div>
-        )}
+        <AnimatePresence>
+          {currentSection === 'settings' && (
+            <motion.div 
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-0 z-[999] overflow-hidden flex flex-col bg-ink"
+            >
+               <Suspense fallback={<LoadingFallback />}>
+                 <SettingsPage onNavigate={handleSectionChange} data={data} />
+               </Suspense>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Bottom Navigation - Handled independently to prevent scroll lag */}
+        <BottomNavWrapper 
+          mainRef={mainRef}
+          currentSection={currentSection}
+          onSectionChange={handleSectionChange}
+        />
 
       </div>
 
