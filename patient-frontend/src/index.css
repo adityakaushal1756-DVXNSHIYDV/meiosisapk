@@ -842,6 +842,15 @@ body[data-doctor-theme]:not(.theme-light) [class*="text-mist"] {
     height: 100dvh;
     min-height: 100dvh;
     letter-spacing: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .patient-app-shell input,
+  .patient-app-shell textarea {
+    -webkit-user-select: auto;
+    user-select: auto;
   }
 
   .patient-app-shell *,
