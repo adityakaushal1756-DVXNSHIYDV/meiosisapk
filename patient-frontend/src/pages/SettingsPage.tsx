@@ -353,8 +353,7 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
 
   return (
     <div 
-      className="patient-page patient-settings-page w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden"
-      style={{ minHeight: 0 }}
+      className="patient-page patient-settings-page absolute inset-0 flex flex-col bg-ink"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -362,9 +361,17 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
       <PageHeader 
         title="Patient Settings"
         description="Manage profile, security, notifications, and preferences."
+        actions={
+          <button 
+            onClick={() => onNavigate && onNavigate('home')}
+            className="p-2 rounded-xl bg-white/5 border border-wire/10 text-mist hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <ChevronDown className="w-6 h-6" />
+          </button>
+        }
       />
 
-      <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto scroll-skin no-scrollbar pb-12 queue-scroll space-y-6">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-24 px-2 sm:px-6 space-y-6" style={{ WebkitOverflowScrolling: 'touch' }}>
         
         {error && (
           <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-200 text-sm">
