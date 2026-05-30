@@ -4,7 +4,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "build": "prisma generate && prisma db push --accept-data-loss",
+    "build": "prisma generate",
     "dev": "node src/server.js",
     "dev:stable": "start-backend.bat",
     "prisma:generate": "prisma generate",
