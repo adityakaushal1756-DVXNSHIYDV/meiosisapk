@@ -294,20 +294,23 @@ export function App() {
             className="fixed bottom-0 left-0 right-0 md:hidden z-[200] pointer-events-none"
             initial={false}
             animate={{ 
-              y: isNavVisible ? 0 : 110,
+              y: isNavVisible ? 0 : 120,
               opacity: isNavVisible ? 1 : 0,
+              scale: isNavVisible ? 1 : 0.95
             }}
             transition={{ 
               type: "spring",
-              stiffness: 420,
-              damping: 36,
-              mass: 0.7
+              stiffness: 300,
+              damping: 30,
+              mass: 0.8
             }}
           >
-            <BottomNav 
-              currentSection={currentSection}
-              onSectionChange={handleSectionChange}
-            />
+            <div className="pointer-events-auto">
+              <BottomNav 
+                currentSection={currentSection}
+                onSectionChange={handleSectionChange}
+              />
+            </div>
           </motion.div>
         )}
 
