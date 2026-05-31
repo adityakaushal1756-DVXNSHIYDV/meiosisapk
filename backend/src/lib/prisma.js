@@ -28,8 +28,9 @@ if (!base) {
   console.error("[Prisma] CRITICAL: DATABASE_URL is not set. Check your Vercel Environment Variables.");
 }
 
-// Increase connection limit to 5 so Promise.all (like in /api/emr) doesn't queue queries and time out
-let url = appendQueryParam(base, 'connection_limit', 5);
+// Supabase transaction pooler (port 6543) works best with 1-2 connections
+// per serverless invocation. Using 5 was causing P2024 pool exhaustion.
+let url = appendQueryParam(base, 'connection_limit', 2);
 url = appendQueryParam(url, 'connect_timeout', DB_CONNECT_TIMEOUT_SECONDS);
 url = appendQueryParam(url, 'pool_timeout', DB_POOL_TIMEOUT_SECONDS);
 

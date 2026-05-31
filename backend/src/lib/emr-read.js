@@ -80,30 +80,72 @@ async function getLinkedDoctorAccessLevel({ patient, doctorId }) {
 async function buildPatientEmrPayload({ patient, accessLevel = 'full' }) {
   // In serverless environments, running multiple concurrent queries can quickly exhaust
   // the Prisma connection pool, leading to HTTP 503 (P2024) errors.
-  // We run these sequentially to ensure we don't exceed the pool limit.
-  const prescriptions = await prisma.prescription.findMany({
-    where: { patientId: patient.id },
-    include: { doctor: true, items: accessLevel !== 'lab' },
-    orderBy: { startDate: 'desc' },
-  });
+  // We run these sequentially and wrap each query in a retry loop for transient
+  // pool-timeout / connection-dropped errors from Supabase's transaction pooler.
 
-  const labReports = await prisma.labReport.findMany({
-    where: { patientId: patient.id },
-    include: { doctor: true },
-    orderBy: { reportDate: 'desc' },
-  });
+  function isRetryableError(err) {
+    const msg = String(err?.message || '');
+    return (
+      /P2024/i.test(msg) ||
+      /connection pool/i.test(msg) ||
+      /timed out fetching/i.test(msg) ||
+      /ETIMEOUT/i.test(msg) ||
+      /Connection terminated/i.test(msg) ||
+      err?.code === 'DB_TIMEOUT'
+    );
+  }
 
-  const appointments = await prisma.appointment.findMany({
-    where: { patientId: patient.id },
-    include: { doctor: true },
-    orderBy: { scheduledDate: 'desc' },
-  });
+  async function withRetry(fn, label, maxAttempts = 3) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (attempt < maxAttempts && isRetryableError(err)) {
+          const delay = attempt * 300; // 300 ms, 600 ms …
+          console.warn(`[EMR] ${label} pool error (attempt ${attempt}/${maxAttempts}), retrying in ${delay}ms…`);
+          await new Promise(r => setTimeout(r, delay));
+        } else {
+          throw err;
+        }
+      }
+    }
+  }
 
-  const hpNotes = await prisma.hPNote.findMany({
-    where: { patientId: patient.id },
-    include: { doctor: true },
-    orderBy: { noteDate: 'desc' },
-  }).catch(() => []);
+  const prescriptions = await withRetry(
+    () => prisma.prescription.findMany({
+      where: { patientId: patient.id },
+      include: { doctor: true, items: accessLevel !== 'lab' },
+      orderBy: { startDate: 'desc' },
+    }),
+    'prescriptions'
+  );
+
+  const labReports = await withRetry(
+    () => prisma.labReport.findMany({
+      where: { patientId: patient.id },
+      include: { doctor: true },
+      orderBy: { reportDate: 'desc' },
+    }),
+    'labReports'
+  );
+
+  const appointments = await withRetry(
+    () => prisma.appointment.findMany({
+      where: { patientId: patient.id },
+      include: { doctor: true },
+      orderBy: { scheduledDate: 'desc' },
+    }),
+    'appointments'
+  );
+
+  const hpNotes = await withRetry(
+    () => prisma.hPNote.findMany({
+      where: { patientId: patient.id },
+      include: { doctor: true },
+      orderBy: { noteDate: 'desc' },
+    }),
+    'hpNotes'
+  ).catch(() => []);
 
   let prescriptionsOut = prescriptions;
   if (accessLevel === 'lab') {

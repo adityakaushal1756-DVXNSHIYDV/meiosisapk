@@ -43,6 +43,21 @@ router.get('/:doctorId/slot-duration', asyncHandler(async (req, res) => {
   res.json({ slotDuration: prefs?.slotDuration || 15 });
 }));
 
+router.patch('/:doctorId/slot-duration', asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const { slotDuration } = req.body;
+  const duration = Number(slotDuration);
+  if (!duration || duration < 1) {
+    return res.status(400).json({ error: 'slotDuration must be a positive number' });
+  }
+  const prefs = await prisma.doctorPreferences.upsert({
+    where: { doctorId },
+    create: { doctorId, slotDuration: duration },
+    update: { slotDuration: duration },
+  });
+  res.json({ slotDuration: prefs.slotDuration });
+}));
+
 router.get('/:doctorId/patients', asyncHandler(async (req, res) => {
   const { doctorId } = req.params;
   const links = await prisma.doctorPatientLink.findMany({
