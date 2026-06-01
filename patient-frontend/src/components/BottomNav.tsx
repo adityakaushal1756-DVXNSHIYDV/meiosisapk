@@ -1,4 +1,4 @@
-import { LayoutGrid, Calendar, Pill, ClipboardList, Scan, Settings } from 'lucide-react';
+import { LayoutGrid, Calendar, Pill, ClipboardList, Scan } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Section } from './RadialMenu';
 
@@ -7,13 +7,11 @@ interface BottomNavProps {
   onSectionChange: (section: Section) => void;
 }
 
-const navItems: { id: Section; label: string; icon: any; color: string }[] = [
-  { id: 'home', label: 'Home', icon: LayoutGrid, color: 'text-neon' },
-  { id: 'appointments', label: 'Visits', icon: Calendar, color: 'text-neon' },
-  { id: 'medication2', label: 'Meds', icon: Pill, color: 'text-neon' },
-  { id: 'prescriptions3', label: 'Clinical', icon: ClipboardList, color: 'text-neon' },
-  { id: 'qrscan', label: 'Scan', icon: Scan, color: 'text-neon' },
-  { id: 'settings', label: 'Settings', icon: Settings, color: 'text-neon' },
+const navItems: { id: Section; label: string; icon: any }[] = [
+  { id: 'home', label: 'Home', icon: LayoutGrid },
+  { id: 'appointments', label: 'Visits', icon: Calendar },
+  { id: 'medication2', label: 'Meds', icon: Pill },
+  { id: 'prescriptions3', label: 'Clinical', icon: ClipboardList },
 ];
 
 export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
@@ -23,57 +21,64 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
     (item.id === 'medication2' && currentSection === 'medicines')
   );
 
+  const isScanActive = currentSection === 'qrscan';
+
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] w-[90%] max-w-md">
-      <div className="bg-[#0A1118]/80 backdrop-blur-2xl border border-white/10 rounded-[32px] p-2 shadow-[0_20px_50px_rgba(0,0,0,0.5)] overflow-hidden">
-        <div className="relative flex items-center overflow-x-auto snap-x snap-mandatory no-scrollbar" style={{ width: '100%' }}>
-          
-          {/* Draggable Indicator */}
-          <motion.div
-            className="absolute top-0 bottom-0 bg-white/5 rounded-[24px] z-0"
-            style={{ 
-              width: `20%`, // Width of exactly 1/5th of the view to maintain original sizing
-            }}
-            animate={{ x: `${activeIndex * 100}%` }}
-            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          />
-          
+    <div className="bottom-nav-container fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] w-[95%] max-w-[420px] flex items-center gap-[7px] h-[64px]">
+      {/* Main Navigation Bar */}
+      <div className="flex-1 h-full bg-[#050B14] border border-white/10 rounded-full p-1.5 shadow-[0_30px_60px_rgba(0,0,0,0.6)] flex items-center">
+        <div className="flex items-center justify-between w-full h-full">
           {navItems.map((item, idx) => {
-            const isActive = idx === activeIndex;
+            const isActive = idx === activeIndex && !isScanActive;
             const Icon = item.icon;
 
             return (
               <button
                 key={item.id}
                 onClick={() => onSectionChange(item.id)}
-                className="relative flex flex-col items-center justify-center py-2 group z-10 shrink-0 snap-center"
-                style={{ width: '20%' }}
+                className="relative flex flex-col items-center justify-center h-full flex-1 rounded-full z-10 transition-colors group"
               >
-                <div className={`relative z-10 transition-all duration-300 ${isActive ? 'scale-110' : 'scale-100 opacity-40 group-hover:opacity-100'}`}>
+                {isActive && (
+                  <motion.div
+                    layoutId="activeNavBg"
+                    className="absolute inset-0 bg-white/10 rounded-full z-0"
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  />
+                )}
+                <div className={`relative z-10 transition-all duration-300 ${isActive ? 'scale-105' : 'scale-100 opacity-50 hover:opacity-100'}`}>
                   <Icon 
-                    className={`w-6 h-6 ${isActive ? 'text-neon' : 'text-white'}`} 
+                    className={`w-[20px] h-[20px] mx-auto ${isActive ? 'text-neon' : 'text-white'}`} 
                     strokeWidth={isActive ? 2.5 : 2}
                   />
-                </div>
-                
-                {isActive && (
-                  <motion.span 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-[8px] font-black uppercase tracking-widest mt-1 text-neon/60"
-                  >
+                  <span className={`text-[9px] font-bold tracking-wider mt-1 block ${isActive ? 'text-neon' : 'text-white'}`}>
                     {item.label}
-                  </motion.span>
-                )}
-                
-                {isActive && (
-                  <div className="absolute -bottom-1 w-1 h-1 rounded-full bg-neon shadow-[0_0_8px_#52FF9D]" />
-                )}
+                  </span>
+                </div>
               </button>
             );
           })}
         </div>
       </div>
+
+      {/* Separated Scan Button */}
+      <button
+        onClick={() => onSectionChange('qrscan')}
+        className={`relative w-[64px] h-[64px] rounded-full shrink-0 flex flex-col items-center justify-center z-10 border transition-all duration-300 shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden active:scale-95 group ${
+          isScanActive 
+            ? 'bg-[#52ff9d] border-transparent shadow-[0_0_20px_rgba(82,255,157,0.4)]' 
+            : 'bg-[#050B14] border-white/10 hover:bg-white/5'
+        }`}
+      >
+        <div className={`relative z-10 flex flex-col items-center justify-center transition-all duration-300 ${isScanActive ? '' : 'opacity-50 group-hover:opacity-100'}`}>
+          <Scan 
+            className={`w-[20px] h-[20px] mx-auto transition-colors ${isScanActive ? 'text-[#050B14]' : 'text-white'}`} 
+            strokeWidth={isScanActive ? 2.5 : 2}
+          />
+          <span className={`text-[9px] font-bold tracking-wider mt-1 block transition-colors ${isScanActive ? 'text-[#050B14]' : 'text-white'}`}>
+            Scan
+          </span>
+        </div>
+      </button>
     </div>
   );
 }

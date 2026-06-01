@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { User, Bell, Palette, LogOut, KeyRound, Edit3, SmartphoneNfc, Activity, Loader2, AlertTriangle, FlaskConical, Lock, ShieldCheck, CheckCircle2, ShieldAlert, Sun, Utensils, Apple, Moon, Bed, Coffee, Clock, Dumbbell, Wind, Beer, ChevronUp, ChevronDown } from 'lucide-react';
+import { User, Bell, Palette, LogOut, KeyRound, Edit3, SmartphoneNfc, Activity, Loader2, AlertTriangle, FlaskConical, Lock, ShieldCheck, CheckCircle2, ShieldAlert, Sun, Utensils, Apple, Moon, Bed, Coffee, Clock, Dumbbell, Wind, Beer, ChevronUp, ChevronDown, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../components/Sidebar';
 import { useAuth } from '../lib/auth';
@@ -360,10 +360,21 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
     >
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-24 px-2 sm:px-6 space-y-6" style={{ WebkitOverflowScrolling: 'touch' }}>
         
+        <div className="pt-4 px-4 md:px-0 flex justify-start">
+          <button 
+            onClick={() => onNavigate?.('home')}
+            className="back-button-circular flex items-center justify-center w-12 h-12 rounded-full text-white bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] active:scale-95 transition-all shadow-md"
+            aria-label="Go Back"
+          >
+            <ChevronLeft size={30} />
+          </button>
+        </div>
+
         <div className="-mx-2 sm:-mx-6">
           <PageHeader 
             title="Patient Settings"
             description="Manage profile, security, notifications, and preferences."
+            onTitleClick={() => onNavigate?.('home')}
           />
         </div>
         
@@ -552,12 +563,12 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
                   className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer"
                 >
                   <option value="obsidian" className="bg-ink text-white">Obsidian Default</option>
-                  <option value="super-dark" className="bg-ink text-white">Deep Space</option>
-                  <option value="beige" className="bg-ink text-white">Clinical Beige</option>
-                  <option value="light" className="bg-ink text-white">Clean Light</option>
-                  <option value="green" className="bg-ink text-white">Neon Green</option>
-                  <option value="orange" className="bg-ink text-white">Amber Alert</option>
-                  <option value="violet" className="bg-ink text-white">Ultra Violet</option>
+                  <option value="super-dark" className="bg-ink text-white" disabled>Deep Space</option>
+                  <option value="beige" className="bg-ink text-white" disabled>Clinical Beige</option>
+                  <option value="light" className="bg-ink text-white" disabled>Clean Light</option>
+                  <option value="green" className="bg-ink text-white" disabled>Neon Green</option>
+                  <option value="orange" className="bg-ink text-white" disabled>Amber Alert</option>
+                  <option value="violet" className="bg-ink text-white" disabled>Ultra Violet</option>
                 </select>
                 <p className="text-[10px] text-mist mt-2 italic">Select a visual theme for the application.</p>
               </div>

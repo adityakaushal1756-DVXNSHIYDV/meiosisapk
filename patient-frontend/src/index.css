@@ -2340,28 +2340,62 @@ a:focus-visible {
 
 /* Force GPU Layer Promotion for key UI components to prevent paint stutter */
 .glass-card,
-.radial-menu-container,
-.radial-item,
 .booking-panel,
 .record-detail-panel,
-.timeline-side-panel,
-.bottom-nav-container {
-  will-change: transform;
+.timeline-side-panel {
+  will-change: transform, opacity;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
+}
+
+.radial-menu-container,
+.radial-item {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.bottom-nav-container {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Performance optimization overrides for backdrop blurs and box shadows */
+.patient-app-shell .backdrop-blur-3xl,
+.patient-app-shell .backdrop-blur-2xl,
+.patient-app-shell .backdrop-blur-xl,
+.patient-app-shell [class*="backdrop-blur-["] {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.patient-app-shell .backdrop-blur-lg,
+.patient-app-shell .backdrop-blur-md,
+.patient-app-shell .backdrop-blur-sm,
+.patient-app-shell .backdrop-blur {
+  -webkit-backdrop-filter: blur(6px) !important;
+  backdrop-filter: blur(6px) !important;
+}
+
+/* Global shadow optimization to reduce rendering overhead */
+.patient-app-shell [class*="shadow-[0_30"],
+.patient-app-shell [class*="shadow-[0_20"],
+.patient-app-shell [class*="shadow-[0_0"],
+.patient-app-shell [class*="shadow-glass"],
+.patient-app-shell [class*="shadow-2xl"] {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
 }
 
 /* Reduce rendering pressure on mobile viewports (<= 768px) */
 @media (max-width: 768px) {
   /* Reduce blur radius: smaller convolution kernel improves scroll performance immensely */
   .glass-card {
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
   }
 
   .patient-page-header {
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
   }
 
   /* Disable expensive mask-image grid lines on mobile viewports to prevent redraw lag */
