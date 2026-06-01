@@ -211,7 +211,7 @@ export function App() {
                 />
               )}
               {activeSection === 'medicines' && <MedicinesPage data={data} />}
-              {activeSection === 'appointments' && <AppointmentsPage />}
+              {activeSection === 'appointments' && <AppointmentsPage data={data} />}
               {activeSection === 'medication2' && <Medication2Page />}
               {activeSection === 'prescriptions' && (
                 <PrescriptionsPage 
