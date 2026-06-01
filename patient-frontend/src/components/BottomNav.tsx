@@ -24,7 +24,7 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
   const isScanActive = currentSection === 'qrscan';
 
   return (
-    <div className="bottom-nav-container fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] w-[95%] max-w-[420px] flex items-center gap-[7px] h-[64px]">
+    <div className="bottom-nav-container fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] w-[95%] max-w-[420px] flex items-center gap-[7px] h-[74px]">
       {/* Main Navigation Bar */}
       <div className="flex-1 h-full bg-[#050B14] border border-white/10 rounded-full p-1.5 shadow-[0_30px_60px_rgba(0,0,0,0.6)] flex items-center">
         <div className="flex items-center justify-between w-full h-full">
@@ -63,7 +63,7 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
       {/* Separated Scan Button */}
       <button
         onClick={() => onSectionChange('qrscan')}
-        className={`relative w-[64px] h-[64px] rounded-full shrink-0 flex flex-col items-center justify-center z-10 border transition-all duration-300 shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden active:scale-95 group ${
+        className={`relative w-[72px] h-[72px] rounded-full shrink-0 flex flex-col items-center justify-center z-10 border transition-all duration-300 shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden active:scale-95 group ${
           isScanActive 
             ? 'bg-[#52ff9d] border-transparent shadow-[0_0_20px_rgba(82,255,157,0.4)]' 
             : 'bg-[#050B14] border-white/10 hover:bg-white/5'
