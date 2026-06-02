@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Calendar, Clock, Video, MapPin, CheckCircle2, XCircle, ArrowRight, User } from 'lucide-react';
+import { Calendar, Clock, Video, MapPin, CheckCircle2, XCircle, User } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import type { PatientProfile, Appointment } from '../types';
 import { format, isFuture, parseISO } from 'date-fns';
+import { motion } from 'framer-motion';
 
 interface AppointmentsPageProps {
   data: PatientProfile;
@@ -64,18 +65,26 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
       <div className="patient-page-content mt-4">
         
         {/* Modern Tabs */}
-        <div className="flex items-center justify-center gap-2 mb-8 bg-white/[0.02] p-1.5 rounded-full border border-white/5 w-fit mx-auto shadow-glass">
+        <div className="flex items-center justify-center gap-2 mb-8 bg-white/[0.02] p-1.5 rounded-full border border-white/5 w-fit mx-auto shadow-glass relative">
           {(['upcoming', 'completed', 'cancelled'] as FilterTab[]).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-5 py-2 rounded-full text-sm font-semibold tracking-wide transition-all duration-300 capitalize ${
+              className={`relative px-5 py-2 !rounded-full text-sm font-semibold tracking-wide transition-colors duration-300 capitalize outline-none ${
                 activeTab === tab 
-                  ? 'bg-white/10 text-white shadow-md' 
+                  ? 'text-slate-950' 
                   : 'text-mist hover:text-white hover:bg-white/5'
               }`}
             >
-              {tab}
+              {activeTab === tab && (
+                <motion.div
+                  layoutId="appointmentsTab"
+                  className="absolute inset-0 bg-[#52ff9d] rounded-full border border-[#52ff9d]/30 shadow-[0_12px_30px_rgba(82,255,157,0.18)]"
+                  initial={false}
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                />
+              )}
+              <span className="relative z-10">{tab}</span>
             </button>
           ))}
         </div>
@@ -135,17 +144,7 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
                         </div>
                       </div>
                     </div>
-
-                    <div className="flex sm:flex-col items-center justify-end gap-3 mt-2 sm:mt-0 pt-4 sm:pt-0 border-t border-wire/5 sm:border-0 shrink-0">
-                      {activeTab === 'upcoming' && apt.status === 'CONFIRMED' && (
-                        <button className="action-btn !py-2.5 w-full sm:w-auto min-w-[120px] text-sm flex items-center justify-center gap-2">
-                          Join Queue <ArrowRight className="w-4 h-4" />
-                        </button>
-                      )}
-                      <button className="ghost-btn !py-2.5 w-full sm:w-auto min-w-[120px] text-sm">
-                        Details
-                      </button>
-                    </div>
+                    {/* Buttons removed */}
                   </div>
                 </div>
               );

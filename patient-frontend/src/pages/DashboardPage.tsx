@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, Calendar, ShieldAlert, FileOutput, Upload, LayoutList, FileSignature, Clock, Plus } from 'lucide-react';
+import { Search, Calendar, ShieldAlert, FileOutput, Upload, LayoutList, FileSignature, Clock, Plus, User, Settings, X, Phone, Mail, MapPin, Activity, Shield } from 'lucide-react';
 import { cn } from '../components/Sidebar';
 import type { PatientProfile, Prescription } from '../types';
 import { addDays, isAfter, parseISO, startOfDay, differenceInDays } from 'date-fns';
 import { PageHeader } from '../components/PageHeader';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface DashboardPageProps {
   onNavigate: (section: any) => void;
@@ -18,8 +19,32 @@ let globalShowAlert = true; // Persists across component mounts
 export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSettings }: DashboardPageProps) {
   const [showAlert, setShowAlert] = useState(globalShowAlert);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [showProfileDrawer, setShowProfileDrawer] = useState(false);
   const now = useRef(new Date()).current;
   const carouselRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (showProfileDrawer) {
+      document.body.style.overflow = 'hidden';
+      const mainScroll = document.querySelector('.patient-main-scroll');
+      if (mainScroll) {
+        (mainScroll as HTMLElement).style.overflow = 'hidden';
+      }
+    } else {
+      document.body.style.overflow = '';
+      const mainScroll = document.querySelector('.patient-main-scroll');
+      if (mainScroll) {
+        (mainScroll as HTMLElement).style.overflow = '';
+      }
+    }
+    return () => {
+      document.body.style.overflow = '';
+      const mainScroll = document.querySelector('.patient-main-scroll');
+      if (mainScroll) {
+        (mainScroll as HTMLElement).style.overflow = '';
+      }
+    };
+  }, [showProfileDrawer]);
   
   const today = startOfDay(now);
   const { pendingLabs, upcomingAppointments, activePrescriptions, newReportsCount } = useMemo(() => {
@@ -108,14 +133,165 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
       onTouchEnd={handleTouchEnd}
     >
       <div 
-        onClick={() => onNavigate('settings')} 
-        className="cursor-pointer hover:opacity-80 transition-opacity"
+        onClick={() => setShowProfileDrawer(true)} 
+        className="cursor-pointer hover:opacity-90 transition-opacity p-6 pb-2 flex flex-row items-center justify-between gap-4 w-full"
       >
-        <PageHeader 
-          title={`Welcome, ${data.name.split(' ')[0]}`}
-          description="Your Health. Fully In Your Control."
-        />
+        <div className="space-y-2 flex-1 min-w-0">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tighter uppercase leading-none select-none">
+            Welcome, {data.name.split(' ')[0]}
+          </h1>
+          <p className="text-mist text-xs sm:text-sm font-semibold opacity-60 max-w-2xl uppercase tracking-widest">
+            Your Health. Fully In Your Control.
+          </p>
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowProfileDrawer(true);
+          }}
+          className="relative flex items-center justify-center w-12 h-12 rounded-lg border border-white/20 bg-white/5 shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 group focus:outline-none shrink-0"
+          title="View Profile"
+        >
+          <span className="text-white font-mono font-black text-lg tracking-tight select-none">
+            {data.name ? data.name.charAt(0).toUpperCase() : 'P'}
+          </span>
+          <span className="absolute bottom-0 right-0 w-3 h-3 bg-neon border-2 border-[#030914] rounded-sm"></span>
+        </button>
       </div>
+
+      {/* Profile Sidebar/Drawer */}
+      <AnimatePresence>
+        {showProfileDrawer && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowProfileDrawer(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[210] cursor-default"
+            />
+
+            {/* Profile Floating Card */}
+            <motion.div
+              initial={{ x: '100%', opacity: 0, scale: 0.95 }}
+              animate={{ x: 0, opacity: 1, scale: 1 }}
+              exit={{ x: '100%', opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+              className="fixed top-4 right-4 sm:top-6 sm:right-6 bottom-24 sm:bottom-28 z-[220] w-[calc(100%-32px)] sm:w-[380px] glass-card border border-wire/10 shadow-glass flex flex-col overflow-hidden rounded-[32px]"
+            >
+              {/* Top Row with Close Button */}
+              <div className="absolute top-5 right-5 z-10">
+                <button
+                  onClick={() => setShowProfileDrawer(false)}
+                  className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 flex items-center justify-center text-mist hover:text-white transition-all duration-300 focus:outline-none hover:scale-105 active:scale-95"
+                  aria-label="Close Profile"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Card Content (Scrollable for responsiveness) */}
+              <div className="flex-1 overflow-y-auto p-6 scroll-skin space-y-6">
+                {/* Profile Identity */}
+                <div className="flex flex-col items-center mt-6 mb-2 text-center">
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-neon to-sky p-[2px] mb-4 shadow-[0_0_30px_rgba(45,212,191,0.3)] relative group">
+                    <div className="w-full h-full rounded-full bg-panel flex items-center justify-center relative overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-br from-neon/10 to-sky/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                      <span className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-br from-neon to-sky">
+                        {data.name ? data.name.charAt(0).toUpperCase() : 'P'}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <h3 className="text-xl font-semibold text-white tracking-tight mb-1">{data.name}</h3>
+                  <div className="flex items-center gap-1.5 text-mist text-sm">
+                    <Mail className="w-3.5 h-3.5 opacity-70" />
+                    <span>{data.email}</span>
+                  </div>
+                  
+                  <div className="mt-3 px-3 py-1 rounded-full bg-white/5 border border-wire/5 text-xs text-mist flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-neon animate-pulse-slow" />
+                    Blood Group: <span className="text-white font-medium ml-1">{data.bloodGroup || 'O+'}</span>
+                  </div>
+                </div>
+
+                <div className="h-[1px] w-full bg-wire/10" />
+
+                {/* Information Fields */}
+                <div className="space-y-3">
+                  {/* MEIOSIS Code */}
+                  <div className="p-3.5 bg-white/[0.02] border border-wire/5 rounded-2xl flex items-center gap-3 hover:bg-white/[0.03] transition-colors group">
+                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-neon group-hover:scale-110 transition-transform">
+                      <Shield className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1">
+                      <span className="text-[11px] text-mist block mb-0.5 uppercase tracking-wider font-medium">Meiosis ID</span>
+                      <span className="text-sm text-white font-medium">
+                        {data.meiosisId || data.universalCode || 'Not Assigned'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Phone */}
+                  <div className="p-3.5 bg-white/[0.02] border border-wire/5 rounded-2xl flex items-center gap-3 hover:bg-white/[0.03] transition-colors group">
+                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-sky group-hover:scale-110 transition-transform">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1">
+                      <span className="text-[11px] text-mist block mb-0.5 uppercase tracking-wider font-medium">Phone Number</span>
+                      <span className="text-sm text-white font-medium">{data.phone || 'N/A'}</span>
+                    </div>
+                  </div>
+
+                  {/* Health Score */}
+                  <div className="p-3.5 bg-white/[0.02] border border-wire/5 rounded-2xl hover:bg-white/[0.03] transition-colors group">
+                    <div className="flex justify-between items-center mb-2">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-full bg-neon/10 flex items-center justify-center text-neon">
+                          <Activity className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-[11px] text-mist uppercase tracking-wider font-medium">Health Index</span>
+                      </div>
+                      <span className="text-sm text-white font-bold">{data.healthScore || 98}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-neon to-sky rounded-full relative" style={{ width: `${data.healthScore || 98}%` }}>
+                         <div className="absolute inset-0 bg-white/20 animate-pulse-slow" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Address */}
+                  <div className="p-3.5 bg-white/[0.02] border border-wire/5 rounded-2xl flex gap-3 hover:bg-white/[0.03] transition-colors group">
+                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-mist group-hover:scale-110 transition-transform shrink-0">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 pt-0.5">
+                      <span className="text-[11px] text-mist block mb-1 uppercase tracking-wider font-medium">Address</span>
+                      <span className="text-sm text-white/90 leading-relaxed block">{data.address || 'N/A'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Footer Section */}
+              <div className="p-5 border-t border-wire/10 bg-panel/50 backdrop-blur-md flex justify-end items-center shrink-0">
+                <button
+                  onClick={() => {
+                    setShowProfileDrawer(false);
+                    onNavigate('settings');
+                  }}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-full border border-white/5 transition-all duration-300 text-sm font-medium hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] hover:-translate-y-0.5 active:translate-y-0 group"
+                >
+                  <Settings className="w-4 h-4 group-hover:rotate-45 transition-transform duration-500 text-mist group-hover:text-white" />
+                  Settings
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
 
       {/* Alert Section */}
