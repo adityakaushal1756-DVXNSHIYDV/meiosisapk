@@ -3914,7 +3914,7 @@ function renderDoctorNetwork() {
 
   const listHtml = visibleDoctors
     .map((doctor) => {
-      const doctorMeiosisId = `M-${doctor.id.replace("doc-", "").padStart(3, "0")}`;
+      const doctorMeiosisId = doctor.meiosisId || `M-${doctor.id.replace("doc-", "").padStart(3, "0")}`;
       const rating = getDoctorRating(doctor);
       const workingHours = getDoctorHours(doctor);
       const initials = doctor.name
@@ -3965,7 +3965,7 @@ function openDoctorInfoModal(doctorId) {
     return;
   }
 
-  const doctorMeiosisId = `M-${doctor.id.replace("doc-", "").padStart(3, "0")}`;
+  const doctorMeiosisId = doctor.meiosisId || `M-${doctor.id.replace("doc-", "").padStart(3, "0")}`;
   const rating = Number.isFinite(Number(doctor.rating))
     ? Number(doctor.rating).toFixed(1)
     : "4.6";
@@ -5629,14 +5629,14 @@ function openShareEmrDoctorStep(options = {}) {
       doctor.name.toLowerCase().includes(query) ||
       doctor.specialty.toLowerCase().includes(query) ||
       doctor.hospital.toLowerCase().includes(query) ||
-      `M-${doctor.id.replace("doc-", "")}`.toLowerCase().includes(query),
+      (doctor.meiosisId || `M-${doctor.id.replace("doc-", "")}`).toLowerCase().includes(query),
   );
 
   const selectedDoctor = getDoctorById(shareEmrFlow.selectedDoctorId);
   const doctorsHtml = filteredDoctors
     .map((doctor) => {
       const selected = shareEmrFlow.selectedDoctorId === doctor.id;
-      const doctorMeiosisId = `M-${doctor.id.replace("doc-", "").padStart(3, "0")}`;
+      const doctorMeiosisId = doctor.meiosisId || `M-${doctor.id.replace("doc-", "").padStart(3, "0")}`;
       return `
       <div class="doctor-item emr-doctor-item ${selected ? "selected" : ""}">
         <div>
@@ -6180,7 +6180,7 @@ function buildSlotDateSelector(options) {
 }
 
 function getDoctorMeiosisId(doctor) {
-  return `M-${String((doctor.id || "").replace("doc-", "")).padStart(3, "0")}`;
+  return doctor.meiosisId || `M-${String((doctor.id || "").replace("doc-", "")).padStart(3, "0")}`;
 }
 
 function getYourDoctorIdsForBooking() {

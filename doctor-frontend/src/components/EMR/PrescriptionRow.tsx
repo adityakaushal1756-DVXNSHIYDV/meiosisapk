@@ -217,39 +217,25 @@ export function PrescriptionRow({ row, onChange, onRemove }: PrescriptionRowProp
                   </button>
                 ))}
               </div>
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  type="button"
+              <div className="relative">
+                <select
                   aria-label="Dose timing pattern"
-                  onClick={() => setDropdownOpen((v) => !v)}
-                  className="input-shell flex w-full items-center justify-between gap-2 py-1.5 text-left text-xs"
+                  value={currentPattern}
+                  onChange={(e) => onChange(row.id, "frequency", e.target.value)}
+                  className="input-shell w-full py-1.5 text-xs text-white bg-slate-900 border border-white/10 rounded-xl outline-none cursor-pointer appearance-none pr-6 font-mono"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`,
+                    backgroundPosition: 'right 8px center',
+                    backgroundSize: '12px',
+                    backgroundRepeat: 'no-repeat'
+                  }}
                 >
-                  <span className="flex items-center gap-1.5 truncate">
-                    <span className="shrink-0 font-mono text-[10px] tracking-widest opacity-50">{currentPattern}</span>
-                    <span className="truncate">{patternLabel(currentPattern)}</span>
-                  </span>
-                  <ChevronDown
-                    size={13}
-                    className={`shrink-0 text-mist transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
-                {dropdownOpen && (
-                  <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-xl shadow-black/60 backdrop-blur-sm">
-                    {patternOptions.map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => handlePatternChange(p)}
-                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-xs transition-colors ${
-                          p === currentPattern ? 'bg-neon/15 text-neon' : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                        }`}
-                      >
-                        <span className="w-[34px] shrink-0 font-mono text-[10px] tracking-widest opacity-50">{p}</span>
-                        <span>{patternLabel(p)}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                  {patternOptions.map((p) => (
+                    <option key={p} value={p} className="bg-slate-900 text-white text-xs font-mono">
+                      {p} {patternLabel(p)}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </>

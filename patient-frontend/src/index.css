@@ -1754,7 +1754,7 @@ body[data-doctor-theme]:not(.theme-light) .hover\:border-wire\/20:hover {
 
 @media (max-width: 1279px) {
   body {
-    padding-top: env(safe-area-inset-top);
+    /* removed padding-top: env(safe-area-inset-top) to fix gap */
   }
 }
 
@@ -2417,3 +2417,429 @@ a:focus-visible {
 }
 
 
+
+/* ════════════════════════════════════════════════════════════════════════════
+   MEIOSIS — Doctor Selection System Styles
+   DoctorListPage + FilterBottomSheet
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.doctor-card {
+  display       : flex;
+  align-items   : center;
+  gap           : 14px;
+  padding       : 14px 16px;
+  border-radius : 20px;
+  border        : 1px solid var(--doctor-border);
+  background    : linear-gradient(160deg, color-mix(in srgb, var(--doctor-card-tint) 96%, transparent), color-mix(in srgb, var(--doctor-card-tint) 82%, transparent));
+  box-shadow    : inset 0 1px 0 rgba(255,255,255,0.025), 0 8px 28px rgba(0,0,0,0.2);
+  cursor        : pointer;
+  transition    : transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.doctor-card:hover {
+  transform    : translateY(-2px);
+  border-color : color-mix(in srgb, var(--doctor-accent) 20%, transparent);
+  box-shadow   : inset 0 1px 0 rgba(255,255,255,0.04), 0 14px 36px rgba(0,0,0,0.28), 0 0 0 1px color-mix(in srgb, var(--doctor-accent) 12%, transparent);
+}
+
+.doctor-card:active { transform: scale(0.985); }
+
+.doctor-card-avatar {
+  position      : relative;
+  width         : 52px;
+  height        : 52px;
+  border-radius : 50%;
+  background    : rgba(255,255,255,0.04);
+  border        : 1px solid rgba(255,255,255,0.08);
+  display       : flex;
+  align-items   : center;
+  justify-content: center;
+  flex-shrink   : 0;
+}
+
+.doctor-live-dot {
+  position      : absolute;
+  bottom        : 1px;
+  right         : 1px;
+  width         : 10px;
+  height        : 10px;
+  border-radius : 50%;
+  background    : #34d399;
+  border        : 2px solid var(--doctor-bg-start);
+  animation     : doctor-live-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes doctor-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.5); }
+  50%       { box-shadow: 0 0 0 5px rgba(52,211,153,0); }
+}
+
+.doctor-distance-badge {
+  display       : inline-flex;
+  align-items   : center;
+  gap           : 3px;
+  padding       : 3px 8px;
+  border-radius : 20px;
+  background    : color-mix(in srgb, var(--doctor-accent) 10%, transparent);
+  border        : 1px solid color-mix(in srgb, var(--doctor-accent) 20%, transparent);
+  color         : var(--doctor-accent);
+  font-size     : 10px;
+  font-weight   : 700;
+  letter-spacing: 0.02em;
+  white-space   : nowrap;
+}
+
+.doctor-tier-header {
+  display        : flex;
+  align-items    : center;
+  gap            : 10px;
+  padding        : 10px 4px 8px;
+  margin-bottom  : 10px;
+}
+
+.doctor-tier-count {
+  display         : inline-flex;
+  align-items     : center;
+  justify-content : center;
+  min-width       : 22px;
+  height          : 20px;
+  padding         : 0 6px;
+  border-radius   : 10px;
+  background      : rgba(255,255,255,0.06);
+  border          : 1px solid rgba(255,255,255,0.08);
+  color           : rgba(255,255,255,0.4);
+  font-size       : 10px;
+  font-weight     : 700;
+  letter-spacing  : 0.04em;
+}
+
+.doctor-filter-btn {
+  position        : relative;
+  width           : 40px;
+  height          : 40px;
+  border-radius   : 50%;
+  background      : rgba(255,255,255,0.06);
+  border          : 1px solid rgba(255,255,255,0.10);
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  transition      : background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink     : 0;
+}
+
+.doctor-filter-btn:hover { background: rgba(255,255,255,0.10); border-color: color-mix(in srgb, var(--doctor-accent) 25%, transparent); }
+.doctor-filter-btn:active { transform: scale(0.92); }
+
+.doctor-filter-badge {
+  position        : absolute;
+  top             : -3px;
+  right           : -3px;
+  min-width       : 16px;
+  height          : 16px;
+  border-radius   : 8px;
+  background      : var(--doctor-accent);
+  color           : #020c0a;
+  font-size       : 9px;
+  font-weight     : 800;
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  padding         : 0 4px;
+  border          : 2px solid var(--doctor-bg-start);
+}
+
+.doctor-card-skeleton {
+  height        : 82px;
+  border-radius : 20px;
+  background    : linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
+  background-size: 200% 100%;
+  animation     : skeleton-shimmer 1.6s ease-in-out infinite;
+  border        : 1px solid rgba(255,255,255,0.04);
+}
+
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.doctor-error-card {
+  display       : flex;
+  gap           : 12px;
+  padding       : 14px 16px;
+  border-radius : 16px;
+  background    : rgba(245,158,11,0.06);
+  border        : 1px solid rgba(245,158,11,0.15);
+  margin-bottom : 16px;
+}
+
+.geo-banner {
+  padding       : 14px 16px;
+  border-radius : 18px;
+  background    : color-mix(in srgb, var(--doctor-card-tint) 90%, transparent);
+  border        : 1px solid color-mix(in srgb, var(--doctor-accent) 15%, rgba(255,255,255,0.08));
+  box-shadow    : 0 8px 24px rgba(0,0,0,0.2);
+  margin-bottom : 14px;
+}
+
+.geo-btn {
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 6px;
+  padding      : 7px 14px;
+  border-radius: 20px;
+  font-size    : 12px;
+  font-weight  : 600;
+  transition   : all 150ms ease;
+  border       : 1px solid transparent;
+}
+
+.geo-btn-primary { background: var(--doctor-accent); color: #020c0a; }
+.geo-btn-primary:hover { filter: brightness(1.08); }
+.geo-btn-ghost { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.10); color: rgba(255,255,255,0.6); }
+.geo-btn-ghost:hover { background: rgba(255,255,255,0.10); }
+
+.filter-sheet-backdrop {
+  position  : fixed;
+  inset     : 0;
+  z-index   : 200;
+  background: rgba(0,0,0,0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.filter-sheet-container {
+  position      : fixed;
+  bottom        : 0;
+  left          : 0;
+  right         : 0;
+  z-index       : 201;
+  max-height    : 88vh;
+  display       : flex;
+  flex-direction: column;
+  border-radius : 28px 28px 0 0;
+  background    : var(--doctor-bg-start);
+  border-top    : 1px solid color-mix(in srgb, var(--doctor-accent) 12%, rgba(255,255,255,0.08));
+  box-shadow    : 0 -24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.04);
+  will-change   : transform;
+  touch-action  : none;
+}
+
+.filter-sheet-handle-wrap {
+  display         : flex;
+  justify-content : center;
+  padding-top     : 10px;
+  padding-bottom  : 4px;
+  cursor          : grab;
+}
+
+.filter-sheet-handle-wrap:active { cursor: grabbing; }
+
+.filter-sheet-handle {
+  width         : 36px;
+  height        : 4px;
+  border-radius : 2px;
+  background    : rgba(255,255,255,0.14);
+}
+
+.filter-sheet-body {
+  flex          : 1;
+  overflow-y    : auto;
+  padding       : 0 20px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.filter-sheet-footer {
+  padding    : 14px 20px max(env(safe-area-inset-bottom), 20px);
+  background : var(--doctor-bg-start);
+  border-top : 1px solid rgba(255,255,255,0.05);
+  flex-shrink: 0;
+}
+
+.filter-apply-btn {
+  width           : 100%;
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  gap             : 10px;
+  padding         : 15px 24px;
+  border-radius   : 16px;
+  background      : var(--doctor-accent);
+  color           : #020c0a;
+  font-size       : 14px;
+  font-weight     : 700;
+  letter-spacing  : -0.01em;
+  border          : none;
+  box-shadow      : 0 10px 28px color-mix(in srgb, var(--doctor-accent) 30%, transparent), inset 0 1px 0 rgba(255,255,255,0.2);
+  transition      : filter 150ms ease, transform 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filter-apply-btn:hover  { filter: brightness(1.07); }
+.filter-apply-btn:active { transform: scale(0.97); }
+
+.filter-apply-icon {
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  width           : 22px;
+  height          : 22px;
+  border-radius   : 50%;
+  background      : rgba(0,0,0,0.12);
+}
+
+.filter-active-badge {
+  display         : inline-flex;
+  align-items     : center;
+  justify-content : center;
+  min-width       : 18px;
+  height          : 18px;
+  border-radius   : 9px;
+  padding         : 0 5px;
+  background      : var(--doctor-accent);
+  color           : #020c0a;
+  font-size       : 10px;
+  font-weight     : 800;
+}
+
+.filter-section { padding: 16px 0; }
+
+.filter-section-label {
+  display        : flex;
+  align-items    : center;
+  gap            : 7px;
+  font-size      : 11px;
+  font-weight    : 700;
+  text-transform : uppercase;
+  letter-spacing : 0.08em;
+  color          : rgba(255,255,255,0.35);
+  margin-bottom  : 12px;
+}
+
+.filter-divider { height: 1px; background: rgba(255,255,255,0.05); margin: 0 -4px; }
+
+.filter-chip {
+  display         : inline-flex;
+  align-items     : center;
+  padding         : 6px 14px;
+  border-radius   : 20px;
+  border          : 1px solid rgba(255,255,255,0.10);
+  background      : rgba(255,255,255,0.04);
+  color           : rgba(255,255,255,0.5);
+  font-size       : 12px;
+  font-weight     : 500;
+  white-space     : nowrap;
+  transition      : all 160ms ease;
+  cursor          : pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filter-chip:hover { border-color: color-mix(in srgb, var(--doctor-accent) 30%, transparent); color: rgba(255,255,255,0.75); }
+
+.filter-chip-active {
+  background    : color-mix(in srgb, var(--doctor-accent) 14%, transparent);
+  border-color  : color-mix(in srgb, var(--doctor-accent) 40%, transparent);
+  color         : var(--doctor-accent);
+  font-weight   : 600;
+  box-shadow    : 0 2px 10px color-mix(in srgb, var(--doctor-accent) 12%, transparent);
+}
+
+.filter-segment-wrap {
+  display       : flex;
+  gap           : 6px;
+  background    : rgba(255,255,255,0.04);
+  border        : 1px solid rgba(255,255,255,0.07);
+  border-radius : 14px;
+  padding       : 4px;
+}
+
+.filter-segment-btn {
+  flex            : 1;
+  display         : flex;
+  align-items     : center;
+  justify-content : center;
+  gap             : 6px;
+  padding         : 8px 10px;
+  border-radius   : 10px;
+  font-size       : 12px;
+  font-weight     : 600;
+  color           : rgba(255,255,255,0.40);
+  border          : 1px solid transparent;
+  transition      : all 160ms ease;
+  cursor          : pointer;
+  white-space     : nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filter-segment-btn-active {
+  background  : var(--doctor-accent);
+  color       : #020c0a;
+  border-color: transparent;
+  box-shadow  : 0 3px 12px color-mix(in srgb, var(--doctor-accent) 20%, transparent);
+}
+
+.filter-sheet-radius-wrap { position: relative; }
+
+.filter-slider-input {
+  position  : absolute;
+  inset     : 0;
+  width     : 100%;
+  height    : 28px;
+  top       : 50%;
+  transform : translateY(-50%);
+  opacity   : 0;
+  cursor    : pointer;
+  z-index   : 10;
+  margin    : 0;
+}
+
+.filter-slider-track {
+  position      : relative;
+  height        : 4px;
+  border-radius : 2px;
+  background    : rgba(255,255,255,0.08);
+  margin        : 14px 0;
+}
+
+.filter-slider-fill {
+  position      : absolute;
+  top           : 0;
+  left          : 0;
+  height        : 100%;
+  border-radius : 2px;
+  background    : linear-gradient(90deg, var(--doctor-accent), color-mix(in srgb, var(--doctor-accent) 70%, var(--doctor-accent-secondary)));
+  transition    : width 200ms cubic-bezier(0.4,0,0.2,1);
+  box-shadow    : 0 0 8px color-mix(in srgb, var(--doctor-accent) 40%, transparent);
+}
+
+.filter-slider-dot {
+  position      : absolute;
+  top           : 50%;
+  transform     : translate(-50%, -50%);
+  width         : 10px;
+  height        : 10px;
+  border-radius : 50%;
+  background    : rgba(255,255,255,0.12);
+  border        : 1.5px solid rgba(255,255,255,0.08);
+  cursor        : pointer;
+  transition    : all 180ms ease;
+  z-index       : 2;
+}
+
+.filter-slider-dot.active {
+  background   : var(--doctor-accent);
+  border-color : var(--doctor-accent);
+  box-shadow   : 0 0 6px color-mix(in srgb, var(--doctor-accent) 50%, transparent);
+  transform    : translate(-50%, -50%) scale(1.15);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.38s cubic-bezier(0.22,1,0.36,1) both;
+}

@@ -479,9 +479,9 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
                 <FileOutput className="w-4 h-4 text-sky shrink-0 group-hover:scale-110 transition-transform" />
                 <span className="truncate">Share EMR</span>
               </button>
-              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm" onClick={() => onNavigate('records')}>
-                <LayoutList className="w-4 h-4 text-neon shrink-0 group-hover:scale-110 transition-transform" />
-                <span className="truncate">Health Summary</span>
+              <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm" onClick={() => onNavigate('settings')}>
+                <Settings className="w-4 h-4 text-mist shrink-0 group-hover:scale-110 transition-transform" />
+                <span className="truncate">Settings</span>
               </button>
               <button className="min-h-[52px] flex items-center gap-3 px-6 py-3 rounded-full bg-white/[0.03] border border-wire/10 hover:bg-white/[0.08] hover:border-wire/30 hover:scale-[1.02] transition-all text-white font-medium text-sm group shadow-sm">
                 <Upload className="w-4 h-4 text-mist shrink-0 group-hover:scale-110 transition-transform" />

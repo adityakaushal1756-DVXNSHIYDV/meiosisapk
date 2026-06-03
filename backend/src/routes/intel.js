@@ -126,16 +126,25 @@ router.get('/suggestions', authMiddleware, asyncHandler(async (req, res) => {
   const sorted = candidates.sort((a, b) => b.score - a.score);
 
   // 5. Fetch medicine patterns if needed
-  const allPatterns = type === 'medicine' 
+  const allPatterns = type === 'medicine' && sorted.length > 0
     ? await prisma.clinicalIntelStat.findMany({
-        where: { doctorId, itemType: 'med-pattern', itemName: { in: sorted.map(s => `med-pattern|${s.name}`) } }
+        where: {
+          doctorId,
+          itemType: 'med-pattern',
+          OR: sorted.map(s => ({ itemName: { startsWith: `${s.name}|` } }))
+        },
+        orderBy: { score: 'desc' }
       })
     : [];
 
-  const patternMap = new Map(allPatterns.map(p => {
+  const patternMap = new Map();
+  allPatterns.forEach(p => {
     const parts = p.itemName.split('|');
-    return [parts[1], { dose: parts[2], frequency: parts[3], duration: parts[4] }];
-  }));
+    const medName = parts[0];
+    if (!patternMap.has(medName)) {
+      patternMap.set(medName, { dose: parts[1], frequency: parts[2], duration: parts[3] });
+    }
+  });
 
   const suggestions = sorted.map((s) => {
     let reason = "Commonly used";

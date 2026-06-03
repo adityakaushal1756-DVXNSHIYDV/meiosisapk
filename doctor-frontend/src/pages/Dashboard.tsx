@@ -45,7 +45,7 @@ import { LANGUAGES } from "../i18n/translations";
 import { Sidebar, NavKey } from "../components/Sidebar";
 import { Topbar } from "../components/Topbar";
 import { apiUrl, getAuthHeader } from "../lib/api";
-import { CURRENT_DOCTOR } from "../config/doctorProfile";
+import { CURRENT_DOCTOR, type DoctorProfile } from "../config/doctorProfile";
 const QueuePanel = lazy(() => import("../components/Queue/QueuePanel").then(m => ({ default: m.QueuePanel })));
 const PatientSearch = lazy(() => import("../components/Patient/PatientSearch").then(m => ({ default: m.PatientSearch })));
 import { SpacetimeSingularity } from "../components/Patient/SpacetimeSingularity";
@@ -172,6 +172,8 @@ interface DashboardProps {
   onQueueBlockDurationChange: (minutes: number) => void;
   followUpGapDays: number;
   onFollowUpGapDaysChange: (days: number) => void;
+  doctorProfile: DoctorProfile;
+  onUpdateDoctorProfile: (profile: Partial<DoctorProfile>) => void;
 
   vacationNote: string;
   lateStartDate: string;
@@ -242,6 +244,12 @@ interface DashboardProps {
   onDynamicEmrExpansionChange: (enabled: boolean) => void;
   followUpStack: Array<{ patientId: string; name: string; meiosisId: string; timestamp: number }>;
   onClearFollowUp: (patientId: string) => void;
+  /** Live Location Sync toggle — when ON, GPS is re-synced every 5 minutes while app is open */
+  liveLocationSyncEnabled: boolean;
+  onLiveLocationSyncChange: (enabled: boolean) => void;
+  /** Current sync status from useDoctorLocationSync */
+  locationSyncStatus: 'idle' | 'requesting' | 'syncing' | 'live' | 'static' | 'error';
+  locationSyncNote: string | null;
 }
 
 /* ── Shared primitives ───────────────────────────────────── */
@@ -689,6 +697,16 @@ export default function Dashboard(props: DashboardProps) {
   }
 
   const [topbarCompact, setTopbarCompact] = useState(false);
+  const [editingMeiosisId, setEditingMeiosisId] = useState(props.doctorProfile?.meiosisId || "");
+  const [isSavingMeiosisId, setIsSavingMeiosisId] = useState(false);
+  const [meiosisIdError, setMeiosisIdError] = useState<string | null>(null);
+  const [meiosisIdSuccess, setMeiosisIdSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (props.doctorProfile?.meiosisId) {
+      setEditingMeiosisId(props.doctorProfile.meiosisId);
+    }
+  }, [props.doctorProfile?.meiosisId]);
   const topbarCompactRef = useRef(false);
   const topbarScrollRaf = useRef<number | null>(null);
   const settingsTemplatesRef = useRef<HTMLDivElement | null>(null);
@@ -712,6 +730,44 @@ export default function Dashboard(props: DashboardProps) {
     window.setTimeout(() => {
       setTemplateToast((current) => (current?.msg === msg ? null : current));
     }, 4000);
+  };
+
+  const handleSaveMeiosisId = async () => {
+    setMeiosisIdError(null);
+    setMeiosisIdSuccess(null);
+    if (!/^\d{8}$/.test(editingMeiosisId)) {
+      setMeiosisIdError("Meiosis ID must be exactly 8 digits.");
+      return;
+    }
+    setIsSavingMeiosisId(true);
+    try {
+      const res = await fetch(apiUrl(`/doctors/${props.doctorProfile.id}/meiosis-id`), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify({ meiosisId: editingMeiosisId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMeiosisIdError(data.error || "Failed to update Meiosis ID.");
+        return;
+      }
+      const rawSession = localStorage.getItem("meiosis_auth_session_v1");
+      if (rawSession) {
+        const session = JSON.parse(rawSession);
+        session.meiosisId = editingMeiosisId;
+        session.token = data.token;
+        localStorage.setItem("meiosis_auth_session_v1", JSON.stringify(session));
+      }
+      onUpdateDoctorProfile({ meiosisId: editingMeiosisId });
+      setMeiosisIdSuccess("Meiosis ID updated successfully.");
+    } catch (err) {
+      setMeiosisIdError("Network error. Please try again.");
+    } finally {
+      setIsSavingMeiosisId(false);
+    }
   };
 
   const {
@@ -776,6 +832,8 @@ export default function Dashboard(props: DashboardProps) {
     onQueueBlockDurationChange,
     followUpGapDays = 14,
     onFollowUpGapDaysChange,
+    doctorProfile,
+    onUpdateDoctorProfile,
 
     vacationNote = "",
     lateStartDate = "",
@@ -836,6 +894,10 @@ export default function Dashboard(props: DashboardProps) {
     onAutoPrintEnabledChange,
     dynamicEmrExpansion,
     onDynamicEmrExpansionChange,
+    liveLocationSyncEnabled,
+    onLiveLocationSyncChange,
+    locationSyncStatus,
+    locationSyncNote,
   } = props;
 
   const isSyncingAny = isSyncingQueue || isSyncingPatients || isSyncingAnalytics;
@@ -1480,6 +1542,67 @@ export default function Dashboard(props: DashboardProps) {
                     ))}
                   </select>
                 </div>
+              </div>
+            </div>
+
+            {/* ── Live Location Sync ────────────────────────────────── */}
+            <div className="rounded-2xl border border-wire/8 bg-slate-950/20 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="font-medium text-white">Live Location Sync</div>
+                    {/* Status chip */}
+                    {liveLocationSyncEnabled && (
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${
+                          locationSyncStatus === 'live'
+                            ? 'border-neon/30 bg-neon/10 text-neon'
+                            : locationSyncStatus === 'syncing' || locationSyncStatus === 'requesting'
+                              ? 'border-sky/30 bg-sky/10 text-sky animate-pulse'
+                              : locationSyncStatus === 'error'
+                                ? 'border-red-400/30 bg-red-400/10 text-red-400'
+                                : 'border-white/10 bg-white/5 text-white/40'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          locationSyncStatus === 'live' ? 'bg-neon shadow-[0_0_6px_rgba(82,255,157,0.8)]'
+                          : locationSyncStatus === 'syncing' || locationSyncStatus === 'requesting' ? 'bg-sky'
+                          : locationSyncStatus === 'error' ? 'bg-red-400'
+                          : 'bg-white/30'
+                        }`} />
+                        {locationSyncStatus === 'live' ? 'Live'
+                          : locationSyncStatus === 'syncing' ? 'Syncing'
+                          : locationSyncStatus === 'requesting' ? 'Requesting'
+                          : locationSyncStatus === 'error' ? 'Error'
+                          : 'Standby'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 text-sm text-mist">
+                    When enabled, your GPS location is synced every 5 minutes so patients always
+                    see your live clinic position. Requires location permission.
+                  </div>
+                  {liveLocationSyncEnabled && locationSyncNote && (
+                    <div className="mt-1.5 text-[11px] text-white/35">{locationSyncNote}</div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  id="live-location-sync-toggle"
+                  onClick={() => onLiveLocationSyncChange(!liveLocationSyncEnabled)}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full border-2 transition-all duration-300 ${
+                    liveLocationSyncEnabled
+                      ? 'bg-neon/20 border-neon shadow-[0_0_12px_rgba(82,255,157,0.3)]'
+                      : 'bg-slate-900 border-white/10'
+                  }`}
+                  aria-label={liveLocationSyncEnabled ? 'Disable live location sync' : 'Enable live location sync'}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-gradient-to-b from-white to-slate-200 shadow-lg transition-transform duration-300 ${
+                      liveLocationSyncEnabled ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
               </div>
             </div>
 
@@ -2833,6 +2956,38 @@ export default function Dashboard(props: DashboardProps) {
               <span className="font-medium text-white">{doctorName}</span>.
               Logging out will clear your local session.
             </p>
+
+            {/* Meiosis ID Section */}
+            <div className="mb-6 border-t border-wire/8 pt-4">
+              <label className="block text-[11px] font-bold uppercase tracking-[0.2em] text-mist/60 mb-2">
+                MEIOSIS ID (8 Digits)
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="text"
+                  maxLength={8}
+                  value={editingMeiosisId}
+                  onChange={(e) => setEditingMeiosisId(e.target.value.replace(/\D/g, ""))}
+                  className="input-shell text-sm font-mono tracking-widest text-center w-36 py-2 px-3"
+                  placeholder="8 digits"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveMeiosisId}
+                  disabled={isSavingMeiosisId || editingMeiosisId === props.doctorProfile?.meiosisId}
+                  className="action-btn !py-2 !px-4 text-xs font-bold shrink-0 disabled:opacity-50"
+                >
+                  {isSavingMeiosisId ? "Saving..." : "Update ID"}
+                </button>
+              </div>
+              {meiosisIdError && (
+                <p className="mt-2 text-xs text-red-400 font-medium">{meiosisIdError}</p>
+              )}
+              {meiosisIdSuccess && (
+                <p className="mt-2 text-xs text-neon font-medium">{meiosisIdSuccess}</p>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={onLogout}

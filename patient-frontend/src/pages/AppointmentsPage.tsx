@@ -17,12 +17,19 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
   const appointments = data?.appointments || [];
 
   const filteredAppointments = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     return appointments.filter((apt) => {
+      const aptDate = parseISO(apt.scheduledDate);
+      aptDate.setHours(0, 0, 0, 0);
+      const isPast = aptDate.getTime() < today.getTime();
+
       if (activeTab === 'upcoming') {
-        return apt.status === 'CONFIRMED' || apt.status === 'PENDING';
+        return (apt.status === 'CONFIRMED' || apt.status === 'PENDING') && !isPast;
       }
       if (activeTab === 'completed') {
-        return apt.status === 'COMPLETED';
+        return apt.status === 'COMPLETED' || ((apt.status === 'CONFIRMED' || apt.status === 'PENDING') && isPast);
       }
       if (activeTab === 'cancelled') {
         return apt.status === 'CANCELLED';
@@ -88,6 +95,7 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
             </button>
           ))}
         </div>
+        </div>
 
         {/* List */}
         <div className="space-y-4">
@@ -101,15 +109,6 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
                   key={apt.id} 
                   className="glass-card p-5 relative overflow-hidden group border border-wire/5 hover:border-wire/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
                 >
-                  {/* Subtle Background Glow */}
-                  <div className="absolute top-0 right-0 p-8 pointer-events-none opacity-5 group-hover:opacity-10 transition-all duration-300">
-                    {apt.mode === 'TELECONSULT' ? (
-                      <Video className="w-24 h-24 text-sky" />
-                    ) : (
-                      <Calendar className="w-24 h-24 text-neon" />
-                    )}
-                  </div>
-
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 relative z-10">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-3 mb-2">

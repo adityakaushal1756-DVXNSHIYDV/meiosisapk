@@ -152,7 +152,7 @@ const ClockInput = ({ label, value, onChange, icon, defaultPeriod = 'AM' }: { la
   );
 };
 
-export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (section: any) => void }) {
+export function SettingsPage({ data, onNavigate, onRefresh }: { data?: any, onNavigate?: (section: any) => void, onRefresh?: () => Promise<void> }) {
   const { session, logout } = useAuth();
   
   const touchStartY = useRef<number | null>(null);
@@ -191,7 +191,11 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
   const profile = data;
   const isLoading = !profile;
   const error = null;
-  const refresh = async () => {};
+  
+  const refresh = async () => {
+    if (onRefresh) await onRefresh();
+  };
+
   const [isEditingLifestyle, setIsEditingLifestyle] = useState(false);
   const [isSavingLifestyle, setIsSavingLifestyle] = useState(false);
   const [lifestyleForm, setLifestyleForm] = useState({
@@ -212,6 +216,42 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
     allergens: '',
     lifestyleNotes: ''
   });
+
+  // Profile Edit State
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    bloodGroup: '',
+    address: '',
+    insurancePlan: '',
+    organDonor: '',
+    primaryPhysician: ''
+  });
+
+  // Meiosis ID Edit State
+  const [isEditingMeiosisId, setIsEditingMeiosisId] = useState(false);
+  const [newMeiosisId, setNewMeiosisId] = useState('');
+  const [isSavingMeiosisId, setIsSavingMeiosisId] = useState(false);
+  const [meiosisIdError, setMeiosisIdError] = useState<string | null>(null);
+
+  // Change Password State
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+
+  // Advanced Healthcare / Clinical State
+  const [emergencyContacts, setEmergencyContacts] = useState<Array<{name: string, relationship: string, phone: string}>>([]);
+  const [chronicConditions, setChronicConditions] = useState<Array<{condition: string, diagnosedYear: string, status: string}>>([]);
+  const [insuranceDetails, setInsuranceDetails] = useState({ provider: '', policyNumber: '', expiryDate: '' });
+  const [isEditingClinical, setIsEditingClinical] = useState(false);
+  const [isSavingClinical, setIsSavingClinical] = useState(false);
 
   // Share Settings State
   const [shareScope, setShareScope] = useState<ShareScope>('none');
@@ -242,8 +282,178 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
         allergens: profile.allergens || '',
         lifestyleNotes: profile.lifestyleNotes || ''
       });
+
+      setProfileForm({
+        name: profile.name || '',
+        email: profile.email || '',
+        phone: profile.phone || '',
+        bloodGroup: profile.bloodGroup || '',
+        address: profile.address || '',
+        insurancePlan: profile.insurancePlan || '',
+        organDonor: profile.organDonor || '',
+        primaryPhysician: profile.primaryPhysician || ''
+      });
+
+      setNewMeiosisId(profile.meiosisId || '');
+
+      let parsedEmergency: any = [];
+      try {
+        if (profile.emergencyContacts) {
+          parsedEmergency = typeof profile.emergencyContacts === 'string'
+            ? JSON.parse(profile.emergencyContacts)
+            : profile.emergencyContacts;
+        } else if (profile.emergencyContact && profile.emergencyContact !== 'To be updated' && profile.emergencyContact !== 'Family' && profile.emergencyContact !== 'On file') {
+          parsedEmergency = [{ name: profile.emergencyContact, relationship: 'Primary', phone: profile.phone || '' }];
+        }
+      } catch (e) {
+        parsedEmergency = [{ name: profile.emergencyContact || 'Emergency Contact', relationship: 'Primary', phone: '' }];
+      }
+      setEmergencyContacts(Array.isArray(parsedEmergency) ? parsedEmergency : []);
+
+      let parsedConditions: any = [];
+      try {
+        if (profile.chronicConditions) {
+          parsedConditions = typeof profile.chronicConditions === 'string'
+            ? JSON.parse(profile.chronicConditions)
+            : profile.chronicConditions;
+        }
+      } catch (e) {
+        parsedConditions = [];
+      }
+      setChronicConditions(Array.isArray(parsedConditions) ? parsedConditions : []);
+
+      let parsedInsurance = { provider: '', policyNumber: '', expiryDate: '' };
+      try {
+        if (profile.insuranceDetails) {
+          parsedInsurance = typeof profile.insuranceDetails === 'string'
+            ? JSON.parse(profile.insuranceDetails)
+            : profile.insuranceDetails;
+        }
+      } catch (e) {
+        // ignore
+      }
+      setInsuranceDetails(parsedInsurance || { provider: '', policyNumber: '', expiryDate: '' });
     }
   }, [profile]);
+
+  const handleSaveProfile = async () => {
+    if (!session?.patientId) return;
+    setIsSavingProfile(true);
+    try {
+      const response = await fetch(apiUrl(`patient/${session.patientId}/profile`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader()
+        },
+        body: JSON.stringify(profileForm)
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to update profile');
+      }
+      await refresh();
+      setIsEditingProfile(false);
+    } catch (err: any) {
+      window.alert(`Profile Update Error: ${err.message}`);
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
+  const handleSaveMeiosisId = async () => {
+    if (!session?.patientId) return;
+    setMeiosisIdError(null);
+    setIsSavingMeiosisId(true);
+    try {
+      const response = await fetch(apiUrl(`patient/${session.patientId}/meiosis-id`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader()
+        },
+        body: JSON.stringify({ newMeiosisId })
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to update Meiosis ID');
+      }
+      await refresh();
+      setIsEditingMeiosisId(false);
+      window.alert("Meiosis ID updated successfully! Please note your login ID has changed.");
+    } catch (err: any) {
+      setMeiosisIdError(err.message);
+    } finally {
+      setIsSavingMeiosisId(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!session?.patientId) return;
+    setPasswordError(null);
+    setPasswordSuccess(null);
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError("Password must be at least 6 characters.");
+      return;
+    }
+    setIsSavingPassword(true);
+    try {
+      const response = await fetch(apiUrl(`patient/${session.patientId}/change-password`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader()
+        },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to change password');
+      }
+      setPasswordSuccess("Password updated successfully.");
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => setIsChangingPassword(false), 2000);
+    } catch (err: any) {
+      setPasswordError(err.message);
+    } finally {
+      setIsSavingPassword(false);
+    }
+  };
+
+  const handleSaveClinical = async () => {
+    if (!session?.patientId) return;
+    setIsSavingClinical(true);
+    try {
+      const response = await fetch(apiUrl(`patient/${session.patientId}/profile`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader()
+        },
+        body: JSON.stringify({
+          emergencyContacts,
+          chronicConditions,
+          insuranceDetails
+        })
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to update clinical profile');
+      }
+      await refresh();
+      setIsEditingClinical(false);
+    } catch (err: any) {
+      window.alert(`Clinical Update Error: ${err.message}`);
+    } finally {
+      setIsSavingClinical(false);
+    }
+  };
 
   const handleSaveLifestyle = async () => {
     if (!session?.patientId) return;
@@ -340,7 +550,11 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
         {isCode ? (
           <div className="flex items-center gap-2">
             <span className="text-white font-bold bg-white/5 px-2 py-0.5 rounded border border-wire/10 tracking-widest">{value || 'Not Assigned'}</span>
-            <button className="text-sky hover:text-white transition-colors" title="Edit Universal ID">
+            <button 
+              className="text-sky hover:text-white transition-colors" 
+              title="Edit Meiosis ID"
+              onClick={() => setIsEditingMeiosisId(true)}
+            >
               <Edit3 className="w-4 h-4" />
             </button>
           </div>
@@ -363,10 +577,10 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
         <div className="pt-4 px-4 md:px-0 flex justify-start">
           <button 
             onClick={() => onNavigate?.('home')}
-            className="back-button-circular flex items-center justify-center w-12 h-12 rounded-full text-white bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] active:scale-95 transition-all shadow-md"
+            className="back-button-circular flex items-center justify-center w-10 h-10 rounded-full text-white bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] active:scale-95 transition-all shadow-md"
             aria-label="Go Back"
           >
-            <ChevronLeft size={30} />
+            <ChevronLeft size={24} />
           </button>
         </div>
 
@@ -402,11 +616,264 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
           </ul>
 
           <div className="flex flex-wrap gap-2 md:gap-3">
-            <button className="ghost-btn" disabled={isLoading}>Edit Profile</button>
-            <button className="ghost-btn group" disabled={isLoading}><KeyRound className="w-4 h-4 mr-2 group-hover:text-neon" /> Change Password</button>
+            <button className="ghost-btn" disabled={isLoading} onClick={() => setIsEditingProfile(true)}>Edit Profile</button>
+            <button className="ghost-btn group" disabled={isLoading} onClick={() => setIsChangingPassword(true)}><KeyRound className="w-4 h-4 mr-2 group-hover:text-neon" /> Change Password</button>
             <button className="ghost-btn group border-sky/30 text-sky hover:bg-sky/10" disabled={isLoading}><SmartphoneNfc className="w-4 h-4 mr-2 group-hover:scale-110 transition-transform" /> Open NFC ID</button>
           </div>
         </div>
+
+        {/* Modals for Account Editing */}
+        <AnimatePresence>
+          {isEditingProfile && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-ink/80 backdrop-blur-md z-50 flex items-center justify-center p-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.95, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.95, y: 20 }}
+                className="glass-card max-w-lg w-full p-6 border border-wire/10 space-y-4 max-h-[90vh] overflow-y-auto"
+              >
+                <div className="flex justify-between items-center border-b border-wire/10 pb-3">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <User className="w-5 h-5 text-sky" /> Edit Account Profile
+                  </h3>
+                  <button onClick={() => setIsEditingProfile(false)} className="text-mist hover:text-white text-xl">&times;</button>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Name</label>
+                    <input 
+                      type="text" 
+                      value={profileForm.name} 
+                      onChange={e => setProfileForm({...profileForm, name: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Email</label>
+                    <input 
+                      type="email" 
+                      value={profileForm.email} 
+                      onChange={e => setProfileForm({...profileForm, email: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Phone</label>
+                    <input 
+                      type="text" 
+                      value={profileForm.phone} 
+                      onChange={e => setProfileForm({...profileForm, phone: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Blood Group</label>
+                      <select 
+                        value={profileForm.bloodGroup} 
+                        onChange={e => setProfileForm({...profileForm, bloodGroup: e.target.value})}
+                        className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                      >
+                        <option value="" className="bg-ink text-white">Select...</option>
+                        {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'].map(bg => (
+                          <option key={bg} value={bg} className="bg-ink text-white">{bg}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Organ Donor</label>
+                      <select 
+                        value={profileForm.organDonor} 
+                        onChange={e => setProfileForm({...profileForm, organDonor: e.target.value})}
+                        className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                      >
+                        <option value="No" className="bg-ink text-white">No</option>
+                        <option value="Yes" className="bg-ink text-white">Yes</option>
+                        <option value="Prefer not to say" className="bg-ink text-white">Prefer not to say</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Primary Physician</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Dr. Aadi Kaushal"
+                      value={profileForm.primaryPhysician} 
+                      onChange={e => setProfileForm({...profileForm, primaryPhysician: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Insurance Plan Summary</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Apollo Munich Gold"
+                      value={profileForm.insurancePlan} 
+                      onChange={e => setProfileForm({...profileForm, insurancePlan: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Address</label>
+                    <textarea 
+                      value={profileForm.address} 
+                      onChange={e => setProfileForm({...profileForm, address: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2 text-sm text-white focus:border-sky outline-none min-h-[60px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-3 border-t border-wire/10">
+                  <button onClick={() => setIsEditingProfile(false)} className="px-4 py-2 text-sm text-mist hover:text-white">Cancel</button>
+                  <button 
+                    onClick={handleSaveProfile} 
+                    disabled={isSavingProfile}
+                    className="px-6 py-2 bg-sky text-ink font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-colors"
+                  >
+                    {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+
+          {isEditingMeiosisId && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-ink/80 backdrop-blur-md z-50 flex items-center justify-center p-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.95, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.95, y: 20 }}
+                className="glass-card max-w-md w-full p-6 border border-wire/10 space-y-4"
+              >
+                <div className="flex justify-between items-center border-b border-wire/10 pb-3">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Edit3 className="w-5 h-5 text-sky" /> Edit MEIOSIS Code
+                  </h3>
+                  <button onClick={() => setIsEditingMeiosisId(false)} className="text-mist hover:text-white text-xl">&times;</button>
+                </div>
+
+                <p className="text-xs text-mist leading-relaxed">
+                  Your Meiosis Code is your unique username across the platform. Changing it will change how you login. It must be unique.
+                </p>
+
+                <div>
+                  <label className="text-[10px] text-mist uppercase font-semibold block mb-1">New Meiosis Code</label>
+                  <input 
+                    type="text" 
+                    placeholder="Enter unique code"
+                    value={newMeiosisId} 
+                    onChange={e => setNewMeiosisId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
+                    className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-sky outline-none font-mono tracking-wider font-bold"
+                  />
+                  {meiosisIdError && (
+                    <p className="text-xs text-red-400 mt-1 font-bold">{meiosisIdError}</p>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-3 pt-3 border-t border-wire/10">
+                  <button onClick={() => setIsEditingMeiosisId(false)} className="px-4 py-2 text-sm text-mist hover:text-white">Cancel</button>
+                  <button 
+                    onClick={handleSaveMeiosisId} 
+                    disabled={isSavingMeiosisId || !newMeiosisId}
+                    className="px-6 py-2 bg-sky text-ink font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-colors"
+                  >
+                    {isSavingMeiosisId ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Code'}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+
+          {isChangingPassword && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-ink/80 backdrop-blur-md z-50 flex items-center justify-center p-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.95, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.95, y: 20 }}
+                className="glass-card max-w-md w-full p-6 border border-wire/10 space-y-4"
+              >
+                <div className="flex justify-between items-center border-b border-wire/10 pb-3">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <KeyRound className="w-5 h-5 text-neon" /> Change Account Password
+                  </h3>
+                  <button onClick={() => setIsChangingPassword(false)} className="text-mist hover:text-white text-xl">&times;</button>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Current Password</label>
+                    <input 
+                      type="password" 
+                      value={currentPassword} 
+                      onChange={e => setCurrentPassword(e.target.value)}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-neon outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">New Password</label>
+                    <input 
+                      type="password" 
+                      value={newPassword} 
+                      onChange={e => setNewPassword(e.target.value)}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-neon outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-mist uppercase font-semibold block mb-1">Confirm New Password</label>
+                    <input 
+                      type="password" 
+                      value={confirmPassword} 
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      className="w-full bg-white/5 border border-wire/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-neon outline-none"
+                    />
+                  </div>
+
+                  {passwordError && (
+                    <p className="text-xs text-red-400 font-bold mt-1">{passwordError}</p>
+                  )}
+                  {passwordSuccess && (
+                    <p className="text-xs text-neon font-bold mt-1">{passwordSuccess}</p>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-3 pt-3 border-t border-wire/10">
+                  <button onClick={() => setIsChangingPassword(false)} className="px-4 py-2 text-sm text-mist hover:text-white">Cancel</button>
+                  <button 
+                    onClick={handleChangePassword} 
+                    disabled={isSavingPassword || !currentPassword || !newPassword || !confirmPassword}
+                    className="px-6 py-2 bg-neon text-ink font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-colors"
+                  >
+                    {isSavingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Change Password'}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Access Control Protocol */}
         <section className="records-share-panel">
@@ -512,6 +979,279 @@ export function SettingsPage({ data, onNavigate }: { data?: any, onNavigate?: (s
             </div>
           </div>
         </section>
+
+        {/* Healthcare & Advanced Info */}
+        <div className="glass-card p-6 border border-wire/10 relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4">
+             <Edit3 
+               className={cn("w-5 h-5 cursor-pointer transition-colors", isEditingClinical ? "text-sky" : "text-mist hover:text-white")} 
+               onClick={() => setIsEditingClinical(!isEditingClinical)}
+             />
+          </div>
+
+          <h2 className="section-title flex items-center gap-2 mb-6">
+            <Activity className="w-5 h-5 text-sky" /> Advanced Healthcare Profile
+          </h2>
+
+          {isEditingClinical ? (
+            <div className="space-y-6">
+              {/* Emergency Contacts Editor */}
+              <div className="space-y-3 pt-2">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400">Emergency Contacts</h3>
+                  <button 
+                    type="button"
+                    onClick={() => setEmergencyContacts([...emergencyContacts, { name: '', relationship: '', phone: '' }])}
+                    className="text-xs text-sky font-bold hover:underline"
+                  >
+                    + Add Contact
+                  </button>
+                </div>
+                {emergencyContacts.map((contact, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-white/5 rounded-xl border border-wire/10 relative">
+                    <button 
+                      type="button" 
+                      onClick={() => setEmergencyContacts(emergencyContacts.filter((_, i) => i !== idx))} 
+                      className="absolute top-2 right-2 text-rose-400 hover:text-white"
+                    >
+                      &times;
+                    </button>
+                    <div>
+                      <label className="text-[9px] text-mist uppercase">Name</label>
+                      <input 
+                        type="text" 
+                        value={contact.name}
+                        onChange={e => {
+                          const updated = [...emergencyContacts];
+                          updated[idx].name = e.target.value;
+                          setEmergencyContacts(updated);
+                        }}
+                        className="w-full bg-ink/40 border border-wire/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[9px] text-mist uppercase">Relationship</label>
+                      <input 
+                        type="text" 
+                        placeholder="e.g. Spouse, Parent"
+                        value={contact.relationship}
+                        onChange={e => {
+                          const updated = [...emergencyContacts];
+                          updated[idx].relationship = e.target.value;
+                          setEmergencyContacts(updated);
+                        }}
+                        className="w-full bg-ink/40 border border-wire/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[9px] text-mist uppercase">Phone Number</label>
+                      <input 
+                        type="text" 
+                        value={contact.phone}
+                        onChange={e => {
+                          const updated = [...emergencyContacts];
+                          updated[idx].phone = e.target.value;
+                          setEmergencyContacts(updated);
+                        }}
+                        className="w-full bg-ink/40 border border-wire/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Insurance Details Editor */}
+              <div className="space-y-3 pt-4 border-t border-wire/10">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-sky">Medical Insurance Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[10px] text-mist uppercase block mb-1">Insurance Provider</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. UnitedHealth"
+                      value={insuranceDetails.provider}
+                      onChange={e => setInsuranceDetails({...insuranceDetails, provider: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-xs text-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-mist uppercase block mb-1">Policy / Member ID</label>
+                    <input 
+                      type="text" 
+                      value={insuranceDetails.policyNumber}
+                      onChange={e => setInsuranceDetails({...insuranceDetails, policyNumber: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-xs text-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-mist uppercase block mb-1">Policy Expiry</label>
+                    <input 
+                      type="date" 
+                      value={insuranceDetails.expiryDate}
+                      onChange={e => setInsuranceDetails({...insuranceDetails, expiryDate: e.target.value})}
+                      className="w-full bg-white/5 border border-wire/10 rounded-lg px-3 py-2 text-xs text-white outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Chronic Conditions Editor */}
+              <div className="space-y-3 pt-4 border-t border-wire/10">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400">Chronic Conditions / Illnesses</h3>
+                  <button 
+                    type="button"
+                    onClick={() => setChronicConditions([...chronicConditions, { condition: '', diagnosedYear: '', status: 'Active' }])}
+                    className="text-xs text-sky font-bold hover:underline"
+                  >
+                    + Add Condition
+                  </button>
+                </div>
+                {chronicConditions.map((cond, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-white/5 rounded-xl border border-wire/10 relative">
+                    <button 
+                      type="button" 
+                      onClick={() => setChronicConditions(chronicConditions.filter((_, i) => i !== idx))} 
+                      className="absolute top-2 right-2 text-rose-400 hover:text-white"
+                    >
+                      &times;
+                    </button>
+                    <div>
+                      <label className="text-[9px] text-mist uppercase">Condition Name</label>
+                      <input 
+                        type="text" 
+                        placeholder="e.g. Hypertension"
+                        value={cond.condition}
+                        onChange={e => {
+                          const updated = [...chronicConditions];
+                          updated[idx].condition = e.target.value;
+                          setChronicConditions(updated);
+                        }}
+                        className="w-full bg-ink/40 border border-wire/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[9px] text-mist uppercase">Diagnosed Year</label>
+                      <input 
+                        type="text" 
+                        placeholder="e.g. 2021"
+                        value={cond.diagnosedYear}
+                        onChange={e => {
+                          const updated = [...chronicConditions];
+                          updated[idx].diagnosedYear = e.target.value;
+                          setChronicConditions(updated);
+                        }}
+                        className="w-full bg-ink/40 border border-wire/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[9px] text-mist uppercase">Status</label>
+                      <select 
+                        value={cond.status}
+                        onChange={e => {
+                          const updated = [...chronicConditions];
+                          updated[idx].status = e.target.value;
+                          setChronicConditions(updated);
+                        }}
+                        className="w-full bg-ink/40 border border-wire/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      >
+                        <option value="Active" className="bg-ink text-white">Active</option>
+                        <option value="In Remission" className="bg-ink text-white">In Remission</option>
+                        <option value="Managed" className="bg-ink text-white">Managed</option>
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-wire/10">
+                <button onClick={() => setIsEditingClinical(false)} className="px-4 py-2 text-sm text-mist hover:text-white">Cancel</button>
+                <button 
+                  onClick={handleSaveClinical} 
+                  disabled={isSavingClinical}
+                  className="px-6 py-2 bg-sky text-ink font-bold rounded-xl flex items-center gap-2 hover:bg-white transition-colors"
+                >
+                  {isSavingClinical ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Profile'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Emergency Contacts Display */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-2">
+                  <div className="w-1 h-3 bg-rose-400 rounded-full"></div>
+                  Emergency Contacts
+                </h3>
+                {emergencyContacts.length > 0 ? (
+                  <div className="space-y-3">
+                    {emergencyContacts.map((c, i) => (
+                      <div key={i} className="p-4 rounded-2xl bg-white/[0.02] border border-wire/5 flex justify-between items-center">
+                        <div>
+                          <p className="text-sm font-bold text-white">{c.name || 'Unnamed Contact'}</p>
+                          <p className="text-[10px] text-mist/60">{c.relationship || 'Emergency Contact'}</p>
+                        </div>
+                        <a href={`tel:${c.phone}`} className="text-xs font-mono font-bold text-sky bg-sky/10 px-3 py-1.5 rounded-lg border border-sky/10 hover:bg-sky/20 transition-all">
+                          {c.phone || 'No phone'}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-mist italic">No emergency contacts listed. Set contacts for critical safety.</p>
+                )}
+              </div>
+
+              {/* Insurance & Physician Display */}
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-sky flex items-center gap-2 mb-3">
+                    <div className="w-1 h-3 bg-sky rounded-full"></div>
+                    Medical Insurance Details
+                  </h3>
+                  {insuranceDetails?.provider ? (
+                    <div className="p-4 rounded-2xl bg-white/[0.02] border border-wire/5 space-y-2">
+                      <div className="flex justify-between text-xs pb-1 border-b border-wire/5">
+                        <span className="text-mist">Provider</span>
+                        <span className="text-white font-bold">{insuranceDetails.provider}</span>
+                      </div>
+                      <div className="flex justify-between text-xs pb-1 border-b border-wire/5">
+                        <span className="text-mist">Policy Number</span>
+                        <span className="text-white font-bold font-mono">{insuranceDetails.policyNumber}</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span className="text-mist">Expiry Date</span>
+                        <span className="text-white font-medium">{insuranceDetails.expiryDate || 'N/A'}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-mist italic">No medical insurance registered.</p>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2 mb-3">
+                    <div className="w-1 h-3 bg-amber-400 rounded-full"></div>
+                    Chronic Illness / Conditions
+                  </h3>
+                  {chronicConditions.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {chronicConditions.map((c, i) => (
+                        <div key={i} className="px-3 py-1.5 rounded-xl bg-white/5 border border-wire/10 text-xs text-white">
+                          <span className="font-bold">{c.condition}</span>
+                          {c.diagnosedYear && <span className="text-[10px] text-mist/60 ml-1">({c.diagnosedYear})</span>}
+                          <span className="ml-2 px-1.5 py-0.5 rounded text-[8px] bg-sky/10 text-sky uppercase font-black">{c.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-mist italic">No active chronic conditions reported.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Notifications & Theme */}
         <div className="grid sm:grid-cols-2 gap-4 md:gap-6">

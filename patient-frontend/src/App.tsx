@@ -18,6 +18,7 @@ const NfcPage = lazy(() => import('./pages/NfcPage').then(m => ({ default: m.Nfc
 const Medication2Page = lazy(() => import('./pages/Medication2Page').then(m => ({ default: m.Medication2Page })));
 const PrescriptionPreviewPage = lazy(() => import('./pages/PrescriptionPreviewPage').then(m => ({ default: m.PrescriptionPreviewPage })));
 const QrScanPage = lazy(() => import('./pages/QrScanPage').then(m => ({ default: m.QrScanPage })));
+const DoctorListPage = lazy(() => import('./pages/DoctorListPage').then(m => ({ default: m.DoctorListPage })));
 
 import { ClipboardList, CheckCircle2 } from 'lucide-react';
 import type { Prescription } from './types';
@@ -169,7 +170,7 @@ export function App() {
       }, 0) / activeMeds.length
     : 0;
 
-  const activeSection = currentSection === 'settings' ? previousSection : currentSection;
+  const activeSection = currentSection;
 
   return (
     <div className="patient-app-shell min-h-screen bg-ink flex overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
@@ -188,7 +189,7 @@ export function App() {
           className="patient-main-scroll flex-1 scroll-skin relative z-10 w-full queue-scroll"
         >
           <Suspense fallback={<LoadingFallback />}>
-            <div className={`w-full min-h-full transition-all duration-[580ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${currentSection === 'settings' ? 'scale-[0.93] opacity-60 rounded-[32px] overflow-hidden pointer-events-none' : 'scale-100 opacity-100 rounded-none'}`}>
+            <div className={`w-full min-h-full transition-all duration-[580ms] ease-[cubic-bezier(0.22,1,0.36,1)] scale-100 opacity-100 rounded-none`}>
               {activeSection === 'home' && (
                 <DashboardPage 
                   onNavigate={handleSectionChange} 
@@ -237,6 +238,7 @@ export function App() {
               {activeSection === 'messages' && <MessagesPage />}
               {activeSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
               {activeSection === 'qrscan' && <QrScanPage />}
+              {activeSection === 'doctor-list' && <DoctorListPage onBack={() => setCurrentSection(previousSection)} />}
               {activeSection === 'nfc' && <NfcPage />}
               {activeSection === 'prescriptionPreview' && (
                 <PrescriptionPreviewPage 
@@ -244,27 +246,17 @@ export function App() {
                   onBack={() => setCurrentSection(previousSection)} 
                 />
               )}
+              {activeSection === 'settings' && (
+                <SettingsPage 
+                  onNavigate={handleSectionChange} 
+                  data={data} 
+                  onRefresh={refresh}
+                />
+              )}
             </div>
-
 
           </Suspense>
         </main>
-
-        <AnimatePresence>
-          {currentSection === 'settings' && (
-            <motion.div 
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-0 z-[999] overflow-hidden flex flex-col bg-ink"
-            >
-               <Suspense fallback={<LoadingFallback />}>
-                 <SettingsPage onNavigate={handleSectionChange} data={data} />
-               </Suspense>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Mobile Bottom Navigation - Handled independently to prevent scroll lag */}
         <BottomNavWrapper 

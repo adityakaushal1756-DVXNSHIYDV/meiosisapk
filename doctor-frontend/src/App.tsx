@@ -20,6 +20,7 @@ import { CURRENT_DOCTOR, type DoctorProfile } from './config/doctorProfile';
 import { useOfflineSync } from './hooks/useOfflineSync';
 import { enqueueEMR } from './utils/offlineQueue';
 import { OfflineSyncBar } from './components/OfflineSyncBar';
+import { useDoctorLocationSync } from './hooks/useDoctorLocationSync';
 import { apiUrl, assetUrl, getAuthHeader, handleAuthError } from './lib/api';
 import {
   PATIENT_HIGHLIGHT_CHANNEL,
@@ -69,6 +70,7 @@ const DOCTOR_FOLLOWUP_GAP_KEY         = 'meiosis_doctor_followup_gap_v1';
 const DOCTOR_PRESCRIPTION_LAYOUT_MODE_KEY = 'meiosis_doctor_prescription_layout_mode_v1';
 const DOCTOR_AUTO_PRINT_KEY            = 'meiosis_doctor_auto_print_v1';
 const DOCTOR_DYNAMIC_EMR_EXPANSION_KEY = 'meiosis_doctor_dynamic_emr_expansion_v1';
+const DOCTOR_LIVE_LOCATION_SYNC_KEY    = 'meiosis_doctor_live_location_sync_v1';
 const TIMELINE_ZOOM_MIN = 0.8;
 const TIMELINE_ZOOM_MAX = 1.4;
 const TIMELINE_ZOOM_STEP = 0.05;
@@ -242,6 +244,13 @@ function DoctorWorkspace() {
   const { completedAppointments, refreshCompletedAppointments, isSyncing: isSyncingAnalytics } = useDoctorAnalytics();
 
   const [doctorProfile, setDoctorProfile] = useState<DoctorProfile>(CURRENT_DOCTOR);
+
+  const handleUpdateDoctorProfile = useCallback((updates: Partial<DoctorProfile>) => {
+    setDoctorProfile((prev) => ({
+      ...prev,
+      ...updates
+    }));
+  }, []);
 
   const fetchFullDoctorProfile = useCallback(async () => {
     try {
@@ -913,6 +922,22 @@ function DoctorWorkspace() {
     try { localStorage.setItem(DOCTOR_DYNAMIC_EMR_EXPANSION_KEY, String(v)); } catch {}
     syncPrefs({ dynamicEmrExpansion: v });
   }, []);
+
+  // ── Live Location Sync toggle (persisted in localStorage) ──────────────────
+  const [liveLocationSyncEnabled, setLiveLocationSyncEnabledState] = useState<boolean>(() => {
+    try { return localStorage.getItem(DOCTOR_LIVE_LOCATION_SYNC_KEY) === 'true'; } catch { return false; }
+  });
+
+  const setLiveLocationSyncEnabled = useCallback((enabled: boolean) => {
+    setLiveLocationSyncEnabledState(enabled);
+    try { localStorage.setItem(DOCTOR_LIVE_LOCATION_SYNC_KEY, String(enabled)); } catch {}
+  }, []);
+
+  // ── Automatic GPS location sync on login ─────────────────────────────────
+  // Silently captures the doctor's location and upserts it into doctor_locations.
+  // Browser will ask for GPS permission once; if denied, falls back to static address.
+  // When liveLocationSyncEnabled=true, also re-syncs on a 5-minute interval.
+  const { status: locationSyncStatus, distanceNote: locationNote, retry: retryLocationSync } = useDoctorLocationSync(liveLocationSyncEnabled);
 
   const handleAutoPrintEnabledChange = useCallback((enabled: boolean) => {
     setAutoPrintEnabled(enabled);
@@ -1944,6 +1969,8 @@ function DoctorWorkspace() {
                 onTimelineLayoutChange={setTimelineLayout}
                 currentTime={currentTime}
                 doctorName={doctorName}
+                doctorProfile={doctorProfile}
+                onUpdateDoctorProfile={handleUpdateDoctorProfile}
                 clinicStatus={clinicStatus}
                 notifications={notifications}
                 emrShareRequests={emrShareRequests}
@@ -2032,6 +2059,10 @@ function DoctorWorkspace() {
                 onAutoPrintEnabledChange={handleAutoPrintEnabledChange}
                 dynamicEmrExpansion={dynamicEmrExpansion}
                 onDynamicEmrExpansionChange={setDynamicEmrExpansion}
+                liveLocationSyncEnabled={liveLocationSyncEnabled}
+                onLiveLocationSyncChange={setLiveLocationSyncEnabled}
+                locationSyncStatus={locationSyncStatus}
+                locationSyncNote={locationNote}
               />
 
 

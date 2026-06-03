@@ -405,4 +405,148 @@ router.patch('/:id/preferences', asyncHandler(async (req, res) => {
   res.json(prefs);
 }));
 
+/* ─────────────────────────────────────────────────────────────
+   PATCH /api/patient/:id/profile
+   Updates patient profile details
+───────────────────────────────────────────────────────────── */
+router.patch('/:id/profile', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const patient = await prisma.patient.findFirst({
+    where: { OR: [{ id }, { meiosisId: id }, { universalCode: id }] }
+  });
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  const {
+    name, email, phone, bloodGroup, address, insurancePlan,
+    emergencyContacts, chronicConditions, insuranceDetails,
+    organDonor, primaryPhysician
+  } = req.body;
+
+  if (email && email.toLowerCase() !== patient.email.toLowerCase()) {
+    const existingPatient = await prisma.patient.findUnique({
+      where: { email: email.toLowerCase() }
+    });
+    if (existingPatient) {
+      return res.status(409).json({ error: 'Email address is already in use by another account.' });
+    }
+  }
+
+  const updatedPatient = await prisma.patient.update({
+    where: { id: patient.id },
+    data: {
+      name: name !== undefined ? name : patient.name,
+      email: email !== undefined ? email.toLowerCase() : patient.email,
+      phone: phone !== undefined ? phone : patient.phone,
+      bloodGroup: bloodGroup !== undefined ? bloodGroup : patient.bloodGroup,
+      address: address !== undefined ? address : patient.address,
+      insurancePlan: insurancePlan !== undefined ? insurancePlan : patient.insurancePlan,
+      emergencyContacts: emergencyContacts !== undefined ? emergencyContacts : patient.emergencyContacts,
+      chronicConditions: chronicConditions !== undefined ? chronicConditions : patient.chronicConditions,
+      insuranceDetails: insuranceDetails !== undefined ? insuranceDetails : patient.insuranceDetails,
+      organDonor: organDonor !== undefined ? organDonor : patient.organDonor,
+      primaryPhysician: primaryPhysician !== undefined ? primaryPhysician : patient.primaryPhysician,
+    }
+  });
+
+  // Sync with UserAccount
+  await prisma.userAccount.updateMany({
+    where: { patientId: patient.id },
+    data: {
+      name: updatedPatient.name,
+      email: updatedPatient.email
+    }
+  });
+
+  res.json(updatedPatient);
+}));
+
+/* ─────────────────────────────────────────────────────────────
+   PATCH /api/patient/:id/meiosis-id
+   Updates patient's meiosis ID. Checks for duplicates.
+───────────────────────────────────────────────────────────── */
+router.patch('/:id/meiosis-id', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { newMeiosisId } = req.body;
+
+  if (!newMeiosisId || typeof newMeiosisId !== 'string' || newMeiosisId.trim().length < 4) {
+    return res.status(400).json({ error: 'A valid Meiosis ID (at least 4 characters) is required.' });
+  }
+
+  const cleanId = newMeiosisId.trim();
+
+  const patient = await prisma.patient.findFirst({
+    where: { OR: [{ id }, { meiosisId: id }, { universalCode: id }] }
+  });
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  if (cleanId === patient.meiosisId) {
+    return res.json({ success: true, meiosisId: cleanId });
+  }
+
+  // Check unique in Patient table
+  const duplicatePatient = await prisma.patient.findUnique({
+    where: { meiosisId: cleanId }
+  });
+  if (duplicatePatient) {
+    return res.status(409).json({ error: 'This Meiosis ID is already in use by another user.' });
+  }
+
+  // Check unique in UserAccount table
+  const duplicateAccount = await prisma.userAccount.findUnique({
+    where: { meiosisId: cleanId }
+  });
+  if (duplicateAccount) {
+    return res.status(409).json({ error: 'This Meiosis ID is already in use by another user.' });
+  }
+
+  // Update in a transaction
+  await prisma.$transaction([
+    prisma.patient.update({
+      where: { id: patient.id },
+      data: { meiosisId: cleanId }
+    }),
+    prisma.userAccount.updateMany({
+      where: { patientId: patient.id },
+      data: { meiosisId: cleanId }
+    })
+  ]);
+
+  res.json({ success: true, meiosisId: cleanId });
+}));
+
+/* ─────────────────────────────────────────────────────────────
+   POST /api/patient/:id/change-password
+   Updates the patient's password
+───────────────────────────────────────────────────────────── */
+router.post('/:id/change-password', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current password and new password are required.' });
+  }
+
+  const patient = await prisma.patient.findFirst({
+    where: { OR: [{ id }, { meiosisId: id }, { universalCode: id }] }
+  });
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  const account = await prisma.userAccount.findUnique({
+    where: { patientId: patient.id }
+  });
+  if (!account) return res.status(404).json({ error: 'Associated user account not found.' });
+
+  if (account.password !== currentPassword) {
+    return res.status(400).json({ error: 'Incorrect current password.' });
+  }
+
+  await prisma.userAccount.update({
+    where: { id: account.id },
+    data: { password: newPassword }
+  });
+
+  res.json({ success: true, message: 'Password updated successfully.' });
+}));
+
 module.exports = router;
+

@@ -1,4 +1,4 @@
-import { LayoutGrid, Calendar, Pill, ClipboardList, Scan } from 'lucide-react';
+import { LayoutGrid, Calendar, Pill, ClipboardList, Scan, CalendarPlus, Plus, Upload } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Section } from './RadialMenu';
 
@@ -60,25 +60,56 @@ export function BottomNav({ currentSection, onSectionChange }: BottomNavProps) {
         </div>
       </div>
 
-      {/* Separated Scan Button */}
-      <button
-        onClick={() => onSectionChange('qrscan')}
-        className={`relative w-[72px] h-[72px] rounded-full shrink-0 flex flex-col items-center justify-center z-10 border transition-all duration-300 shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden active:scale-95 group ${
-          isScanActive 
-            ? 'bg-[#52ff9d] border-transparent shadow-[0_0_20px_rgba(82,255,157,0.4)]' 
-            : 'bg-[#050B14] border-white/10 hover:bg-white/5'
-        }`}
-      >
-        <div className={`relative z-10 flex flex-col items-center justify-center transition-all duration-300 ${isScanActive ? '' : 'opacity-50 group-hover:opacity-100'}`}>
-          <Scan 
-            className={`w-[20px] h-[20px] mx-auto transition-colors ${isScanActive ? 'text-[#050B14]' : 'text-white'}`} 
-            strokeWidth={isScanActive ? 2.5 : 2}
-          />
-          <span className={`text-[9px] font-bold tracking-wider mt-1 block transition-colors ${isScanActive ? 'text-[#050B14]' : 'text-white'}`}>
-            Scan
-          </span>
-        </div>
-      </button>
+      {/* Separated Dynamic Action Button */}
+      {(() => {
+        let CenterIcon = Scan;
+        let centerLabel = 'Scan';
+        let centerAction = () => onSectionChange('qrscan');
+        let isActive = isScanActive;
+
+        if (currentSection === 'appointments' || currentSection === 'doctor-list') {
+          CenterIcon = CalendarPlus;
+          centerLabel = 'Add';
+          centerAction = () => onSectionChange('doctor-list' as any);
+          isActive = currentSection === 'doctor-list'; // Add button in doctor-list stays active
+        } else if (currentSection === 'medication2' || currentSection === 'medicines') {
+          CenterIcon = Plus;
+          centerLabel = 'Add Med';
+          centerAction = () => { console.log('Add Med clicked (non-functional)') };
+          isActive = false;
+        } else if (currentSection === 'prescriptions3' || currentSection === 'prescriptions') {
+          CenterIcon = Upload;
+          centerLabel = 'Upload';
+          centerAction = () => { console.log('Upload clicked (non-functional)') };
+          isActive = false;
+        }
+
+        return (
+          <button
+            onClick={centerAction}
+            className={`relative w-[72px] h-[72px] rounded-full shrink-0 flex flex-col items-center justify-center z-10 border transition-all duration-300 shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden active:scale-95 group ${
+              isActive 
+                ? 'bg-[#52ff9d] border-transparent shadow-[0_0_20px_rgba(82,255,157,0.4)]' 
+                : 'bg-[#050B14] border-white/10 hover:bg-white/5'
+            }`}
+          >
+            <div className={`relative z-10 flex flex-col items-center justify-center transition-all duration-300 ${isActive ? '' : 'opacity-50 group-hover:opacity-100'}`}>
+              <div className="relative">
+                <CenterIcon 
+                  className={`w-[20px] h-[20px] mx-auto transition-colors ${isActive ? 'text-[#050B14]' : 'text-white'}`} 
+                  strokeWidth={isActive ? 2.5 : 2}
+                />
+                {(currentSection === 'medication2' || currentSection === 'medicines') && (
+                  <Pill className="w-[12px] h-[12px] absolute -bottom-1 -right-1 text-white opacity-80" strokeWidth={3} />
+                )}
+              </div>
+              <span className={`text-[9px] font-bold tracking-wider mt-1 block transition-colors ${isActive ? 'text-[#050B14]' : 'text-white'}`}>
+                {centerLabel}
+              </span>
+            </div>
+          </button>
+        );
+      })()}
     </div>
   );
 }

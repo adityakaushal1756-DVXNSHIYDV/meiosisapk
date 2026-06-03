@@ -161,10 +161,10 @@ export function PrescriptionPreviewPage({ prescription, onBack }: PrescriptionPr
           <div className="flex justify-start">
             <button 
               onClick={onBack} 
-              className="back-button-circular flex items-center justify-center w-12 h-12 rounded-full text-white bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] active:scale-95 transition-all shadow-md"
+              className="back-button-circular flex items-center justify-center w-10 h-10 rounded-full text-white bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] active:scale-95 transition-all shadow-md"
               aria-label="Go Back"
             >
-              <ChevronLeft size={30} />
+              <ChevronLeft size={24} />
             </button>
           </div>
           
