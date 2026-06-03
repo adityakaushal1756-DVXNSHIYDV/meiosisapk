@@ -1754,7 +1754,7 @@ body[data-doctor-theme]:not(.theme-light) .hover\:border-wire\/20:hover {
 
 @media (max-width: 1279px) {
   body {
-    /* removed padding-top: env(safe-area-inset-top) to fix gap */
+    padding-top: env(safe-area-inset-top);
   }
 }
 

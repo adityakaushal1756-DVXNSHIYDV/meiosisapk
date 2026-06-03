@@ -128,9 +128,13 @@ function DoctorCard({
   return (
     <motion.div
       className="doctor-card"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.045 }}
+      initial={{ opacity: 0, x: 30 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ 
+        duration: 0.3, 
+        ease: "easeOut",
+        delay: Math.min(index, 12) * 0.05
+      }}
     >
       {/* Avatar */}
       <div className="doctor-card-avatar">
@@ -295,26 +299,12 @@ function GeoBanner({
 
 export function DoctorListPage({ onBack }: DoctorListPageProps) {
   // ── Geolocation state ──────────────────────────────────────────────────────
-  // ── Geolocation state ──────────────────────────────────────────────────────
-  const [geoState, setGeoState] = useState<GeoState>(() => {
-    try {
-      const saved = localStorage.getItem('meiosis_geo_state_v1');
-      if (saved) return JSON.parse(saved);
-    } catch(e) {}
-    return {
-      lat     : null,
-      lng     : null,
-      status  : 'idle',
-      cityName: FALLBACK_COORDS.cityName,
-    };
+  const [geoState, setGeoState] = useState<GeoState>({
+    lat     : null,
+    lng     : null,
+    status  : 'idle',
+    cityName: FALLBACK_COORDS.cityName,
   });
-
-  // Save successful geoState to avoid requesting again
-  useEffect(() => {
-    if (geoState.status === 'granted' || geoState.status === 'fallback') {
-      localStorage.setItem('meiosis_geo_state_v1', JSON.stringify(geoState));
-    }
-  }, [geoState]);
 
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualCity, setManualCity]           = useState('');
@@ -365,21 +355,13 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
   }, []);
 
   // ── Geolocation ────────────────────────────────────────────────────────────
-  const watchIdRef = useRef<number | null>(null);
-
   const requestGeo = useCallback(() => {
     if (!navigator.geolocation) {
       setGeoState(s => ({ ...s, status: 'denied' }));
       return;
     }
     setGeoState(s => ({ ...s, status: 'requesting' }));
-    
-    // Clear any existing watch
-    if (watchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-    }
-
-    watchIdRef.current = navigator.geolocation.watchPosition(
+    navigator.geolocation.getCurrentPosition(
       pos => {
         setGeoState({
           lat     : pos.coords.latitude,
@@ -389,6 +371,7 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
         });
       },
       _err => {
+        // Permission denied or timeout → set denied so banner shows options
         setGeoState(s => ({ ...s, status: 'denied' }));
       },
       { timeout: GEO_TIMEOUT_MS, maximumAge: GEO_MAX_AGE_MS, enableHighAccuracy: true }
@@ -396,10 +379,6 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
   }, []);
 
   const useCityCenter = useCallback(() => {
-    if (watchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
-    }
     setGeoState({
       lat     : FALLBACK_COORDS.lat,
       lng     : FALLBACK_COORDS.lng,
@@ -410,24 +389,7 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
 
   /** Trigger geo on first load — non-blocking, banner handles UI */
   useEffect(() => {
-    // Check if permission is already granted or we need to prompt
-    if (navigator.permissions) {
-      navigator.permissions.query({ name: 'geolocation' }).then(res => {
-        if (res.state === 'granted') {
-          requestGeo(); // Automatically sync without banner
-        } else if (geoState.status === 'idle') {
-          requestGeo(); // Prompt user
-        }
-      });
-    } else {
-      if (geoState.status === 'idle') requestGeo();
-    }
-    
-    return () => {
-      if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-      }
-    };
+    requestGeo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -549,10 +511,24 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
   }, [filters]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
-  const hasTier1 = (results?.tier1?.length ?? 0) > 0;
-  const hasTier2 = (results?.tier2?.length ?? 0) > 0;
-  const hasTier3 = (results?.tier3?.length ?? 0) > 0;
-  const hasAny   = hasTier1 || hasTier2 || hasTier3;
+  const careTeamDoctors = useMemo(() => {
+    if (!results) return [];
+    return [
+      ...results.tier1.filter(d => d.isCareTeam),
+      ...results.tier2.filter(d => d.isCareTeam),
+      ...results.tier3.filter(d => d.isCareTeam),
+    ];
+  }, [results]);
+
+  const tier1Doctors = useMemo(() => results?.tier1.filter(d => !d.isCareTeam) || [], [results]);
+  const tier2Doctors = useMemo(() => results?.tier2.filter(d => !d.isCareTeam) || [], [results]);
+  const tier3Doctors = useMemo(() => results?.tier3.filter(d => !d.isCareTeam) || [], [results]);
+
+  const hasCareTeam = careTeamDoctors.length > 0;
+  const hasTier1 = tier1Doctors.length > 0;
+  const hasTier2 = tier2Doctors.length > 0;
+  const hasTier3 = tier3Doctors.length > 0;
+  const hasAny   = hasCareTeam || hasTier1 || hasTier2 || hasTier3;
 
   return (
     <div className="min-h-screen bg-ink flex flex-col pb-32 animate-fade-in">
@@ -680,7 +656,6 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
               className="space-y-3"
             >
               {[1, 2, 3, 4].map(i => (
@@ -724,12 +699,32 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
         {/* Results */}
         {!isLoading && !searchError && hasAny && (
           <div className="space-y-1">
+            {/* Care Team */}
+            {hasCareTeam && (
+              <div>
+                <div className="doctor-tier-header">
+                  <div className="flex-1">
+                    <span className="text-xs font-bold uppercase tracking-widest text-neon">
+                      My Care Team
+                    </span>
+                    <span className="text-white/25 text-[10px] ml-2">Priority</span>
+                  </div>
+                  <span className="doctor-tier-count">{careTeamDoctors.length}</span>
+                </div>
+                <div className="space-y-2.5 mb-5">
+                  {careTeamDoctors.map((doc, i) => (
+                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Tier 1 — Locality */}
             {hasTier1 && (
               <div>
-                <TierHeader tier={1} count={results!.tier1.length} />
+                <TierHeader tier={1} count={tier1Doctors.length} />
                 <div className="space-y-2.5 mb-5">
-                  {results!.tier1.map((doc, i) => (
+                  {tier1Doctors.map((doc, i) => (
                     <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
                   ))}
                 </div>
@@ -739,9 +734,9 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
             {/* Tier 2 — City-Wide */}
             {hasTier2 && (
               <div>
-                <TierHeader tier={2} count={results!.tier2.length} />
+                <TierHeader tier={2} count={tier2Doctors.length} />
                 <div className="space-y-2.5 mb-5">
-                  {results!.tier2.map((doc, i) => (
+                  {tier2Doctors.map((doc, i) => (
                     <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
                   ))}
                 </div>
@@ -751,9 +746,9 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
             {/* Tier 3 — Telehealth / Global */}
             {hasTier3 && (
               <div>
-                <TierHeader tier={3} count={results!.tier3.length} />
+                <TierHeader tier={3} count={tier3Doctors.length} />
                 <div className="space-y-2.5 mb-5">
-                  {results!.tier3.map((doc, i) => (
+                  {tier3Doctors.map((doc, i) => (
                     <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
                   ))}
                 </div>

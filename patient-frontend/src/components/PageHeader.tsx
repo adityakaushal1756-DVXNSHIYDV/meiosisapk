@@ -14,7 +14,7 @@ export function PageHeader({ title, description, actions, rowOnMobile, onTitleCl
       <div className={`space-y-1 ${rowOnMobile ? 'flex-1 min-w-0' : ''}`}>
         <h1 
           className={`text-3xl lg:text-4xl font-black text-white tracking-tighter uppercase leading-none ${
-            onTitleClick ? 'cursor-pointer hover:text-neon transition-colors flex items-center gap-2' : ''
+            onTitleClick ? 'cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-2' : ''
           }`}
           onClick={onTitleClick}
         >

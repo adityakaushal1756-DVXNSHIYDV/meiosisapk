@@ -95,7 +95,6 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
             </button>
           ))}
         </div>
-        </div>
 
         {/* List */}
         <div className="space-y-4">
