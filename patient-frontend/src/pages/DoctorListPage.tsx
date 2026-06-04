@@ -176,7 +176,7 @@ function DoctorCard({
 
         <div className="flex items-center gap-3 text-[11px] text-white/45 flex-wrap">
           {/* Hospital */}
-          {doctor.tier !== 4 && (
+          {(doctor.tier as number) !== 4 && (
             <span className="flex items-center gap-1">
               <Building2 className="w-3 h-3 flex-shrink-0" />
               <span className="truncate max-w-[120px]">{doctor.facilityName}</span>
@@ -209,7 +209,7 @@ function DoctorCard({
               Live location
             </span>
           )}
-          {doctor.locality && doctor.tier !== 4 && (
+          {doctor.locality && (doctor.tier as number) !== 4 && (
             <span className="flex items-center gap-1 text-[10px] text-white/25">
               <MapPin className="w-2.5 h-2.5" />
               {doctor.locality}
