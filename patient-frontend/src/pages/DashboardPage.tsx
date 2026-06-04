@@ -109,9 +109,8 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
       onTouchEnd={handleTouchEnd}
     >
       <PageHeader 
-        title={`Welcome, ${data.name.split(' ')[0]}`}
+        title={`Welcome, ${data.name.split(' ')[0].toUpperCase()}`}
         description="Your Health. Fully In Your Control."
-        onTitleClick={() => onNavigate('settings')}
       />
 
 
