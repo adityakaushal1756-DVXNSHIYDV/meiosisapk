@@ -101,7 +101,7 @@ export function useAuth() {
       setSession(currentSession);
       setIsLoading(false);
     } else {
-      // Give a 1.5s grace period before redirecting to login.
+      // Give a 200ms grace period before redirecting to login.
       // This prevents false-positive logouts on iOS PWA where storage reads
       // can be temporarily unavailable immediately after app resume.
       setIsLoading(true);
@@ -114,7 +114,7 @@ export function useAuth() {
         } else {
           window.location.href = getLoginUrl();
         }
-      }, 1200);
+      }, 200);
     }
 
     return () => {

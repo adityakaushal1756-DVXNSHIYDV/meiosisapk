@@ -19,9 +19,14 @@ let globalShowAlert = true; // Persists across component mounts
 export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSettings }: DashboardPageProps) {
   const [showAlert, setShowAlert] = useState(globalShowAlert);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [activeApptIndex, setActiveApptIndex] = useState(0);
   const now = useRef(new Date()).current;
   const carouselRef = useRef<HTMLDivElement>(null);
   
+  const apptCarouselRef = useRef<HTMLDivElement>(null);
+  const apptTouchStartX = useRef<number | null>(null);
+  const apptTouchEndX = useRef<number | null>(null);
+
   const today = startOfDay(now);
   const { pendingLabs, upcomingAppointments, activePrescriptions, newReportsCount } = useMemo(() => {
     
@@ -99,6 +104,38 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
     if (touchStartX.current === null || touchEndX.current === null) return;
     touchStartX.current = null;
     touchEndX.current = null;
+  };
+
+  const handleApptScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+    const index = Math.round(container.scrollLeft / container.offsetWidth);
+    setActiveApptIndex(index);
+  };
+
+  const handleApptTouchStart = (e: React.TouchEvent) => {
+    apptTouchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleApptTouchMove = (e: React.TouchEvent) => {
+    apptTouchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleApptTouchEnd = () => {
+    if (apptTouchStartX.current === null || apptTouchEndX.current === null) return;
+    const diff = apptTouchStartX.current - apptTouchEndX.current;
+    
+    if (diff > 40 && apptCarouselRef.current) {
+      const container = apptCarouselRef.current;
+      const isAtEnd = Math.ceil(container.scrollLeft + container.clientWidth) >= container.scrollWidth - 20;
+      if (isAtEnd) {
+        setTimeout(() => {
+          container.scrollTo({ left: 0, behavior: 'smooth' });
+        }, 100);
+      }
+    }
+    
+    apptTouchStartX.current = null;
+    apptTouchEndX.current = null;
   };
 
   return (
@@ -203,20 +240,73 @@ export function DashboardPage({ onNavigate, data, onSelectPrescription, fromSett
           {/* Main Two Columns */}
           <div className="grid lg:grid-cols-2 gap-6 sm:gap-8">
             
-            {/* Upcoming Appointment */}
-            <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]" onClick={() => onNavigate('appointments')}>
-              <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity duration-300 group-hover:scale-110">
-                <Calendar className="w-24 h-24 text-neon" />
-              </div>
-              <h2 className="section-title mb-6 flex items-center gap-2 relative z-10">
-                <Calendar className="w-5 h-5 text-neon" /> Upcoming Appointment
-              </h2>
-              
-              <div className="flex flex-col items-center justify-center flex-1 py-10 relative z-10 text-center">
-                <Calendar className="w-12 h-12 text-mist mb-4 opacity-30 animate-pulse" />
-                <p className="text-white font-medium mb-1">No Upcoming Appointments</p>
-                <p className="text-mist text-sm">Your schedule is completely clear.</p>
-              </div>
+            {/* Upcoming Appointments */}
+            <div className="flex flex-col gap-0 min-w-0">
+              {upcomingAppointments.length > 0 ? (
+                <>
+                  <div 
+                    ref={apptCarouselRef}
+                    onScroll={handleApptScroll}
+                    onTouchStart={handleApptTouchStart}
+                    onTouchMove={handleApptTouchMove}
+                    onTouchEnd={handleApptTouchEnd}
+                    className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent h-full"
+                  >
+                  {upcomingAppointments.map((appt, idx) => (
+                    <div key={appt.id} className="snap-start shrink-0 w-full glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]" onClick={() => onNavigate('appointments')}>
+                      <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity duration-300 group-hover:scale-110">
+                        <Calendar className="w-24 h-24 text-neon" />
+                      </div>
+                      <h2 className="section-title mb-6 flex items-center gap-2 relative z-10">
+                        <Calendar className="w-5 h-5 text-neon" /> Upcoming Appointment
+                      </h2>
+                      
+                      <div className="flex flex-col justify-center flex-1 relative z-10">
+                        <p className="text-xl font-bold text-white mb-1">
+                          {new Date(appt.scheduledDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
+                        </p>
+                        <p className="text-neon font-medium mb-6">
+                          {new Date(appt.scheduledDate).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        <div className="w-full mb-6">
+                          <div className="px-5 py-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm shadow-sm flex flex-col gap-0.5 max-w-[200px]">
+                            <p className="text-white font-semibold text-[15px]">{appt.doctor?.name || 'Consultation'}</p>
+                            <p className="text-neon/80 text-xs font-medium uppercase tracking-wide">{appt.doctor?.specialty || 'General Medicine'}</p>
+                          </div>
+                        </div>
+                        <div className="mt-auto flex gap-3">
+                          <button className="action-btn !py-2 !px-4 !bg-[#00FF87] !text-black hover:!bg-[#00FF87]/90 border-none shadow-[0_4px_14px_rgba(0,255,135,0.2)]">View Details</button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  </div>
+                  {upcomingAppointments.length > 1 && (
+                    <div className="flex justify-center gap-1.5 mt-2 mb-2">
+                      {upcomingAppointments.map((_, idx) => (
+                        <div 
+                          key={idx} 
+                          className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === activeApptIndex ? 'bg-[#00FF87]' : 'bg-white/20'}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="glass-card p-5 flex flex-col relative overflow-hidden group border border-wire/5 hover:border-wire/20 cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.01] h-full" onClick={() => onNavigate('appointments')}>
+                  <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10 group-hover:opacity-20 transition-opacity duration-300 group-hover:scale-110">
+                    <Calendar className="w-24 h-24 text-neon" />
+                  </div>
+                  <h2 className="section-title mb-6 flex items-center gap-2 relative z-10">
+                    <Calendar className="w-5 h-5 text-neon" /> Upcoming Appointment
+                  </h2>
+                  <div className="flex flex-col items-center justify-center flex-1 py-10 relative z-10 text-center">
+                    <Calendar className="w-12 h-12 text-mist mb-4 opacity-30 animate-pulse" />
+                    <p className="text-white font-medium mb-1">No Upcoming Appointments</p>
+                    <p className="text-mist text-sm">Your schedule is completely clear.</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Latest Prescription */}

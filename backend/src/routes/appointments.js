@@ -88,6 +88,30 @@ router.get('/', asyncHandler(async (req, res) => {
     where.scheduledDate = { gte: new Date() };
   }
 
+  const now = new Date();
+  const expiredAppointments = await prisma.appointment.findMany({
+    where: {
+      status: 'CONFIRMED',
+      ...(patientId ? { patientId } : {}),
+      ...(doctorId ? { doctorId } : {}),
+      appointmentSlot: {
+        OR: [
+          { status: 'EXPIRED' },
+          { calledAt: { lte: now } },
+          { endAt: { lte: now } }
+        ]
+      }
+    },
+    select: { id: true }
+  });
+
+  if (expiredAppointments.length > 0) {
+    await prisma.appointment.updateMany({
+      where: { id: { in: expiredAppointments.map(a => a.id) } },
+      data: { status: 'COMPLETED' }
+    });
+  }
+
   const appointments = await prisma.appointment.findMany({
     where,
     include: getAppointmentInclude(),
@@ -113,7 +137,7 @@ router.get('/:appointmentId', asyncHandler(async (req, res) => {
 }));
 
 router.post('/', asyncHandler(async (req, res) => {
-  const {
+  let {
     patientId,
     doctorId,
     appointmentSlotId,
@@ -127,6 +151,15 @@ router.post('/', asyncHandler(async (req, res) => {
   if (!patientId || !doctorId || !appointmentSlotId) {
     return res.status(400).json({ error: 'patientId, doctorId, and appointmentSlotId are required.' });
   }
+
+  const actualPatient = await prisma.patient.findFirst({
+    where: { OR: [{ id: patientId }, { meiosisId: patientId }, { universalCode: patientId }] }
+  });
+
+  if (!actualPatient) {
+    return res.status(404).json({ error: 'Patient not found.' });
+  }
+  patientId = actualPatient.id;
 
   const isDemoSlot = appointmentSlotId.startsWith('demo-');
   let slot = null;
@@ -162,64 +195,89 @@ router.post('/', asyncHandler(async (req, res) => {
     };
   }
 
-  const appointment = await prisma.$transaction(async (tx) => {
-    const payment = await tx.payment.create({
-      data: {
-        patientId,
-        amount: slot.doctor.consultFee + DEFAULT_PLATFORM_FEE,
-        gateway: paymentMethod || 'Mock Payment',
-        status: PaymentStatus.MOCK_CONFIRMED
-      }
-    });
+  let appointment;
+  try {
+    appointment = await prisma.$transaction(async (tx) => {
+      if (!isDemoSlot) {
+        // Atomically check and update the slot to prevent race conditions (double bookings)
+        const updatedSlot = await tx.appointmentSlot.updateMany({
+          where: { 
+            id: appointmentSlotId,
+            available: true,
+            status: SlotStatus.AVAILABLE
+          },
+          data: {
+            available: false,
+            status: SlotStatus.BOOKED
+          }
+        });
 
-    const created = await tx.appointment.create({
-      data: {
-        patientId,
-        doctorId,
-        appointmentSlotId: isDemoSlot ? null : appointmentSlotId,
-        paymentId: payment.id,
-        title: title || 'Consultation',
-        purpose: purpose || null,
-        doctorFee: slot.doctor.consultFee,
-        slotStartTime: slot.startAt,
-        scheduledDate: slot.startAt,
-        status: AppointmentStatus.CONFIRMED,
-        mode: normalizeMode(mode || slot.mode),
-        notes: notes || null,
-        paymentMethod: paymentMethod || 'Mock Payment',
-        paymentStatus: PaymentStatus.MOCK_CONFIRMED,
-        paymentReference: `PAY-MOCK-${Date.now()}`,
-        platformFee: DEFAULT_PLATFORM_FEE,
-        refundStatus: RefundStatus.NONE
+        if (updatedSlot.count === 0) {
+          throw new Error('SLOT_ALREADY_BOOKED');
+        }
       }
-    });
 
-    if (!isDemoSlot) {
-      await tx.appointmentSlot.update({
-        where: { id: appointmentSlotId },
+      const payment = await tx.payment.create({
         data: {
-          available: false,
-          status: SlotStatus.BOOKED
+          patientId,
+          amount: slot.doctor.consultFee + DEFAULT_PLATFORM_FEE,
+          gateway: paymentMethod || 'Mock Payment',
+          status: PaymentStatus.MOCK_CONFIRMED
         }
       });
 
-      await tx.appointmentQueue.create({
+      let finalStartAt = slot.startAt;
+      let finalEndAt = slot.endAt;
+      const now = new Date();
+      if (finalStartAt < now) {
+        // Auto-heal the past slot to be in the near future so it shows up in "Upcoming"
+        finalStartAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
+        finalEndAt = new Date(finalStartAt.getTime() + (slot.slotDuration || 30) * 60 * 1000);
+        
+        if (!isDemoSlot) {
+          await tx.appointmentSlot.updateMany({
+            where: { id: appointmentSlotId },
+            data: {
+              startAt: finalStartAt,
+              endAt: finalEndAt
+            }
+          });
+        }
+      }
+
+      const created = await tx.appointment.create({
         data: {
-          appointmentId: created.id,
-          doctorSlotId: appointmentSlotId,
-          appointmentTime: slot.startAt,
-          status: QueueStatus.WAITING
+          patientId,
+          doctorId,
+          appointmentSlotId: isDemoSlot ? null : appointmentSlotId,
+          paymentId: payment.id,
+          title: title || 'Consultation',
+          purpose: purpose || null,
+          doctorFee: slot.doctor.consultFee,
+          slotStartTime: finalStartAt,
+          scheduledDate: finalStartAt,
+          status: AppointmentStatus.CONFIRMED,
+          mode: normalizeMode(mode || slot.mode),
+          notes: notes || null,
+          paymentMethod: paymentMethod || 'Mock Payment',
+          paymentStatus: PaymentStatus.MOCK_CONFIRMED,
+          paymentReference: `PAY-MOCK-${Date.now()}`,
+          platformFee: DEFAULT_PLATFORM_FEE,
+          refundStatus: RefundStatus.NONE
         }
       });
 
-      await recalculateQueueNumbers(tx, appointmentSlotId);
+      return tx.appointment.findUnique({
+        where: { id: created.id },
+        include: getAppointmentInclude()
+      });
+    });
+  } catch (error) {
+    if (error.message === 'SLOT_ALREADY_BOOKED') {
+      return res.status(409).json({ error: 'Selected appointment slot is no longer available.' });
     }
-
-    return tx.appointment.findUnique({
-      where: { id: created.id },
-      include: getAppointmentInclude()
-    });
-  });
+    throw error;
+  }
 
   // Ensure a message thread exists between patient and doctor
   prisma.messageThread.findFirst({ where: { doctorId, patientId } })

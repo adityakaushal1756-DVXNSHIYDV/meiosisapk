@@ -190,6 +190,106 @@ router.get('/preview/:doctorId', asyncHandler(async (req, res) => {
   });
 }));
 
+// ── Patient-Facing Public Slot Availability ───────────────────────────────────
+
+/**
+ * GET /slots/public/:doctorId
+ * Patient-facing endpoint — returns AVAILABLE slots for a doctor.
+ * Any authenticated user (patient or doctor) can call this.
+ *
+ * Query params:
+ *   date  — optional "YYYY-MM-DD" (IST). If omitted, returns all upcoming available slots.
+ *   days  — optional number of lookahead days to return (default: config.lookaheadDays or 30)
+ *
+ * Response shape:
+ *   {
+ *     doctorId,
+ *     date?,          // echoed back if ?date was provided
+ *     slots: [
+ *       { id, startAt, endAt, slotDuration, slotKey, status }
+ *     ],
+ *     totalAvailable,
+ *     hasSlots,
+ *     hasConfig       // false → doctor hasn't configured schedule yet
+ *   }
+ */
+router.get('/public/:doctorId', asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const { date }     = req.query;
+  const IST_OFFSET_MIN = 330; // UTC+5:30
+
+  // Verify doctor exists
+  const doctor = await prisma.doctor.findUnique({
+    where:  { id: doctorId },
+    select: { id: true, consultFee: true, name: true, specialty: true },
+  });
+  if (!doctor) return res.status(404).json({ error: 'Doctor not found.' });
+
+  // Load config to know lookahead window
+  const config = await getConfig(prisma, doctorId);
+
+  // Auto-expire any AVAILABLE slots whose startAt has already passed
+  const now = new Date();
+  await prisma.appointmentSlot.updateMany({
+    where: {
+      doctorId,
+      status:  SlotStatus.AVAILABLE,
+      startAt: { lte: now },
+    },
+    data: { status: SlotStatus.EXPIRED, available: false },
+  }).catch(() => {}); // Non-fatal
+
+  // Build time range to query
+  let rangeStart, rangeEnd;
+
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    // Specific day requested — convert IST midnight to UTC
+    const [y, m, d] = date.split('-').map(Number);
+    const istMidnight = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0));
+    rangeStart = new Date(istMidnight.getTime() - IST_OFFSET_MIN * 60 * 1000);
+    rangeEnd   = new Date(rangeStart.getTime() + 24 * 60 * 60 * 1000);
+  } else {
+    // Return all upcoming available slots within the lookahead window
+    rangeStart = now;
+    const lookahead = (config?.lookaheadDays || 30) + 2;
+    rangeEnd = new Date(now.getTime() + lookahead * 24 * 60 * 60 * 1000);
+  }
+
+  // Auto-advance if today is exhausted (same as the doctor-side endpoint)
+  try {
+    await autoAdvanceIfTodayExhausted(prisma, doctorId);
+  } catch (_) {}
+
+  // Fetch only AVAILABLE slots
+  const slots = await prisma.appointmentSlot.findMany({
+    where: {
+      doctorId,
+      status:  SlotStatus.AVAILABLE,
+      startAt: { gte: rangeStart, lt: rangeEnd },
+    },
+    orderBy: { startAt: 'asc' },
+    select: {
+      id:           true,
+      startAt:      true,
+      endAt:        true,
+      slotDuration: true,
+      slotKey:      true,
+      status:       true,
+    },
+  });
+
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    doctorId,
+    date:           date || null,
+    slots,
+    totalAvailable: slots.length,
+    hasSlots:       slots.length > 0,
+    hasConfig:      !!config && config.isActive !== false,
+    consultFee:     doctor.consultFee,
+  });
+}));
+
 // ── Slot Listing ──────────────────────────────────────────────────────────────
 
 /**
@@ -253,6 +353,7 @@ router.get('/:doctorId', asyncHandler(async (req, res) => {
     orderBy: { createdAt: 'desc' },
   });
 
+  res.set('Cache-Control', 'no-store');
   res.json({
     slots,
     lastGeneration: lastLog,

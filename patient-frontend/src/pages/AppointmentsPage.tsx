@@ -111,10 +111,12 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 relative z-10">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-3 mb-2">
-                        <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wider border ${getStatusColor(apt.status)}`}>
-                          {getStatusIcon(apt.status)}
-                          {apt.status}
-                        </span>
+                        {apt.status !== 'CONFIRMED' && (
+                          <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wider border ${getStatusColor(apt.status)}`}>
+                            {getStatusIcon(apt.status)}
+                            {apt.status}
+                          </span>
+                        )}
                         <span className="flex items-center gap-1.5 text-mist text-xs font-medium bg-white/5 px-3 py-1 rounded-full border border-white/5">
                           {apt.mode === 'TELECONSULT' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
                           {apt.mode === 'TELECONSULT' ? 'Video Consult' : 'In-Person'}

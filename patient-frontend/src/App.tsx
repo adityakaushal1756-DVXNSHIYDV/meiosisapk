@@ -36,11 +36,15 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   const { session, isLoading: authLoading } = useAuth();
-  const { data, isLoading: dataLoading, error, refresh } = usePatientProfile(session?.patientId);
+  
+  // Fallback for older sessions that didn't explicitly store patientId
+  const patientIdentifier = session?.patientId || (session as any)?.meiosisId || (session as any)?.userId || (session as any)?.id;
+  const { data, isLoading: dataLoading, error, refresh } = usePatientProfile(patientIdentifier);
 
   const sectionScrollPositions = useRef<Record<string, number>>({});
 
-  // Syncing logic
+  // Only block the whole UI if we have NO session or NO data whatsoever.
+  // Background refetches (when data is stale) should not show a spinner.
   const isSyncing = authLoading || (session && dataLoading && !data);
 
   const handleSectionChange = (section: Section) => {
@@ -70,11 +74,11 @@ export function App() {
   const [timelineEngine, setTimelineEngine] = useState(localStorage.getItem('meiosis_timeline_v2') || 'modern');
 
   useEffect(() => {
-    if (!session?.patientId) return;
+    if (!patientIdentifier) return;
 
     const syncPreferences = async () => {
       try {
-        const response = await fetch(apiUrl(`patient/${session.patientId}/preferences`), {
+        const response = await fetch(apiUrl(`patient/${patientIdentifier}/preferences`), {
           headers: { ...getAuthHeader() }
         });
         if (response.ok) {
@@ -97,8 +101,11 @@ export function App() {
       }
     };
 
-    syncPreferences();
-  }, [session?.patientId]);
+    // Defer preferences sync by 300ms so it never delays the first render.
+    // The app is already visible by the time this fires.
+    const timer = setTimeout(() => { syncPreferences(); }, 300);
+    return () => clearTimeout(timer);
+  }, [patientIdentifier]);
 
   useEffect(() => {
     const fonts: Record<string, string> = {
@@ -209,7 +216,7 @@ export function App() {
                 <DashboardPage 
                   onNavigate={handleSectionChange} 
                   data={data} 
-                  patientId={session.patientId} 
+                  patientId={patientIdentifier} 
                   onSelectPrescription={(rx) => {
                     setSelectedPrescription(rx);
                     handleSectionChange('prescriptionPreview');
@@ -251,7 +258,7 @@ export function App() {
               )}
               {activeSection === 'network' && <NetworkPage />}
               {activeSection === 'messages' && <MessagesPage />}
-              {activeSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
+              {activeSection === 'myqr' && <MyQrPage data={data} patientId={patientIdentifier} />}
               {activeSection === 'qrscan' && <QrScanPage />}
               {activeSection === 'doctor-list' && (
                 <DoctorListPage 
@@ -266,6 +273,8 @@ export function App() {
                 <DoctorSlotPage 
                   onBack={handleBack} 
                   doctorId={selectedDoctorId} 
+                  onRefresh={refresh}
+                  onNavigate={handleSectionChange}
                 />
               )}
               {activeSection === 'nfc' && <NfcPage />}

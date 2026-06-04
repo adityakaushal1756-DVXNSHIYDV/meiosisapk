@@ -164,6 +164,31 @@ router.get('/profile', asyncHandler(async (req, res) => {
 
 
 async function loadPatientWithRecords(id) {
+  const now = new Date();
+  
+  // Lazily mark appointments as COMPLETED if the slot's calledAt or endAt is in the past, or if the slot is explicitly EXPIRED
+  const expiredAppointments = await prisma.appointment.findMany({
+    where: {
+      status: 'CONFIRMED',
+      patient: { OR: [{ id: String(id) }, { meiosisId: String(id) }, { universalCode: String(id) }] },
+      appointmentSlot: {
+        OR: [
+          { status: 'EXPIRED' },
+          { calledAt: { lte: now } },
+          { endAt: { lte: now } }
+        ]
+      }
+    },
+    select: { id: true }
+  });
+
+  if (expiredAppointments.length > 0) {
+    await prisma.appointment.updateMany({
+      where: { id: { in: expiredAppointments.map(a => a.id) } },
+      data: { status: 'COMPLETED' }
+    });
+  }
+
   return prisma.patient.findFirst({
     where: { OR: [{ id: String(id) }, { meiosisId: String(id) }, { universalCode: String(id) }] },
     include: {

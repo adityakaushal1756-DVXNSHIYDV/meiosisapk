@@ -2843,3 +2843,87 @@ a:focus-visible {
 .animate-fade-in {
   animation: fade-in 0.38s cubic-bezier(0.22,1,0.36,1) both;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   DOCTOR SLOT PAGE — Slot Pills & UI
+   ═══════════════════════════════════════════════════════════ */
+
+.slot-pill {
+  display        : inline-flex;
+  flex-direction : column;
+  align-items    : center;
+  justify-content: center;
+  flex           : 1 1 calc(33.333% - 8px);
+  min-width      : 100px;
+  height         : 46px;
+  border-radius  : 16px;
+  padding        : 0 12px;
+  outline        : none;
+  user-select    : none;
+  -webkit-user-select: none;
+}
+
+/* Available — glassy and premium */
+.slot-pill-available {
+  background   : rgba(255, 255, 255, 0.03);
+  border       : 1px solid rgba(255, 255, 255, 0.06);
+  cursor       : pointer;
+}
+.slot-pill-available:hover {
+  background   : rgba(255, 255, 255, 0.06);
+  border-color : rgba(255, 255, 255, 0.12);
+  transform    : translateY(-1px);
+  box-shadow   : 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.slot-pill-available:active {
+  transform: scale(0.96);
+}
+
+/* Selected (active available slot) */
+.slot-pill-selected {
+  background   : var(--doctor-accent, #52ff9d) !important;
+  border       : 1.5px solid var(--doctor-accent, #52ff9d) !important;
+  cursor       : pointer;
+  box-shadow   : 0 0 20px rgba(82, 255, 157, 0.35), 0 4px 12px rgba(0,0,0,0.3);
+}
+
+/* Booked — greyed out */
+.slot-pill-booked {
+  background   : rgba(255, 255, 255, 0.03);
+  border       : 1.5px solid rgba(255, 255, 255, 0.08);
+  cursor       : not-allowed;
+  opacity      : 0.5;
+}
+
+/* Expired — soft red */
+.slot-pill-expired {
+  background   : rgba(248, 113, 113, 0.06);
+  border       : 1.5px solid rgba(248, 113, 113, 0.25);
+  cursor       : not-allowed;
+  opacity      : 0.65;
+}
+
+/* Payment mode pill buttons */
+.pay-mode-btn {
+  display        : inline-flex;
+  align-items    : center;
+  gap            : 5px;
+  padding        : 6px 12px;
+  border-radius  : 99px;
+  font-size      : 12px;
+  font-weight    : 500;
+  border         : 1px solid rgba(255, 255, 255, 0.09);
+  background     : rgba(255, 255, 255, 0.04);
+  color          : rgba(255, 255, 255, 0.45);
+  cursor         : pointer;
+  transition     : all 180ms ease;
+}
+.pay-mode-btn:hover {
+  background : rgba(255, 255, 255, 0.08);
+  color      : rgba(255, 255, 255, 0.7);
+}
+.pay-mode-btn.pay-mode-active {
+  background   : rgba(82, 255, 157, 0.1);
+  border-color : rgba(82, 255, 157, 0.3);
+  color        : var(--doctor-accent, #52ff9d);
+}
