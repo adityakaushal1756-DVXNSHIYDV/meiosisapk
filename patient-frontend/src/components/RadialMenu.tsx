@@ -31,7 +31,8 @@ export type Section =
   | 'qrscan'
   | 'prescriptionPreview'
   | 'settings'
-  | 'doctor-list';
+  | 'doctor-list'
+  | 'doctorSlot';
 
 interface RadialMenuProps {
   currentSection: Section;

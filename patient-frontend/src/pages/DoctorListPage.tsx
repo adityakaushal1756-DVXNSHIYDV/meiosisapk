@@ -61,6 +61,7 @@ interface SearchResult {
   tier1      : DoctorResult[];
   tier2      : DoctorResult[];
   tier3      : DoctorResult[];
+  unmapped   : DoctorResult[];
   totalCount : number;
   meta?      : object;
 }
@@ -74,6 +75,7 @@ interface GeoState {
 
 interface DoctorListPageProps {
   onBack: () => void;
+  onSelectDoctor?: (doctorId: string) => void;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -108,26 +110,30 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-/** Individual doctor card */
 function DoctorCard({
   doctor,
   index,
+  onClick,
 }: {
   doctor: DoctorResult;
   index : number;
+  onClick?: () => void;
 }) {
   const activeDayLabels = useMemo(() => {
     if (!doctor.activeDays || doctor.activeDays.length === 0) return null;
     return doctor.activeDays.map(d => DAY_NAMES[d] || '').filter(Boolean).join(', ');
   }, [doctor.activeDays]);
 
-  const distanceLabel = doctor.distanceKm < 1
-    ? `${Math.round(doctor.distanceKm * 1000)} m`
-    : `${doctor.distanceKm.toFixed(1)} km`;
+  const distanceLabel = doctor.distanceKm >= 999999 
+    ? null
+    : doctor.distanceKm < 1
+      ? `${Math.round(doctor.distanceKm * 1000)} m`
+      : `${doctor.distanceKm.toFixed(1)} km`;
 
   return (
     <motion.div
-      className="doctor-card"
+      className={`doctor-card ${onClick ? 'cursor-pointer hover:bg-white/5 active:scale-[0.98] transition-all' : ''}`}
+      onClick={onClick}
       initial={{ opacity: 0, x: 30 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ 
@@ -158,20 +164,24 @@ function DoctorCard({
             )}
           </h3>
           {/* Distance badge */}
-          <span className="doctor-distance-badge flex-shrink-0">
-            <Navigation2 className="w-2.5 h-2.5 fill-current" />
-            {distanceLabel}
-          </span>
+          {distanceLabel && (
+            <span className="doctor-distance-badge flex-shrink-0">
+              <Navigation2 className="w-2.5 h-2.5 fill-current" />
+              {distanceLabel}
+            </span>
+          )}
         </div>
 
         <p className="text-neon text-xs font-medium mb-1.5">{doctor.specialty}</p>
 
         <div className="flex items-center gap-3 text-[11px] text-white/45 flex-wrap">
           {/* Hospital */}
-          <span className="flex items-center gap-1">
-            <Building2 className="w-3 h-3 flex-shrink-0" />
-            <span className="truncate max-w-[120px]">{doctor.facilityName}</span>
-          </span>
+          {doctor.tier !== 4 && (
+            <span className="flex items-center gap-1">
+              <Building2 className="w-3 h-3 flex-shrink-0" />
+              <span className="truncate max-w-[120px]">{doctor.facilityName}</span>
+            </span>
+          )}
 
           {/* Rating */}
           <span className="flex items-center gap-0.5">
@@ -199,7 +209,7 @@ function DoctorCard({
               Live location
             </span>
           )}
-          {doctor.locality && (
+          {doctor.locality && doctor.tier !== 4 && (
             <span className="flex items-center gap-1 text-[10px] text-white/25">
               <MapPin className="w-2.5 h-2.5" />
               {doctor.locality}
@@ -297,7 +307,7 @@ function GeoBanner({
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
-export function DoctorListPage({ onBack }: DoctorListPageProps) {
+export function DoctorListPage({ onBack, onSelectDoctor }: DoctorListPageProps) {
   // ── Geolocation state ──────────────────────────────────────────────────────
   const [geoState, setGeoState] = useState<GeoState>({
     lat     : null,
@@ -323,7 +333,6 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
   const DEFAULT_FILTERS: FilterState = {
     radius    : 'city',
     hubs      : [],
-    mode      : 'ALL',
     specialties: [],
   };
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
@@ -412,7 +421,7 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
       lng   : lng.toString(),
       radius: f.radius,
     });
-    if (f.specialties.length === 1) params.set('specialty', f.specialties[0]);
+    if (f.specialties.length > 0) params.set('specialties', f.specialties.join(','));
     if (f.hubs.length > 0)          params.set('hubs', f.hubs.join(','));
     if (q)                          params.set('q', q);
 
@@ -461,13 +470,10 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
   // ── Client-side preview count (updates as user adjusts filters) ───────────
   const previewCount = useMemo(() => {
     if (!results) return 0;
-    const all = [...results.tier1, ...results.tier2, ...results.tier3];
+    const all = [...results.tier1, ...results.tier2, ...results.tier3, ...(results.unmapped || [])];
 
     return all.filter(doc => {
-      // Mode filter (client-side only for TELECONSULT — approximated by tier)
-      if (filters.mode === 'TELECONSULT' && doc.tier !== 3) {
-        // Allow teleconsult across all tiers — just a preview approximation
-      }
+      // Mode filter removed
 
       // Hub filter
       if (filters.hubs.length > 0 && !filters.hubs.includes(doc.facilityName)) {
@@ -505,7 +511,6 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
     let n = 0;
     if (filters.radius !== 'city')       n++;
     if (filters.hubs.length > 0)         n += filters.hubs.length;
-    if (filters.mode !== 'ALL')           n++;
     if (filters.specialties.length > 0)  n += filters.specialties.length;
     return n;
   }, [filters]);
@@ -517,18 +522,21 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
       ...results.tier1.filter(d => d.isCareTeam),
       ...results.tier2.filter(d => d.isCareTeam),
       ...results.tier3.filter(d => d.isCareTeam),
+      ...(results.unmapped || []).filter(d => d.isCareTeam),
     ];
   }, [results]);
 
   const tier1Doctors = useMemo(() => results?.tier1.filter(d => !d.isCareTeam) || [], [results]);
   const tier2Doctors = useMemo(() => results?.tier2.filter(d => !d.isCareTeam) || [], [results]);
   const tier3Doctors = useMemo(() => results?.tier3.filter(d => !d.isCareTeam) || [], [results]);
+  const unmappedDoctors = useMemo(() => (results?.unmapped || []).filter(d => !d.isCareTeam), [results]);
 
   const hasCareTeam = careTeamDoctors.length > 0;
   const hasTier1 = tier1Doctors.length > 0;
   const hasTier2 = tier2Doctors.length > 0;
   const hasTier3 = tier3Doctors.length > 0;
-  const hasAny   = hasCareTeam || hasTier1 || hasTier2 || hasTier3;
+  const hasUnmapped = unmappedDoctors.length > 0;
+  const hasAny   = hasCareTeam || hasTier1 || hasTier2 || hasTier3 || hasUnmapped;
 
   return (
     <div className="min-h-screen bg-ink flex flex-col pb-32 animate-fade-in">
@@ -713,7 +721,7 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
                 </div>
                 <div className="space-y-2.5 mb-5">
                   {careTeamDoctors.map((doc, i) => (
-                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
+                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} onClick={() => onSelectDoctor?.(doc.doctorId)} />
                   ))}
                 </div>
               </div>
@@ -725,7 +733,7 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
                 <TierHeader tier={1} count={tier1Doctors.length} />
                 <div className="space-y-2.5 mb-5">
                   {tier1Doctors.map((doc, i) => (
-                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
+                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} onClick={() => onSelectDoctor?.(doc.doctorId)} />
                   ))}
                 </div>
               </div>
@@ -737,7 +745,7 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
                 <TierHeader tier={2} count={tier2Doctors.length} />
                 <div className="space-y-2.5 mb-5">
                   {tier2Doctors.map((doc, i) => (
-                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
+                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} onClick={() => onSelectDoctor?.(doc.doctorId)} />
                   ))}
                 </div>
               </div>
@@ -749,7 +757,27 @@ export function DoctorListPage({ onBack }: DoctorListPageProps) {
                 <TierHeader tier={3} count={tier3Doctors.length} />
                 <div className="space-y-2.5 mb-5">
                   {tier3Doctors.map((doc, i) => (
-                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} />
+                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} onClick={() => onSelectDoctor?.(doc.doctorId)} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Unmapped — All Other Doctors */}
+            {hasUnmapped && (
+              <div>
+                <div className="doctor-tier-header">
+                  <div className="flex-1">
+                    <span className="text-xs font-bold uppercase tracking-widest text-white/50">
+                      All Other Doctors
+                    </span>
+                    <span className="text-white/25 text-[10px] ml-2">No location data or out of range</span>
+                  </div>
+                  <span className="doctor-tier-count">{unmappedDoctors.length}</span>
+                </div>
+                <div className="space-y-2.5 mb-5">
+                  {unmappedDoctors.map((doc, i) => (
+                    <DoctorCard key={`${doc.doctorId}-${doc.facilityName}`} doctor={doc} index={i} onClick={() => onSelectDoctor?.(doc.doctorId)} />
                   ))}
                 </div>
               </div>

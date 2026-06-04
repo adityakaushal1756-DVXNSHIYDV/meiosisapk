@@ -38,7 +38,7 @@ router.get('/', asyncHandler(async (req, res) => {
  *   Tier 3 — Telehealth  : > 50 km or global override
  */
 router.get('/search', asyncHandler(async (req, res) => {
-  const { lat, lng, radius = 'city', specialty, hubs, q } = req.query;
+  const { lat, lng, radius = 'city', specialty, specialties, hubs, q } = req.query;
   const targetPatientId = req.user?.patientId || req.user?.id || null;
 
   // ── Validate coordinates ──────────────────────────────────────────────────
@@ -70,6 +70,13 @@ router.get('/search', asyncHandler(async (req, res) => {
     hubsArray = hubs.split(',').map(h => h.trim()).filter(Boolean);
   }
 
+  let specialtiesArray = null;
+  if (specialties && specialties.trim()) {
+    specialtiesArray = specialties.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  } else if (specialty && specialty.trim()) {
+    specialtiesArray = [specialty.trim().toLowerCase()];
+  }
+
   // ── Build the RPC call via prisma.$queryRawUnsafe ─────────────────────────
   // The search_meiosis_doctors function lives in the public schema of Supabase.
   // We pass NULL for optional filters using Prisma's typed param handling.
@@ -90,7 +97,7 @@ router.get('/search', asyncHandler(async (req, res) => {
       patientLng,
       patientLat,
       radiusMeters,
-      specialty ? specialty.trim() : null,
+      specialtiesArray?.length === 1 ? specialtiesArray[0] : null,
       hubsArray,
       targetPatientId,
       q ? q.trim() : null
@@ -106,6 +113,13 @@ router.get('/search', asyncHandler(async (req, res) => {
       });
     }
     throw dbErr;
+  }
+
+  if (specialtiesArray && specialtiesArray.length > 0) {
+    rows = rows.filter(row => {
+      const rowSpec = (row.specialty || '').toLowerCase();
+      return specialtiesArray.some(s => rowSpec.includes(s));
+    });
   }
 
   // ── Group rows into tiers ─────────────────────────────────────────────────
@@ -142,11 +156,73 @@ router.get('/search', asyncHandler(async (req, res) => {
     else tier3.push(doctor);
   }
 
+  // ── Fetch unmapped doctors (those without locations or outside radius) ────
+  const foundDoctorIds = rows.map(r => r.doctor_id);
+  
+  const unmappedWhere = {
+    id: { notIn: foundDoctorIds }
+  };
+  
+  const andConditions = [];
+
+  if (specialtiesArray && specialtiesArray.length > 0) {
+    andConditions.push({
+      OR: specialtiesArray.map(s => ({
+        specialty: { contains: s, mode: 'insensitive' }
+      }))
+    });
+  }
+  
+  if (q && q.trim()) {
+    andConditions.push({
+      OR: [
+        { name: { contains: q.trim(), mode: 'insensitive' } },
+        { hospital: { contains: q.trim(), mode: 'insensitive' } }
+      ]
+    });
+  }
+  
+  if (andConditions.length > 0) {
+    unmappedWhere.AND = andConditions;
+  }
+  
+  if (hubsArray && hubsArray.length > 0) {
+    unmappedWhere.hospital = { in: hubsArray };
+  }
+  
+  const unmappedDocsRaw = await prisma.doctor.findMany({
+    where: unmappedWhere,
+    orderBy: { name: 'asc' }
+  });
+  
+  const unmapped = unmappedDocsRaw.map(doc => ({
+    doctorId         : doc.id,
+    name             : doc.name,
+    specialty        : doc.specialty,
+    rating           : doc.rating || 0,
+    hospital         : doc.hospital,
+    consultFee       : doc.consultFee || 0,
+    yearsExperience  : doc.yearsExperience || 0,
+    qualification    : doc.qualification,
+    facilityName     : doc.hospital || 'N/A',
+    facilityAddress  : doc.clinicAddress || 'N/A',
+    city             : 'Unknown',
+    district         : 'Unknown',
+    locality         : null,
+    distanceKm       : 999999, // Infinity equivalent
+    isLiveLocation   : false,
+    activeDays       : [],
+    isPrimary        : false,
+    isCareTeam       : false,
+    tier             : 4,
+  }));
+
   res.json({
     tier1,
     tier2,
     tier3,
-    totalCount: rows.length,
+    unmapped,
+    totalCount: rows.length + unmapped.length,
     meta: {
       patientCoords : { lat: patientLat, lng: patientLng },
       radiusMeters,

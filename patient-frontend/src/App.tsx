@@ -19,6 +19,7 @@ const Medication2Page = lazy(() => import('./pages/Medication2Page').then(m => (
 const PrescriptionPreviewPage = lazy(() => import('./pages/PrescriptionPreviewPage').then(m => ({ default: m.PrescriptionPreviewPage })));
 const QrScanPage = lazy(() => import('./pages/QrScanPage').then(m => ({ default: m.QrScanPage })));
 const DoctorListPage = lazy(() => import('./pages/DoctorListPage').then(m => ({ default: m.DoctorListPage })));
+const DoctorSlotPage = lazy(() => import('./pages/DoctorSlotPage').then(m => ({ default: m.DoctorSlotPage })));
 
 import { ClipboardList, CheckCircle2 } from 'lucide-react';
 import type { Prescription } from './types';
@@ -29,8 +30,9 @@ import { Sidebar } from './components/Sidebar';
 
 export function App() {
   const [currentSection, setCurrentSection] = useState<Section>('home');
-  const [previousSection, setPreviousSection] = useState<Section>('home');
+  const [history, setHistory] = useState<Section[]>(['home']);
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
 
   const { session, isLoading: authLoading } = useAuth();
@@ -45,8 +47,21 @@ export function App() {
     if (mainRef.current) {
       sectionScrollPositions.current[currentSection] = mainRef.current.scrollTop;
     }
-    setPreviousSection(currentSection);
+    setHistory(prev => [...prev, currentSection]);
     setCurrentSection(section);
+  };
+
+  const handleBack = () => {
+    setHistory(prev => {
+      const newHistory = [...prev];
+      const previous = newHistory.pop();
+      if (previous) {
+        setCurrentSection(previous);
+      } else {
+        setCurrentSection('home');
+      }
+      return newHistory;
+    });
   };
 
   // Typography & Theme Engine
@@ -199,7 +214,7 @@ export function App() {
                     setSelectedPrescription(rx);
                     handleSectionChange('prescriptionPreview');
                   }}
-                  fromSettings={previousSection === 'settings'}
+                  fromSettings={history[history.length - 1] === 'settings'}
                 />
               )}
               {activeSection === 'records' && (
@@ -238,12 +253,26 @@ export function App() {
               {activeSection === 'messages' && <MessagesPage />}
               {activeSection === 'myqr' && <MyQrPage data={data} patientId={session.patientId} />}
               {activeSection === 'qrscan' && <QrScanPage />}
-              {activeSection === 'doctor-list' && <DoctorListPage onBack={() => setCurrentSection(previousSection)} />}
+              {activeSection === 'doctor-list' && (
+                <DoctorListPage 
+                  onBack={handleBack} 
+                  onSelectDoctor={(id) => {
+                    setSelectedDoctorId(id);
+                    handleSectionChange('doctorSlot');
+                  }}
+                />
+              )}
+              {activeSection === 'doctorSlot' && (
+                <DoctorSlotPage 
+                  onBack={handleBack} 
+                  doctorId={selectedDoctorId} 
+                />
+              )}
               {activeSection === 'nfc' && <NfcPage />}
               {activeSection === 'prescriptionPreview' && (
                 <PrescriptionPreviewPage 
                   prescription={selectedPrescription} 
-                  onBack={() => setCurrentSection(previousSection)} 
+                  onBack={handleBack} 
                 />
               )}
               {activeSection === 'settings' && (
@@ -259,11 +288,13 @@ export function App() {
         </main>
 
         {/* Mobile Bottom Navigation - Handled independently to prevent scroll lag */}
-        <BottomNavWrapper 
-          mainRef={mainRef}
-          currentSection={currentSection}
-          onSectionChange={handleSectionChange}
-        />
+        {activeSection !== 'doctor-list' && activeSection !== 'doctorSlot' && (
+          <BottomNavWrapper 
+            mainRef={mainRef}
+            currentSection={currentSection}
+            onSectionChange={handleSectionChange}
+          />
+        )}
 
       </div>
 

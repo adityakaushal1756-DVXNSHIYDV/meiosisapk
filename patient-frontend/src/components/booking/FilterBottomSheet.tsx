@@ -28,7 +28,6 @@ export type ConsultMode  = 'IN_PERSON' | 'TELECONSULT' | 'ALL';
 export interface FilterState {
   radius    : RadiusOption;
   hubs      : string[];
-  mode      : ConsultMode;
   specialties: string[];
 }
 
@@ -190,33 +189,6 @@ function ChipRow({
   );
 }
 
-/** Segmented control for consultation mode */
-function SegmentedControl({
-  value,
-  onChange,
-}: {
-  value   : ConsultMode;
-  onChange: (v: ConsultMode) => void;
-}) {
-  return (
-    <div className="filter-segment-wrap">
-      {CONSULT_MODES.map(mode => {
-        const Icon     = mode.icon;
-        const isActive = mode.value === value;
-        return (
-          <button
-            key={mode.value}
-            onClick={() => onChange(mode.value)}
-            className={`filter-segment-btn ${isActive ? 'filter-segment-btn-active' : ''}`}
-          >
-            <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-white/50'}`} />
-            <span>{mode.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
@@ -243,7 +215,6 @@ export function FilterBottomSheet({
     let count = 0;
     if (filters.radius !== 'city')       count++;
     if (filters.hubs.length > 0)         count += filters.hubs.length;
-    if (filters.mode !== 'ALL')           count++;
     if (filters.specialties.length > 0)  count += filters.specialties.length;
     return count;
   }, [filters]);
@@ -260,9 +231,6 @@ export function FilterBottomSheet({
     onFiltersChange({ ...filters, hubs: next });
   }, [filters, onFiltersChange]);
 
-  const setMode = useCallback((mode: ConsultMode) => {
-    onFiltersChange({ ...filters, mode });
-  }, [filters, onFiltersChange]);
 
   const toggleSpecialty = useCallback((spec: string) => {
     const next = filters.specialties.includes(spec)
@@ -272,7 +240,7 @@ export function FilterBottomSheet({
   }, [filters, onFiltersChange]);
 
   const resetAll = useCallback(() => {
-    onFiltersChange({ radius: 'city', hubs: [], mode: 'ALL', specialties: [] });
+    onFiltersChange({ radius: 'city', hubs: [], specialties: [] });
   }, [onFiltersChange]);
 
   // ── Drag-to-dismiss logic ─────────────────────────────────────────────────
@@ -370,16 +338,6 @@ export function FilterBottomSheet({
 
               <div className="filter-divider" />
 
-              {/* 2 · Consultation Type */}
-              <div className="filter-section">
-                <div className="filter-section-label">
-                  <Video className="w-3.5 h-3.5 text-sky/70" />
-                  <span>Consultation Type</span>
-                </div>
-                <SegmentedControl value={filters.mode} onChange={setMode} />
-              </div>
-
-              <div className="filter-divider" />
 
               {/* 3 · Hospital Hubs */}
               <div className="filter-section">
