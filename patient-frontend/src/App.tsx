@@ -188,7 +188,7 @@ export function App() {
   const activeSection = currentSection;
 
   return (
-    <div className="patient-app-shell min-h-screen bg-ink flex overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary pt-[60px] md:pt-[20px]" data-doctor-theme={theme}>
+    <div className="patient-app-shell min-h-screen bg-ink flex overflow-x-hidden selection:bg-neon/30 selection:text-neon font-primary" data-doctor-theme={theme}>
       
       {/* Desktop Sidebar (Console) - Visible only on LG screens */}
       <Sidebar 
