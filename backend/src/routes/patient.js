@@ -110,6 +110,32 @@ router.get('/profile', asyncHandler(async (req, res) => {
   if (!id) {
     return res.status(400).json({ error: 'id query parameter is required' });
   }
+
+  const now = new Date();
+  
+  // Lazily mark appointments as COMPLETED if the slot's calledAt or endAt is in the past, or if the slot is explicitly EXPIRED
+  const expiredAppointments = await prisma.appointment.findMany({
+    where: {
+      status: 'CONFIRMED',
+      patient: { OR: [{ id: String(id) }, { meiosisId: String(id) }, { universalCode: String(id) }] },
+      appointmentSlot: {
+        OR: [
+          { status: 'EXPIRED' },
+          { calledAt: { lte: now } },
+          { endAt: { lte: now } }
+        ]
+      }
+    },
+    select: { id: true }
+  });
+
+  if (expiredAppointments.length > 0) {
+    await prisma.appointment.updateMany({
+      where: { id: { in: expiredAppointments.map(a => a.id) } },
+      data: { status: 'COMPLETED' }
+    });
+  }
+
   const patient = await prisma.patient.findFirst({
     where: { OR: [{ id: String(id) }, { meiosisId: String(id) }, { universalCode: String(id) }] },
     include: {
@@ -163,60 +189,7 @@ router.get('/profile', asyncHandler(async (req, res) => {
 
 
 
-async function loadPatientWithRecords(id) {
-  const now = new Date();
-  
-  // Lazily mark appointments as COMPLETED if the slot's calledAt or endAt is in the past, or if the slot is explicitly EXPIRED
-  const expiredAppointments = await prisma.appointment.findMany({
-    where: {
-      status: 'CONFIRMED',
-      patient: { OR: [{ id: String(id) }, { meiosisId: String(id) }, { universalCode: String(id) }] },
-      appointmentSlot: {
-        OR: [
-          { status: 'EXPIRED' },
-          { calledAt: { lte: now } },
-          { endAt: { lte: now } }
-        ]
-      }
-    },
-    select: { id: true }
-  });
 
-  if (expiredAppointments.length > 0) {
-    await prisma.appointment.updateMany({
-      where: { id: { in: expiredAppointments.map(a => a.id) } },
-      data: { status: 'COMPLETED' }
-    });
-  }
-
-  return prisma.patient.findFirst({
-    where: { OR: [{ id: String(id) }, { meiosisId: String(id) }, { universalCode: String(id) }] },
-    include: {
-      appointments: {
-        include: {
-          doctor: true,
-          appointmentSlot: true,
-          queueEntry: true,
-          payment: true
-        },
-        orderBy: { scheduledDate: 'asc' }
-      },
-      prescriptions: {
-        include: { doctor: true, items: true },
-        orderBy: { startDate: 'desc' }
-      },
-      labReports: {
-        include: { doctor: true },
-        orderBy: { reportDate: 'desc' }
-      },
-      hpNotes: {
-        include: { doctor: true },
-        orderBy: { noteDate: 'desc' }
-      },
-      preferences: true
-    }
-  });
-}
 
 
 

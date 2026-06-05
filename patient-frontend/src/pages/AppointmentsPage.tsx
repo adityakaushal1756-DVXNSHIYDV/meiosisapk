@@ -79,14 +79,18 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
               onClick={() => setActiveTab(tab)}
               className={`relative px-5 py-2 !rounded-full text-sm font-semibold tracking-wide transition-colors duration-300 capitalize outline-none ${
                 activeTab === tab 
-                  ? 'text-slate-950' 
+                  ? (activeTab === 'cancelled' ? 'text-white' : 'text-slate-950')
                   : 'text-mist hover:text-white hover:bg-white/5'
               }`}
             >
               {activeTab === tab && (
                 <motion.div
                   layoutId="appointmentsTab"
-                  className="absolute inset-0 bg-[#52ff9d] rounded-full border border-[#52ff9d]/30 shadow-[0_12px_30px_rgba(82,255,157,0.18)]"
+                  className={`absolute inset-0 rounded-full border transition-colors duration-300 ${
+                    activeTab === 'cancelled'
+                      ? 'bg-rose-500 border-rose-500/30 shadow-[0_12px_30px_rgba(244,63,94,0.25)]'
+                      : 'bg-[#52ff9d] border-[#52ff9d]/30 shadow-[0_12px_30px_rgba(82,255,157,0.18)]'
+                  }`}
                   initial={false}
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
@@ -111,7 +115,7 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 relative z-10">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-3 mb-2">
-                        {apt.status !== 'CONFIRMED' && (
+                        {apt.status !== 'CONFIRMED' && apt.status !== 'COMPLETED' && (
                           <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wider border ${getStatusColor(apt.status)}`}>
                             {getStatusIcon(apt.status)}
                             {apt.status}
@@ -123,13 +127,10 @@ export function AppointmentsPage({ data }: AppointmentsPageProps) {
                         </span>
                       </div>
 
-                      <h3 className="text-xl font-bold text-white mb-1">{apt.title}</h3>
+                      <h3 className="text-xl font-bold text-white mb-1">{apt.doctor?.name}</h3>
                       
                       <div className="flex items-center gap-2 text-mist mb-4">
-                        <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center">
-                          <User className="w-3.5 h-3.5" />
-                        </div>
-                        <span className="font-medium text-white/80">{apt.doctor?.name}</span>
+                        <span className="font-medium text-white/80">{apt.title}</span>
                         <span className="text-white/30">•</span>
                         <span>{apt.doctor?.specialty}</span>
                       </div>

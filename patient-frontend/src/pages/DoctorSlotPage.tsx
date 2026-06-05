@@ -60,7 +60,7 @@ interface DoctorSlotPageProps {
   onBack   : () => void;
   doctorId : string | null;
   onRefresh?: () => void;
-  onNavigate?: (section: string) => void;
+  onNavigate?: (section: any) => void;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
