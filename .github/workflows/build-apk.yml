@@ -1,0 +1,78 @@
+name: Build Android APK
+on:
+  push:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: 'Vercel Backend URL (e.g., https://your-backend.vercel.app)'
+        required: true
+        default: 'https://your-backend.vercel.app'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+          cache-dependency-path: './patient-frontend/package-lock.json'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Env File
+        run: |
+          cd patient-frontend
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "VITE_API_BASE_URL=${{ github.event.inputs.backend_url }}" > .env.production
+          else
+            if [ -f .env ]; then
+              cp .env .env.production
+            fi
+            if [ ! -f .env.production ]; then
+              echo "VITE_API_BASE_URL=https://your-backend.vercel.app" > .env.production
+            fi
+          fi
+          echo "Building with VITE_API_BASE_URL config:"
+          cat .env.production
+
+      - name: Install Dependencies
+        run: |
+          cd patient-frontend
+          npm ci
+
+      - name: Build Web App
+        run: |
+          cd patient-frontend
+          npm run build
+
+      - name: Sync with Capacitor
+        run: |
+          cd patient-frontend
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Build APK with Gradle
+        run: |
+          cd patient-frontend/android
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patient-app-debug-apk
+          path: patient-frontend/android/app/build/outputs/apk/debug/app-debug.apk

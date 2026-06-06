@@ -1,0 +1,6 @@
+{
+  "appId": "com.meiosis.patientapp",
+  "appName": "Meiosis Patient",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
